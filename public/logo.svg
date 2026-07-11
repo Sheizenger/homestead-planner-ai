@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Homestead Planner AI">
+  <rect x="1" y="1" width="62" height="62" rx="15" fill="#065f46"/>
+  <path d="M15 33 L32 17 L49 33" fill="none" stroke="#ecfdf5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="20" y="33" width="24" height="15" fill="none" stroke="#ecfdf5" stroke-width="3.6" stroke-linejoin="round"/>
+  <rect x="29" y="40" width="6" height="8" fill="#ecfdf5"/>
+  <path d="M44 48c5-7 4-15-1-19-4 6-3 14 1 19z" fill="#34d399"/>
+  <path d="M43 33.5 L44 47.5" stroke="#065f46" stroke-width="1.1" fill="none" stroke-linecap="round"/>
+</svg>
