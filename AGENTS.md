@@ -72,6 +72,20 @@ Silent, and no config confesses them:
   exactly this reason; tests whose output is a decision (an id, a placement,
   a boolean) stay exact, because nothing here ever changes what a
   hypot-sized wobble would flip.
+- **`swift test` on this Linux toolchain (6.1.2) occasionally segfaults on
+  exit, not on a failed assertion.** First seen adding `RegulatoryRegion`
+  (a new `Codable`/`CaseIterable` enum) as an `Optional` stored property on
+  `Plot`: the full suite crashed with `signal 11` inside `libswiftCore`
+  after every individual test had already printed `passed`, and only when
+  many `HomesteadCoreTests` ran together — never with a `--filter` isolating
+  one test, never in `HomesteadEngineTests` alone, and not on every run of
+  the full suite either (9 of 9 clean re-runs after the first crash, same
+  binary). That profile — reproducible only under load, gone in isolation,
+  crash *after* every assertion already passed — is a runtime/teardown race,
+  not a logic bug; bisected by `git stash`-ing files one at a time and
+  re-running `swift test`, which is the only way it showed up; reading the
+  diff would never have surfaced it. Treat a `signal 11` with no failed
+  `#expect` above it as a rerun candidate, not evidence the change is wrong.
 
 ## Settled decisions
 
