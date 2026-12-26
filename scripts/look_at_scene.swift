@@ -8,13 +8,25 @@
 import AppKit
 import WebKit
 
-let arguments = CommandLine.arguments
-guard arguments.count > 2, let plan = try? String(contentsOfFile: arguments[1], encoding: .utf8) else { fatalError("plan.json prefix") }
-let prefix = arguments[2]
-
 /// Draws, and reads the middle of each cell of a grid back from the card.
 let probe = """
-const { probe } = homestead, { renderer, scene } = probe, gl = renderer.getContext(), said = {};
+// First whether this machine draws anything at all in a page: a card painted
+// plain red, with and without smoothing, and a triangle.
+const control = [true, false].map((antialias) => {
+  const c = Object.assign(document.createElement('canvas'), { width: 80, height: 80 });
+  c.style.cssText = `position:fixed;z-index:99;bottom:10px;left:${antialias ? 10 : 100}px;width:80px;height:80px`;
+  document.body.append(c);
+  const g = c.getContext('webgl2', { antialias }), of = (type, text) => { const x = g.createShader(type); g.shaderSource(x, text); g.compileShader(x); return x; };
+  g.clearColor(1, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
+  const p = g.createProgram(), out = new Uint8Array(4), seen = [];
+  g.readPixels(70, 70, 1, 1, g.RGBA, g.UNSIGNED_BYTE, out); seen.push([...out].join());
+  g.attachShader(p, of(g.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1., 0., 1.); }'));
+  g.attachShader(p, of(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; out vec4 c; void main() { c = vec4(0., 1., 0., 1.); }'));
+  g.linkProgram(p); g.useProgram(p); g.drawArrays(g.TRIANGLES, 0, 3);
+  g.readPixels(10, 10, 1, 1, g.RGBA, g.UNSIGNED_BYTE, out); seen.push([...out].join());
+  return (antialias ? 'smooth ' : 'plain ') + seen.join(' then ') + ' error ' + g.getError();
+});
+const { probe } = homestead, { renderer, scene } = probe, gl = renderer.getContext(), said = { control: control.join(' | ') };
 const shades = () => {
   homestead.freeze(true);
   const found = new Set(), one = new Uint8Array(4), w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
@@ -59,8 +71,11 @@ return JSON.stringify(said);
 @MainActor final class Look: NSObject, WKScriptMessageHandler {
     let window = NSWindow(contentRect: NSRect(x: 60, y: 60, width: 900, height: 600), styleMask: [.titled], backing: .buffered, defer: false)
     let view: WKWebView
+    let plan: String, prefix: String
 
-    override init() {
+    init(plan: String, prefix: String) {
+        self.plan = plan
+        self.prefix = prefix
         let configuration = WKWebViewConfiguration()
         view = WKWebView(frame: NSRect(x: 0, y: 0, width: 900, height: 600), configuration: configuration)
         super.init()
@@ -85,6 +100,8 @@ return JSON.stringify(said);
             let said = try JSONSerialization.jsonObject(with: Data(answer.utf8)) as? [String: Any] ?? [:]
             for (name, value) in said.sorted(by: { $0.key < $1.key }) { print(name, value) }
             try await Task.sleep(for: .seconds(3))
+            // The screen itself, as a person has it.
+            try Process.run(URL(fileURLWithPath: "/usr/sbin/screencapture"), arguments: ["-x", prefix + "-screen.png"]).waitUntilExit()
             let image = try await view.takeSnapshot(configuration: nil)
             if let tiff = image.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) { try png.write(to: URL(fileURLWithPath: prefix + ".png")) }
             if let url = try await view.callAsyncJavaScript("return homestead.picture(1200)", arguments: [:], in: nil, contentWorld: .page) as? String, let comma = url.firstIndex(of: ",") {
@@ -100,9 +117,15 @@ return JSON.stringify(said);
     }
 }
 
-setvbuf(stdout, nil, _IOLBF, 0)
-let app = NSApplication.shared
-app.setActivationPolicy(.regular)
-let look = Look()
-app.activate(ignoringOtherApps: true)
-app.run()
+@MainActor func main() {
+    setvbuf(stdout, nil, _IOLBF, 0)
+    let arguments = CommandLine.arguments
+    guard arguments.count > 2, let plan = try? String(contentsOfFile: arguments[1], encoding: .utf8) else { fatalError("plan.json prefix") }
+    let app = NSApplication.shared
+    app.setActivationPolicy(.regular)
+    let look = Look(plan: plan, prefix: arguments[2])
+    app.activate(ignoringOtherApps: true)
+    withExtendedLifetime(look) { app.run() }
+}
+
+MainActor.assumeIsolated { main() }

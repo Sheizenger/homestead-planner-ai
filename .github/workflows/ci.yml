@@ -91,6 +91,7 @@ jobs:
       # check here can say.
       - name: Screenshots
         run: |
+          set -o pipefail
           mkdir -p shots
           stopped=0
           defaults write com.apple.CrashReporter DialogType none
@@ -107,7 +108,6 @@ jobs:
             kill $pid; wait $pid || true
           }
           # The page alone first: it can say what the graphics card thinks.
-          mkdir -p shots
           swift scripts/look_at_scene.swift viewer/plans/riverside.json shots/scene 2>&1 | tee shots/scene.log || stopped=1
           swift scripts/widest_screen.swift || true
           shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
