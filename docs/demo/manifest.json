@@ -13,12 +13,12 @@
     "width": 1280,
     "height": 720,
     "seconds": 51,
-    "bytes": 14711100
+    "bytes": 14667309
   },
   "animation": {
     "file": "homestead-demo.webp",
     "type": "image/webp",
-    "bytes": 9674070
+    "bytes": 9644668
   },
   "poster": "poster.jpg",
   "chapters": [
@@ -84,7 +84,7 @@
       },
       "video": "under.mp4",
       "poster": "under.jpg",
-      "bytes": 1586533
+      "bytes": 1542521
     },
     {
       "id": "hills",
