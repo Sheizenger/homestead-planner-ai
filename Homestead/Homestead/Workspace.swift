@@ -58,7 +58,17 @@ final class Workspace {
             if let ground = UserDefaults.standard.string(forKey: "sheet").flatMap(LandEditor.Ground.init) { landGround = ground }
             if UserDefaults.standard.bool(forKey: "underground") { scene.showUnderground() }
             if let place = UserDefaults.standard.string(forKey: "place") { settle(at: place) }
+            let seconds = UserDefaults.standard.integer(forKey: "look")
+            if seconds > 0 { Task { await tellWhatIsSeen(after: seconds) } }
         }
+    }
+
+    /// Says on the standard output what the 3D view shows, for a machine whose
+    /// own screen leaves it blank: the Macs that build this do.
+    private func tellWhatIsSeen(after seconds: Int) async {
+        try? await Task.sleep(for: .seconds(seconds))
+        let seen = await scene.snapshot()?.base64EncodedString() ?? ""
+        FileHandle.standardOutput.write(Data("view \(seen)\n".utf8))
     }
 
     func say(_ text: String, symbol: String = "info.circle") {

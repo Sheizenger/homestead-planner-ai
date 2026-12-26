@@ -99,6 +99,12 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         return Data(base64Encoded: String(url[url.index(after: comma)...]))
     }
 
+    /// The view as it stands in the window, controls and all.
+    func snapshot() async -> Data? {
+        guard isReady, let tiff = try? await webView.takeSnapshot(configuration: nil).tiffRepresentation else { return nil }
+        return NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+    }
+
     private func sendPlan() {
         guard let shown else { return run("homestead.setPlan(null)") }
         guard let json = try? shown.json() else { return }

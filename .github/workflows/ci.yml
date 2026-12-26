@@ -106,16 +106,18 @@ jobs:
             screencapture -x "shots/$name.png"
             if ! kill -0 $pid; then echo "::error::the app stopped while showing $name"; python3 scripts/why_it_stopped.py || true; stopped=1; return; fi
             kill $pid; wait $pid || true
+            # The screen here leaves WebGL out, so the app says what it shows.
+            if [[ "$*" == *"-look "* ]]; then python3 scripts/what_it_showed.py "shots/$name.log" "shots/$name-3d.png" || stopped=1; fi
           }
           # The page alone first: it can say what the graphics card thinks.
           swift scripts/look_at_scene.swift viewer/plans/riverside.json shots/scene 2>&1 | tee shots/scene.log || stopped=1
           swift scripts/widest_screen.swift || true
           shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
-          WAIT=40 shot riverside-ru -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
-          shot under-ru -demo YES -template riverside -underground YES -panel utilities -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          WAIT=40 shot riverside-ru -demo YES -look 30 -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          WAIT=40 shot under-ru -demo YES -look 30 -template riverside -underground YES -panel utilities -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot paper-ru -demo YES -template family -sheet paper -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           WAIT=30 shot map-ru -demo YES -template family -place '47.4917, 11.0955, 9 ares' -sheet map -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
-          WAIT=60 shot place-ru -demo YES -template family -place '55.8731, 36.9120, 12 соток' -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          WAIT=70 shot place-ru -demo YES -look 60 -template family -place '55.8731, 36.9120, 12 соток' -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot farm-en-costs -demo YES -template farm -panel costs -AppleLanguages '(en)' -ApplePersistenceIgnoreState YES
           exit $stopped
       - uses: actions/upload-artifact@v4

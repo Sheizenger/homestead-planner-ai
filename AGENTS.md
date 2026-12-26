@@ -120,11 +120,14 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   was built to contain.
 - **The 3D view is a web view.** Two renderers came before it: shapes drawn in
   a `Canvas`, then SceneKit with downloaded models. Neither could be seen
-  from here, so both reached the user broken, repeatedly — roofs askew,
+  before release, so both arrived broken, repeatedly — roofs askew,
   buildings sunk into the ground. three.js in a `WKWebView` renders the same
   file here, in CI and in the app. The page loads nothing from the network.
   The conversation is JSON in, and `select`, `move` and `key` messages out;
-  the page never changes the plan, it asks.
+  the page never changes the plan, it asks. A Mac's card takes sixteen
+  textures in one material; `test.cjs` counts them. The Macs that run CI leave
+  WebGL out of what `screencapture` sees, so the app writes out its own view
+  (`-look seconds`), and `what_it_showed.py` fails an empty one.
 - **Locking selects.** A locked object or layer can be selected and
   inspected, and refuses to move, resize, or delete — with a visible answer
   when it refuses.
@@ -219,9 +222,8 @@ anchored on the exact text being changed.
 
 ## Working agreement
 
-Work arrives as a GitHub issue or a message, lands on a branch,
-and reaches a PR whose description carries the CI screenshot contact sheet:
-the user reviews pictures, not diffs.
+Work arrives as a GitHub issue, lands on a branch, and is done when CI is green
+and its screenshots have been looked at: pictures are reviewed before diffs.
 
 `BACKLOG.md` holds everything known and not yet done — the port stages, the
 frozen web app's defects, and the `PRD.md` sections that no longer match
