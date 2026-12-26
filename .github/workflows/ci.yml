@@ -92,6 +92,7 @@ jobs:
       - name: Screenshots
         run: |
           mkdir -p shots
+          stopped=0
           app=build/xcode/Build/Products/Release/Homestead.app/Contents/MacOS/Homestead
           shot() {
             local name="$1"; shift
@@ -101,7 +102,7 @@ jobs:
             osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true" || true
             sleep 1
             screencapture -x "shots/$name.png"
-            kill -0 $pid || { echo "::error::the app stopped while showing $name"; exit 1; }
+            if ! kill -0 $pid; then echo "::error::the app stopped while showing $name"; python3 scripts/why_it_stopped.py; stopped=1; return; fi
             kill $pid; wait $pid || true
           }
           shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
@@ -111,6 +112,7 @@ jobs:
           WAIT=30 shot map-ru -demo YES -template family -place '47.4917, 11.0955, 9 ares' -sheet map -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           WAIT=60 shot place-ru -demo YES -template family -place '55.8731, 36.9120, 12 соток' -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot farm-en-costs -demo YES -template farm -panel costs -AppleLanguages '(en)' -ApplePersistenceIgnoreState YES
+          exit $stopped
       - uses: actions/upload-artifact@v4
         if: always()
         with:

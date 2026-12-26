@@ -3,191 +3,18 @@
 Everything known and not yet done. `AGENTS.md` holds the decisions that
 govern how these are built.
 
-## Port stages
+## Where it stands
 
-In order — each stage assumes the previous one landed.
+The port is done: engine, document, window, 3D view, export, both languages.
+Since then the app has gone past the web version: real plots from open data,
+outlines of any shape, pipes and cables with their bills, vertical beds.
 
-1. ~~**Fixtures.**~~ Done. 48 in `fixtures/`, six scenarios across four modes
-   and two seeds, plus `rng.json` and `objectLibrary.json`. `npm run fixtures`
-   regenerates; CI fails if the result differs from what is committed.
-2. ~~**Domain and geometry.**~~ Done. Types, `mulberry32`, `jsRound`,
-   polygons, transforms, plot shapes and the object catalog, each pinned
-   against the reference data.
-3. ~~**Planner.**~~ Done, folding in stage 4's `analytics`/`warnings`/
-   `constraints`/`elevation`/`waterfront` early since `Generate.variant`
-   needed them to produce a complete `Layout`. `costs` and `materials`
-   ported at stage 7, where the panels that actually need them live.
-   `GenerateTests` runs the whole pipeline (text
-   parsing → sizing → placement → paths/fences → utility hookups →
-   future-expansion reserve → analytics → warnings, unplaced items included)
-   against all 48 fixtures field by field; passed on the first full run.
-
-   Three precision traps surfaced along the way, each caught by a fixture
-   comparison rather than reasoning about the code:
-   - **Unstable sort.** The tier/area placement sort and the
-     future-expansion corner-distance sort both tie constantly (same-type
-     crops share a tier and an area; corner distance repeats across a
-     symmetric grid). Swift's `sort` isn't stable, so both carry an explicit
-     original-index tie-break.
-   - **`Rect` as origin+size.** `maxY` derived as `minY + height` is not
-     bit-identical to TypeScript's independently computed `y + h/2` —
-     floating-point addition isn't associative. Broke `PathsAndFences`
-     (exact-equality point comparisons) while leaving `Placement` untouched
-     (its decisions are threshold comparisons a ULP doesn't flip). `Rect` now
-     stores all four edges directly; see its doc comment.
-   - **`toFixed`/`toLocaleString`.** JavaScript's `toFixed` rounds against a
-     double's *exact* value, not its shortest round-trip decimal string —
-     `1.45` prints as `"1.45"` in both languages but `.toFixed(1)` gives
-     `"1.4"`, because the underlying double is a hair under 1.45. Ported via
-     a high-precision decimal expansion rather than a scaled-Double round,
-     which reintroduces its own binary rounding before the intended one.
-
-   `suggestedFix` is still only *carried* on warnings, exactly as the web app
-   does — not wired to an action. That, plus the AABB-only overlap check,
-   are the two fixes stage 4 originally scoped; both are UI/interaction work
-   that belongs with the canvas (stage 6) and panels (stage 7), not the
-   engine, so they moved there rather than being done twice.
-5. **App shell.** `PlanDocument`/`Variant`/`ProjectModel` are done in
-   `HomesteadCore`, tested on Linux (84 tests): accumulation, staleness
-   detection, object editing, a readable JSON codec with `schemaVersion`.
-   `UndoManager` doesn't exist outside Apple platforms, so it isn't — and
-   can't be — part of this; see AGENTS.md's "Settled decisions". What
-   remains, and needs a Mac:
-   - The Xcode project itself. Nothing has been created yet — SPM can't
-     produce a `.app` bundle, entitlements, or an Info.plist, and generating
-     an `.xcodeproj` by hand is fragile. This is the one-time action AGENTS.md
-     flags as needing the user: create an empty macOS App target in Xcode and
-     add `swift/` as a local package dependency.
-   - `FileDocument`/`ReferenceFileDocument` conformance wrapping
-     `PlanDocument` — lives in the app target, not `Core`, since the protocol
-     itself is a SwiftUI import.
-   - Wiring `NSUndoManager`/`UndoManager.registerUndo` around each
-     `ProjectModel` mutator from the view layer that owns the document.
-   - The CI macOS job: builds the app target, runs any App-layer tests, and
-     produces the screenshot contact sheet. Waits on the Xcode project
-     existing.
-6. **Canvas — Core half done.** `Viewport` (cursor-anchored zoom, pan,
-   fit-to-plot, and now `fitToSelection`), `HitTesting` (point and marquee,
-   both against the object's real rotated footprint — not the centre-only
-   test the web app's marquee did), and `ScaleBar.niceLength` (a round
-   metre length sized to the current zoom, replacing the web app's fixed
-   "10 m" bar that either vanishes or overruns the canvas depending on
-   zoom) are done and tested on Linux (98 tests). North arrow needs no
-   helper beyond `Plot.northAngleDeg`, already there.
-
-   Finding this by testing rather than by reading paid for itself
-   immediately: `HitTesting`'s marquee prefilter first reused
-   `Transform.aabb` for a cheap reject, which is *not* a true bounding box
-   at any rotation other than a multiple of 90° — it under-reports a
-   45°-rotated object's real extent (proven with a diamond: the aabb-based
-   check missed a corner poking into the marquee that the exact test caught).
-   `Transform.aabb` stays exactly as it was, faithful to the TypeScript
-   engine's own axis-aligned-only convention; `HitTesting` now builds a real
-   box from `transform.corners` instead. This was dormant in the engine
-   (nothing it places is ever rotated) and would have been live and wrong
-   the moment a user free-rotated something on the canvas — exactly the
-   overlap-detection imprecision noted under stage 3's "moved to canvas."
-
-   What's left, and needs a Mac: the actual `Canvas` view wiring these
-   into drawing and gesture handling, which waits on the Xcode project
-   (stage 5's still-open item).
-7. **Panels — logic half done.** `CostData`/`Costs`/`Materials` are ported
-   in `HomesteadEngine` (generated from the TypeScript tables like the
-   object catalog and constraints, held against them field by field) and
-   `ObjectPalette.search` in `HomesteadCore`; `ProjectModel` exposes
-   `costEstimate(for:region:)` and `materialsTakeoff(for:)` alongside
-   `analytics`/`warnings`. 107 tests, all on Linux.
-
-   `costs.json`/`materials.json` reference the 48 golden fixtures by name
-   rather than duplicating their objects/paths/fences, since
-   `computeCostEstimate`/`computeMaterialsTakeoff` are pure functions of
-   exactly what `GenerateTests` already verified. Comparing them surfaced a
-   real cross-platform limit rather than a porting error: `hypot` is IEEE
-   754 "correct to within about 1 ULP," not bit-identical across libm
-   implementations, and summing several `distance()` calls along a path
-   (`polylineLength`) makes hitting one of the rare divergent inputs likely
-   enough to show up — measured at 3 of 517 point-pairs across the golden
-   fixtures. Documented in AGENTS.md's porting gotchas; the cost/materials
-   fixture tests compare with a relative tolerance for exactly this reason,
-   while everything else in the suite stays exact.
-
-   `EditCommands` (the quick-edit text box: "move the greenhouse near the
-   well") is ported too — every verb, `resizeTransform`, and the
-   grid-search `findRepositionTarget`, verified against real Node output
-   including the "nowhere to put it" failure case. Its vocabulary is
-   restricted to object types already present in the plan, which is
-   correct for every verb it knows (move/resize/delete/duplicate/rotate/
-   lock — all edit something that already has to exist). The frozen web
-   app's audit flagged this same restriction as closing off an `add` verb,
-   but `add` isn't one of this file's verbs at all; that's `ObjectPalette`'s
-   job, already done, not a defect here. 113 tests now.
-
-   `ProjectModel.applyQuickEdit` wires that parser to the document: each
-   verb now picks its own target lock-state (locking wants unlocked
-   matches, unlocking wants locked ones), which is the fix for the web
-   app's dead `unlock` branch above — proven by a test that locks, tries
-   "lock" again (no eligible target), then unlocks and checks the object
-   actually flips back, not just "reports success." 122 tests now.
-
-   Writing that test surfaced a Swift-side analogue of the same class of
-   dead-code bug: `EditCommandOutcome` had an `.objectNotFound` case for
-   "named a type that doesn't exist," but `EditCommands.parse`'s
-   candidates are built only from types already present in the plan (see
-   above), so a parsed `subjectTypeId`/`referenceTypeId` can never fail to
-   match `variant.objects` — both branches returning `.objectNotFound`
-   were unreachable by construction, exactly like the web app's own dead
-   "reference not found" branch. Removed the case and both branches
-   (one collapses to `.allMatchesLocked`, the other to a documented
-   force-unwrap) rather than keep defensive code for a state that can't
-   occur; naming an absent type now reads as `.notUnderstood`, since it
-   never parses as a mention in the first place.
-
-   Object properties and warnings panels need no new logic beyond what
-   `ProjectModel` already exposes — they read `warnings(for:)`'s
-   `objectIds` and the mutators from stage 5. Variant list (rename/delete/
-   badges) and the staleness banner (`isStale`) are likewise already there
-   from stage 5; what's left is drawing all of this, which needs the Xcode
-   project (still stage 5's open item) and, for the object palette
-   specifically, a keyboard shortcut and drag target that are pure
-   SwiftUI/App-layer concerns.
-
-   **Regulatory regions — architecture and three real regions.** The user
-   asked for placement/warnings to actually reflect fire-safety/sanitary/
-   boundary-setback norms, selectable by jurisdiction (SanPiN/RF and at
-   least one EU country), with every number labeled as planning guidance
-   rather than certified compliance — the same posture `RECOMMENDED_M2_PER_PERSON`
-   already takes. Landed: `RegulatoryRegion` (`.generic`, `.ruSanPiN`,
-   `.deGeneric`, `.esGeneric`), `Constraints.all(for:)`/`boundarySetbacks(for:)`
-   which start from the existing baseline arrays (untouched, still back
-   `ConstraintsParityTests`) and let a region *override* a specific
-   baseline rule by id as well as add new ones — SanPiN replaces the
-   generic flat 8 m house-to-outbuilding fire separation with a 15 m
-   figure (the conservative all-timber case of SP 4.13130's 6-15 m,
-   construction-class-tiered range, collapsed to one number since objects
-   carry no construction-material field to pick a tier with); Germany and
-   Spain each replace the generic 3 m house boundary setback with their
-   own id and citation (Abstandsflächenrecht / municipal PGOU) at the same
-   3 m figure, since neither has a nationally uniform number simple enough
-   to model as better than that. `Plot.regulatoryRegion` is `Optional` so
-   every existing fixture keeps decoding unchanged, and the parameter
-   threads through `Placement.placeObjects`/`Warnings.compute`/
-   `Generate.variant`/`ProjectModel.warnings(for:)` defaulted to
-   `.generic` — byte-for-byte the current behavior, guarded by
-   `genericRegionReproducesTheBaselineExactly`, with
-   `sanPiNOverridesTheGenericFireSeparationRule`/
-   `euRegionsOverrideTheGenericHouseSetback` proving the override half of
-   the contract. 125 tests now.
-   None of this is wired to any UI yet — no region picker exists because
-   no view layer exists (stage 5's Xcode blocker again). Every number
-   above was explicitly confirmed with the user before landing, and every
-   message it produces says so and names what to check before relying on
-   it for real construction; none of it is a citation to a specific
-   clause, and a real EU country's setback is usually height/zoning-
-   dependent, not a flat meter figure — this is a deliberately simplified
-   planning orientation, the same posture as `RECOMMENDED_M2_PER_PERSON`.
-8. **Export, locales, accessibility.** PNG and PDF from the same scene the
-   canvas draws; `en` + `ru` with a key-parity test; `Canvas` is opaque to
-   VoiceOver, so the plan needs a parallel accessible representation.
+Rules by country (`RegulatoryRegion`): a general set, Russia, Germany and
+Spain. Each starts from the general rules and overrides some by id. They are
+planning guidance: Russia's 15 m between a house and outbuildings is the
+all-timber end of a range in SP 4.13130, and a German or Spanish setback
+really depends on height and on the municipality. Any other country gets the
+general set.
 
 ## Known engine wrinkles
 
@@ -200,8 +27,20 @@ In order — each stage assumes the previous one landed.
   cable or a path run but was never separately verified against the frozen
   app's intent.
 
+## Rough figures
+
+- Tariffs for power and water are one household price a country, spring 2026;
+  water outside the US and the EU average is an estimate.
+- Frost is worked out from monthly means, for bare ground without snow or
+  heating. Permafrost is recognised and left to an engineer.
+- Heights come on a grid of several metres. A ditch or a terrace on the plot
+  itself will not be on it.
+- Parcel boundaries are not read from any land register: the outline is drawn
+  by hand over the satellite picture.
+
 ## Deferred
 
+- Heating is left out of the electricity: it depends on the walls.
 - `ProjectModel.applyQuickEdit` ("move the shed closer to the house") is in
   Core and tested, and the new window has no field for it.
 - VoiceOver reads the window but not the 3D view: the objects need a list

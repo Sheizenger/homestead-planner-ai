@@ -61,6 +61,7 @@ const envScene = new THREE.Scene(), envSky = skyDome();
 envSky.scale.setScalar(50);
 envScene.add(envSky);
 let environment = null;
+let litBy = '';
 
 const uniforms = { clock: { value: 0 } };
 let world = new THREE.Group(), land = null, underground = null, extras = [], pieces = new Map(), spinning = [], smoke = [];
@@ -317,8 +318,14 @@ function relight() {
     const u = dome.material.uniforms;
     u.zenith.value.copy(look.zenith); u.horizon.value.copy(look.horizon); u.ground.value.copy(dome === sky ? look.horizon : look.ground); u.glow.value.copy(look.sun); u.toSun.value.copy(to);
   }
-  environment?.dispose();
-  environment = pmrem.fromScene(envScene, 0.02, 0.1, 100);
+  // The sky's own light changes slowly, and is dear to work out: by the degree
+  // is enough while the hour is being dragged.
+  const lit = [Math.round(position.altitude * 57.3), Math.round(Math.atan2(to.x, to.z) * 57.3 / 4)].join();
+  if (lit !== litBy) {
+    litBy = lit;
+    environment?.dispose();
+    environment = pmrem.fromScene(envScene, 0.02, 0.1, 100);
+  }
   scene.environment = environment.texture;
   scene.environmentIntensity = 0.52;
   renderer.shadowMap.needsUpdate = true;

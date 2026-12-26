@@ -157,6 +157,24 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   `SeparationQualityTests` scores a sweep of briefs × plot sizes × modes ×
   seeds, and every constant it picked is recorded with the table it came
   from and the counter-metric that bounded it (path length, unplaced items).
+- **A real plot is open data, read once.** `LandService` asks OpenStreetMap,
+  terrain tiles, NASA POWER and SoilGrids, `Surroundings` keeps the answer in
+  the document, and nothing is asked again. Whatever does not answer is named
+  in `missing` and the plan goes ahead without it. Google Earth is not a
+  source: its terms do not allow taking the data out.
+- **The page is turned so that the road is at the bottom.** The planner thinks
+  in rectangles, so `PlotDrawing.plan()` turns the outline to its front and
+  `LandFrame` remembers how to get back. `northAngleDeg` is what is left for
+  the compass, the sun and the names of the sides.
+- **Pipes and cables are derived.** `Services.lines` lays them along the grid
+  the paths use, below the frost of the place: d₀√M from its cold months, with
+  a longer coefficient for sand than for clay. `Utilities.figures` turns them
+  into metres, a connection and a year of bills. None of it is stored.
+- **What is new since the web app is listed.** Catalogue entries the reference
+  does not have are in `newSinceTheWebApp` in the tests, and corrected rules
+  sit behind `.corrected`, so the 48 fixtures go on proving the rest.
+- **The film is shot by a script.** `viewer/film.cjs` asks for every frame by
+  its time. After a change to how things look, shoot it again.
 - **Two locales**, `en` and `ru`. The key is the English; every string on
   screen goes through `L("…")`, and `LocalisationTests` fails on one with no
   Russian, whether it is written in the app or comes from the engine.

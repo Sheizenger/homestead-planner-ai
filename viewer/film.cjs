@@ -7,49 +7,49 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
 const { execFileSync } = require('child_process');
 
-const WIDTH = 1280, HEIGHT = 720, RATE = 30, FADE = 0.4;
+const WIDTH = 1280, HEIGHT = 720, RATE = 24, FADE = 0.4;
 const out = path.join(__dirname, '..', 'docs', 'demo');
 const option = (name) => { const i = process.argv.indexOf('--' + name); return i < 0 ? null : process.argv[i + 1]; };
 
 const SHOTS = [
   {
-    name: 'plan', plan: 'riverside', seconds: 9.5,
+    name: 'plan', plan: 'riverside', seconds: 8,
     en: ['Say what you want on your land', 'House, barn, pool, goats, a dock on the river'],
     ru: ['Скажите, что хотите на своей земле', 'Дом, сарай, бассейн, козы, причал на реке'],
     at: (t) => ({ theta: 0.15 + t * 0.95, phi: 1.02 - 0.12 * Math.sin(t * Math.PI), zoom: 1.02 - t * 0.14, hour: 0.3 + t * 0.35, grown: t / 0.55 }),
   },
   {
-    name: 'close', plan: 'riverside', seconds: 7,
+    name: 'close', plan: 'riverside', seconds: 5.5,
     en: ['A place, not a diagram', 'Turn it, walk the camera in, change the hour and the month'],
     ru: ['Место, а не схема', 'Крутите, приближайте, меняйте час и месяц'],
     at: (t) => ({ theta: 0.95 - t * 0.75, phi: 1.24, zoom: 0.5, focus: [-6 + t * 9, 4 - t * 2], hour: 0.6 + t * 0.29 }),
   },
   {
-    name: 'under', plan: 'riverside', seconds: 9.5, under: true,
+    name: 'under', plan: 'riverside', seconds: 8, under: true,
     en: ['Look under the ground', 'Water, drains and cables, laid below the frost of the place'],
     ru: ['Загляните под землю', 'Вода, канализация и кабели — глубже промерзания этого места'],
     at: (t) => ({ theta: 0.45 + t * 0.35, phi: 1.02, zoom: 0.92 - 0.1 * t, hour: 0.55, share: t < 0.12 ? 0 : t < 0.55 ? (t - 0.12) / 0.43 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3 * 0.45 }),
   },
   {
-    name: 'hills', plan: 'alps', seconds: 8,
+    name: 'hills', plan: 'alps', seconds: 6.5,
     en: ['Put it on a real plot', 'Paste the listing: hills, roads, woods and climate come from open data'],
     ru: ['Поставьте план на реальный участок', 'Вставьте объявление: холмы, дороги, лес и климат — из открытых данных'],
     at: (t) => ({ theta: 1.55 + t * 0.95, phi: 1.41 - t * 0.08, zoom: 1.75 - 0.75 * t, hour: 0.42 + t * 0.2 }),
   },
   {
-    name: 'forest', plan: 'forest', seconds: 6,
+    name: 'forest', plan: 'forest', seconds: 4.5,
     en: ['Wherever it is', 'A family plan in a clearing near Moscow'],
     ru: ['Где бы он ни был', 'Семейный план на поляне в Подмосковье'],
     at: (t) => ({ theta: 0.3 + t * 0.6, phi: 1.12, zoom: 1.35 - t * 0.35, hour: 0.5 + t * 0.35 }),
   },
   {
-    name: 'shape', plan: 'drawn', seconds: 8.5, outline: 0.36,
+    name: 'shape', plan: 'drawn', seconds: 7, outline: 0.36,
     en: ['Any shape of plot', 'Draw the outline; the plan is fitted to it'],
     ru: ['Участок любой формы', 'Нарисуйте контур — план подстроится'],
     at: (t) => { const k = Math.min(1, Math.max(0, (t - 0.36) / 0.4)), e = k * k * (3 - 2 * k); return { theta: 0.0001 + e * 0.75, phi: 0.02 + e * 0.95, zoom: 1.12 - e * 0.2, hour: 0.5, grown: (t - 0.36) / 0.5 }; },
   },
   {
-    name: 'figures', plan: 'riverside', seconds: 7,
+    name: 'figures', plan: 'riverside', seconds: 5.5,
     en: ['And what it adds up to', 'Food, power, water, work, bills and the cost of building'],
     ru: ['И во что это сложится', 'Еда, свет, вода, труд, счета и цена стройки'],
     tiles: [['66%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$178', 'of bills a year']],

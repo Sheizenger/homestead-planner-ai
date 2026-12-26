@@ -6,6 +6,23 @@ Say what you want on your land, and get a plan of it in 3D: turn it, move
 things about, and see what it would feed, use, need in work and cost. A macOS
 app, in English and Russian.
 
+<p align="center"><a href="docs/demo/homestead-demo.mp4"><img src="docs/demo/homestead-demo.webp" alt="The demo: a plan by a river, the pipes under it, real hills, a plot of any shape" width="720" /></a></p>
+<p align="center"><a href="docs/demo/homestead-demo.mp4">The same as a video</a> · each part on its own is in <a href="docs/demo">docs/demo</a>, listed in <a href="docs/demo/manifest.json">manifest.json</a></p>
+
+## What it does
+
+- **Plans from words.** "A house, a barn, goats and a garden by the river"
+  becomes a layout that keeps the distances wells, drains and fires need.
+- **On a real plot.** Paste a listing, a map link, coordinates or an address.
+  The hills, roads, houses, woods and water around it come from open data, and
+  so do the climate and the soil.
+- **Any shape.** Draw the outline on the map or on squared paper, type the
+  lengths of the sides, mark where the road is.
+- **Under the ground.** Water, garden water, drains and cables, laid below the
+  frost of that very place, in a section you slide through the plot.
+- **What it adds up to.** Food, power, water, hours of work, the connection to
+  ask for, a year of bills and the cost of building it.
+
 ## Building it
 
 Needs a Mac with macOS 26.5 or later and Xcode.
@@ -24,11 +41,23 @@ Needs a Mac with macOS 26.5 or later and Xcode.
 - `Homestead/`: the window, in SwiftUI.
 - `viewer/`: the 3D view, in three.js, bundled into one HTML file inside the
   app. After changing it: `cd viewer && npm ci && npm run build`.
+- `docs/demo/`: the film above. `cd viewer && node film.cjs` shoots it again.
 - `src/`: the web app this began as, below. Frozen, and kept as the reference
   the planner is tested against.
 
 [`AGENTS.md`](./AGENTS.md) holds the decisions, [`BACKLOG.md`](./BACKLOG.md)
-what is left. Distances and costs are planning guidance, not permits or quotes.
+what is left. Distances, depths and costs are planning guidance, not permits
+or quotes.
+
+## Where the data comes from
+
+Asked for only when you choose a real plot, by its coordinates and nothing
+else: map © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+contributors, heights from
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), weather from
+[NASA POWER](https://power.larc.nasa.gov/), soil from
+[SoilGrids](https://soilgrids.org/). An address goes to
+[Nominatim](https://nominatim.org/) to be found.
 
 # The original web app
 
