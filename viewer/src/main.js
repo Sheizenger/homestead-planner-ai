@@ -67,7 +67,7 @@ let environment = null;
 let litBy = '';
 
 const uniforms = { clock: { value: 0 } };
-let world = new THREE.Group(), land = null, underground = null, extras = [], pieces = new Map(), spinning = [], smoke = [];
+let world = new THREE.Group(), land = null, underground = null, extras = [], enclosures = [], pieces = new Map(), spinning = [], smoke = [];
 scene.add(world);
 
 // MARK: - Building the plan
@@ -130,6 +130,7 @@ function build(plan) {
   next.add(fences, scatter, parked);
   if (land.region) next.add(country(plan));
   $('credit').hidden = !land.region;
+  enclosures = fences.children.filter((f) => f.userData.along);
   extras = [scatter.children.find((c) => c.name === 'yard'), parked];
   // Everything sits in plan coordinates; the camera's world is centred.
   next.position.set(-land.cx, 0, -land.cz);
@@ -217,6 +218,7 @@ function dig() {
     });
   }
   for (const part of extras) if (part) part.visible = !opened.length;
+  for (const fence of enclosures) fence.visible = !(opened.length > 2 && fence.userData.along.some((p) => inside(opened, p.x, p.y)));
   renderer.shadowMap.needsUpdate = true;
   draw();
 }
@@ -238,7 +240,7 @@ function setUnder(on) {
       group.userData.clear = false;
       group.traverse((node) => { if (node.isInstancedMesh || node.isSprite) node.visible = true; else if (node.isMesh) { node.material = node.userData.solid; node.castShadow = node.userData.casts; } });
     }
-    for (const part of extras) if (part) part.visible = true;
+    for (const part of [...extras, ...enclosures]) if (part) part.visible = true;
     renderer.shadowMap.needsUpdate = true;
   }
   depthMarks(); mark();

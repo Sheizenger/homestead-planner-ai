@@ -175,7 +175,18 @@ async function run(browser, file) {
     await page.click('.kind');
     check(`${tag}: a kind can be put away`, (await page.getAttribute('.kind', 'aria-pressed')) === 'false');
     await page.click('.kind');
+    // How many fences stand, and how many of those over the hole.
+    const standing = () => tell(() => {
+      const { scene, underground } = homestead.probe, hole = underground?.opened ?? [];
+      const inside = (p) => hole.reduce((hit, a, i) => { const b = hole[(i + 1) % hole.length]; return (a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x ? !hit : hit; }, false);
+      const seen = scene.getObjectByName('fences').children.filter((f) => f.userData.along && f.visible);
+      return { all: seen.length, hanging: seen.filter((f) => f.userData.along.some(inside)).length };
+    });
+    const hanging = [];
+    for (const share of [0.2, 0.4, 0.6, 0.8, 1]) { await tell((s) => { homestead.setOptions({ share: s }); homestead.freeze(true); }, share); hanging.push((await standing()).hanging); }
+    check(`${tag}: no fence is left hanging over ground that is gone`, hanging.every((n) => n === 0), hanging.join());
     await tell(() => { homestead.underground(false); homestead.setOptions({ share: 1 }); homestead.freeze(true); });
+    check(`${tag}: and they are back with it`, (await standing()).all === plan.fences.filter((f) => f.type !== 'perimeter').length);
     check(`${tag}: and the ground closes`, await page.isHidden('#pipes'));
   }
   if (plan.around) check(`${tag}: a real place says whose map it is`, (await page.isVisible('#credit')));

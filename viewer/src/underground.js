@@ -134,7 +134,7 @@ export class Underground {
     this.pit.add(mesh(position, index, uv, this.soil));
     const shape = opened.map((p) => new THREE.Vector2(p.x, p.y)), faces = THREE.ShapeUtils.triangulateShape(shape, []);
     const floor = mesh(opened.flatMap((p) => [p.x, this.under(p.x, p.y, this.deep), p.y]), faces.flatMap(([a, b, c]) => [a, c, b]), opened.map(() => [0, 0]).flat(), this.floorMaterial());
-    floor.receiveShadow = true;
+    // It takes no shadow: the ground between it and the sun is there, only not drawn.
     this.pit.add(floor, this.outlines());
   }
 

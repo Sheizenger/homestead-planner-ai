@@ -72,8 +72,24 @@ function pathFrom(plan, gate) {
   return path ? Math.hypot(path.points[1].x - path.points[0].x, path.points[1].y - path.points[0].y) : 9;
 }
 
+/// Every fence of the plan. Those round something inside the plot come one by
+/// one, each knowing where it is: they go when the ground under them does.
 export function fences(land) {
-  const { plan } = land, b = new Build(), bushes = [], climbers = [], roll = dice('fence');
+  const { fences: all } = land.plan, group = new THREE.Group();
+  group.add(raise(land, all.filter((f) => f.type === 'perimeter')));
+  for (const fence of all.filter((f) => f.type !== 'perimeter')) {
+    const part = raise(land, [fence]), n = fence.points.length;
+    part.userData.along = fence.points.flatMap((p, i) => {
+      const q = fence.points[(i + 1) % n], steps = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y)));
+      return Array.from({ length: steps }, (_, k) => ({ x: p.x + (q.x - p.x) * k / steps, y: p.y + (q.y - p.y) * k / steps }));
+    });
+    group.add(part);
+  }
+  return group;
+}
+
+function raise(land, list) {
+  const { plan } = land, b = new Build(), bushes = [], climbers = [], roll = dice(list[0]?.id ?? 'fence');
   const inside = (x, y) => {
     let hit = false;
     const points = plan.boundary;
@@ -85,7 +101,7 @@ export function fences(land) {
   };
   const isStanding = (fence) => fence.style !== 'none';
 
-  for (const fence of plan.fences.filter(isStanding)) {
+  for (const fence of list.filter(isStanding)) {
     const isEdge = fence.type === 'perimeter';
     const look = isEdge ? LOOKS[fence.style] ?? LOOKS.rails : fence.type === 'paddock' ? LOOKS.paddock : LOOKS.garden;
     const points = fence.closed ? [...fence.points, fence.points[0]] : fence.points;

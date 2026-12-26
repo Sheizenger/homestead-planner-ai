@@ -13,6 +13,7 @@ struct HomesteadApp: App {
     @Environment(\.scenePhase) private var phase
     @AppStorage("costRegion") private var costRegion = CostChoice.regionID
     @AppStorage("currency") private var currency = CostChoice.currency
+    @AppStorage("showsSidebar") private var showsSidebar = true
 
     var body: some Scene {
         Window(L("Homestead"), id: "main") {
@@ -43,6 +44,11 @@ struct HomesteadApp: App {
         CommandGroup(replacing: .undoRedo) {
             Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
             Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
+        }
+        CommandGroup(before: .toolbar) {
+            Toggle(L("Wishes"), isOn: $showsSidebar).keyboardShortcut("s", modifiers: [.command, .control])
+            Toggle(L("Figures"), isOn: $workspace.showsInspector).keyboardShortcut("i", modifiers: [.command, .option])
+            Divider()
         }
         CommandMenu(L("Plan")) {
             Button(L("Generate")) { workspace.generate() }.keyboardShortcut("g").disabled(workspace.isGenerating)
