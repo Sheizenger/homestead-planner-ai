@@ -9,20 +9,27 @@ disagrees with this file, this file wins and `PRD.md` is out of date.
   defects are catalogued in `BACKLOG.md`, and they are not being fixed. Its
   live job is to be the reference implementation the Swift port is verified
   against.
-- `swift/` — the macOS SwiftUI app. New work happens here.
+- `swift/`, `Homestead/`, `viewer/` — the macOS app: its engine, its window
+  and its 3D view. New work happens here.
 
-## Three layers
+## Layers
 
 ```
 HomesteadEngine   pure Swift, no Apple frameworks. Planner, rules, geometry.
                   Builds and tests on Linux — no Mac involved.
-HomesteadCore     @Observable view models: document state, variants,
-                  selection, viewport, commands. No SwiftUI import.
-Homestead         SwiftUI views. Read the model, draw it.
+HomesteadCore     @Observable document state, variants, commands, reading a
+                  description, and ViewerPlan — the plan as the 3D view is
+                  told it. No SwiftUI import.
+Homestead         SwiftUI views. Read the model, show it.
+viewer            three.js. Turns a ViewerPlan into the 3D scene. Bundled by
+                  `node build.mjs` into Homestead/Homestead/SceneViewer.html,
+                  which is committed: building the app needs no Node.
 ```
 
-Most of this can be worked on without a Mac, where nothing can render
-SwiftUI. `Engine` and `Core` are verifiable by running tests; `Homestead` is
+Most of this can be worked on **without a Mac**; SwiftUI cannot be rendered
+there. `Engine` and `Core` are verifiable by running tests, `viewer`
+by opening the same bundled file in Chromium and looking at it
+(`node test.cjs plans/riverside.json` drives it with a mouse); `Homestead` is
 verifiable only through a Mac in CI. Logic that drifts into a view leaves the
 half of the codebase that can be checked anywhere. Keep views thin — anything
 holding a branch belongs in `Core`.
@@ -111,17 +118,25 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   on macOS. Undo itself is consequently untested until a Mac runs it —
   narrow, App-layer-only surface, exactly the trade the three-layer split
   was built to contain.
-- **A real viewport.** Pan and zoom are a `Viewport` (offset + scale) over a
-  `Canvas`. North arrow and scale bar draw in screen space and stay put.
+- **The 3D view is a web view.** Two renderers came before it: shapes drawn in
+  a `Canvas`, then SceneKit with downloaded models. Neither could be seen
+  from here, so both reached the user broken, repeatedly — roofs askew,
+  buildings sunk into the ground. three.js in a `WKWebView` renders the same
+  file here, in CI and in the app. The page loads nothing from the network.
+  The conversation is JSON in, and `select`, `move` and `key` messages out;
+  the page never changes the plan, it asks.
 - **Locking selects.** A locked object or layer can be selected and
   inspected, and refuses to move, resize, or delete — with a visible answer
   when it refuses.
-- **One `Canvas`.** ~300 objects as individual SwiftUI views will not hold a
-  frame rate. Draw the plan in a single `Canvas`; overlay real views only for
-  the selected object's handles.
+- **Paths and fences are derived too.** Move the garage and the gate, the
+  drive and every path are worked out again (`Derived.swift`). They are stored
+  in the file so that it reads standalone, never edited on their own.
+- **A generated plan keeps its own rules.** `Placement.Care` tries places that
+  keep every distance before any that break one, `Generate.best` picks among
+  several seeds, and `PlanTemplateTests` holds the result to it.
 - **The plot is drawn from the plot, not from the variant.** Its boundary and
   its waterfront belong to the land: every variant of the same plot shares
-  them, and they survive a re-roll. Both canvases take them from `plot`
+  them, and they survive a re-roll. `ViewerPlan` takes them from `plot`
   directly — `WaterfrontModel.zone(of:)` is never a generated zone.
 - **A setting the document can hold, the editor can read back.** The document
   stores geometry, not the choices that produced it, so anything the UI offers
@@ -142,7 +157,9 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   `SeparationQualityTests` scores a sweep of briefs × plot sizes × modes ×
   seeds, and every constant it picked is recorded with the table it came
   from and the counter-metric that bounded it (path length, unplaced items).
-- **Two locales**, `en` and `ru`, with a test asserting key parity.
+- **Two locales**, `en` and `ru`. The key is the English; every string on
+  screen goes through `L("…")`, and `LocalisationTests` fails on one with no
+  Russian, whether it is written in the app or comes from the engine.
 - **macOS first.** iPad is a different input model, not a target flag.
 
 ## Editing this repo with scripts
@@ -164,11 +181,11 @@ Linux at all, so a missing symbol reaches the user's Xcode or nothing
 catches it.
 
 `scripts/check_type_ids.py` (run by `--self-check`, and worth running after
-every edit to this layer) covers the three classes of app-layer mistake that
-*are* checkable as text: a view table keyed by a catalog type id that
+every edit to this layer) covers the few classes of app-layer mistake that
+*are* checkable as text: a table keyed by a catalog type id that
 doesn't exist, an engine type named without the type it is nested in
 (`VocabularyTerm` for `Sizing.VocabularyTerm`), and a call to a function
-nothing declares. All three have reached Xcode as build failures; the third
+nothing declares. All have reached Xcode as build failures; the third
 caught `greenhouseInterior` at the same line Xcode did. Anything else in
 that layer is only caught by building on a Mac.
 

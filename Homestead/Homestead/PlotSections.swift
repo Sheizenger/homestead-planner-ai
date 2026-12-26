@@ -108,7 +108,7 @@ struct WaterSection: View {
                     SideOptions()
                 }
                 LabeledContent(L("Reaches in")) {
-                    NumberField(value: water.widthM, unit: L("m"), range: 2...100) { width in change { $0.widthM = width } }
+                    NumberField(value: water.widthM, unit: L("m"), range: 1...max(2, model.mostWater(from: water.edge))) { width in change { $0.widthM = width } }
                 }
                 if water.type == .river {
                     LabeledContent(L("Current")) {

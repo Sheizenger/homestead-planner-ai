@@ -67,6 +67,16 @@ struct ProjectModelTests {
         #expect(m.warnings(for: variantID).contains { $0.id == warning.id })
     }
 
+    /// Water wider than the plot left nothing to build on, and shrinking the
+    /// plot under a wide river did the same by the back door.
+    @Test func waterNeverTakesTheWholePlot() {
+        let m = model()
+        m.updateWaterfront(Waterfront(type: .lake, edge: .north, widthM: 100))
+        #expect(m.document.plot.waterfront?.widthM == m.mostWater(from: .north))
+        m.updatePlotBoundary(PlotShape.rectangle(width: 30, height: 20))
+        #expect(m.document.plot.waterfront?.widthM == 12)
+    }
+
     // MARK: - Generation accumulates
 
     /// The decision this whole layer exists to protect: generating never

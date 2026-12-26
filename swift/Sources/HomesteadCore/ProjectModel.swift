@@ -432,7 +432,18 @@ public final class ProjectModel {
 
     /// The outline or the water moved under every plan drawn on it. Their
     /// objects stay where the user has them; the fence follows the boundary.
+    /// The furthest water can come into this plot from a side and leave room
+    /// to live on: just over half way.
+    public func mostWater(from edge: PlotEdge) -> Double {
+        guard let bounds = document.plot.bounds else { return 0 }
+        return ((edge == .north || edge == .south ? bounds.height : bounds.width) * 0.6).rounded(.down)
+    }
+
     private func plotChanged() {
+        if var water = document.plot.waterfront, document.plot.bounds != nil {
+            water.widthM = max(1, min(water.widthM, mostWater(from: water.edge)))
+            document.plot.waterfront = water
+        }
         for variant in document.variants { refreshDerived(variant.id) }
         touch()
     }

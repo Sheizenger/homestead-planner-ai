@@ -2,6 +2,36 @@
 
 # Homestead Planner AI
 
+Say what you want on your land, and get a plan of it in 3D: turn it, move
+things about, and see what it would feed, use, need in work and cost. A macOS
+app, in English and Russian.
+
+## Building it
+
+Needs a Mac with macOS 26.5 or later and Xcode.
+
+```bash
+./build_app.sh --run             # build and open
+./build_app.sh --install --run   # put it in /Applications as well
+./build_app.sh --self-check      # run every check first
+```
+
+## What is where
+
+- `swift/Sources/HomesteadEngine`: the planner. Rules, placement, paths,
+  figures. Pure Swift, tested on Linux.
+- `swift/Sources/HomesteadCore`: the document and everything done to it.
+- `Homestead/`: the window, in SwiftUI.
+- `viewer/`: the 3D view, in three.js, bundled into one HTML file inside the
+  app. After changing it: `cd viewer && npm ci && npm run build`.
+- `src/`: the web app this began as, below. Frozen, and kept as the reference
+  the planner is tested against.
+
+[`AGENTS.md`](./AGENTS.md) holds the decisions, [`BACKLOG.md`](./BACKLOG.md)
+what is left. Distances and costs are planning guidance, not permits or quotes.
+
+# The original web app
+
 A desktop-first web app that turns a natural-language + structured brief about
 a rural/homestead property into an editable, analyzed 2D site plan. See
 [`PRD.md`](./PRD.md) for the full product spec this implementation follows.

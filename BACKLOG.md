@@ -200,20 +200,12 @@ In order — each stage assumes the previous one landed.
   cable or a path run but was never separately verified against the frozen
   app's intent.
 
-- A water-loving type (`dock`, `micro-hydro`) requested on a plot with no
-  waterfront is dropped by `Placement` and reported through the generic
-  unplaced-item warning — "couldn't fit it, consider a larger plot", which is
-  the wrong advice: the plot size has nothing to do with it. Ported faithfully
-  and pinned by `aDockOnlyAppearsWhenThePlotHasAWaterfront`. The app works
-  around it by pointing at the waterfront setting in the brief editor; the
-  engine should grow a distinct warning key instead.
-
 ## Deferred
 
-- Dragging an object in the 3D view only pans the camera — the drag delta is
-  never mapped back onto the ground plane.
-- The 3D view's dimension text doesn't take part in the occupancy pass the
-  2D plan uses, so it can still collide at tight zooms.
+- `ProjectModel.applyQuickEdit` ("move the shed closer to the house") is in
+  Core and tested, and the new window has no field for it.
+- VoiceOver reads the window but not the 3D view: the objects need a list
+  beside it.
 - iPad: separate input model, separate panel layout.
 - Object palette with drag-and-drop onto the canvas. The search palette from
   stage 7 covers the need; dragging adds a whole layer.
@@ -305,19 +297,3 @@ divergence cannot mask a genuine porting error.
   carried by colour alone.
 - Quick-edit commands match English labels only, in a UI translated into five
   languages.
-
-## The L-shaped house is costed as its bounding box
-
-`Materials`, `Analytics` and `Resolve` all take an object's area as
-`transform.width * transform.height`. For `house-l` that is the box the L is
-inscribed in — 154 m² at the catalog's 14 × 11 — while the house that gets
-drawn is 99 m². The quantities and the cost estimate are therefore about 55%
-over for an L-shaped house, and the zone breakdown counts its courtyard as
-built.
-
-`LShape.area` is the right number and is already there. What stops it being
-used is that all three call sites are pinned by the 48 golden fixtures, which
-hold the frozen web app's behaviour — and the web app drew the L as a
-rectangle too. This wants the same treatment `Constraints.SeparationPolicy`
-got: a `.frozen` reading that the fixtures keep, and a `.corrected` one that
-asks the shape for its area.
