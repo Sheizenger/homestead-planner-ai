@@ -6,7 +6,7 @@ Say what you want on your land, and get a plan of it in 3D: turn it, move
 things about, and see what it would feed, use, need in work and cost. A macOS
 app, in English and Russian.
 
-<p align="center"><a href="docs/demo/homestead-demo.mp4"><img src="docs/demo/homestead-demo.webp" alt="The demo: a plan by a river, the pipes under it, real hills, a plot of any shape" width="720" /></a></p>
+<p align="center"><a href="docs/demo/homestead-demo.mp4"><img src="docs/demo/homestead-demo.webp" alt="The demo: a plan by a river, its gates and fences, the pipes under it, real hills, a plot of any shape" width="720" /></a></p>
 <p align="center"><a href="docs/demo/homestead-demo.mp4">The same as a video</a> · each part on its own is in <a href="docs/demo">docs/demo</a>, listed in <a href="docs/demo/manifest.json">manifest.json</a></p>
 
 ## What it does

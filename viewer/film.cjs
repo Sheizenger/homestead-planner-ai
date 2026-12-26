@@ -25,6 +25,12 @@ const SHOTS = [
     at: (t) => ({ theta: 0.95 - t * 0.75, phi: 1.24, zoom: 0.5, focus: [-6 + t * 9, 4 - t * 2], hour: 0.6 + t * 0.29 }),
   },
   {
+    name: 'gates', plan: 'riverside', seconds: 6, fences: ['hedge', 'picket', 'stone', 'boards'],
+    en: ['A gate for the car, a gate for you', 'A hedge, pickets, stone or boards: around the plot or only along the road'],
+    ru: ['Ворота для машины, калитка для вас', 'Живая изгородь, штакетник, камень или доски — вокруг участка или только вдоль дороги'],
+    at: (t) => ({ theta: 0.62 - t * 0.5, phi: 1.13, zoom: 0.4, focus: [-4 + t * 2, 18.5], hour: 0.42 + t * 0.12 }),
+  },
+  {
     name: 'under', plan: 'riverside', seconds: 8, under: true,
     en: ['Look under the ground', 'Water, drains and cables, laid below the frost of the place'],
     ru: ['Загляните под землю', 'Вода, канализация и кабели — глубже промерзания этого места'],
@@ -52,7 +58,7 @@ const SHOTS = [
     name: 'figures', plan: 'riverside', seconds: 5.5,
     en: ['And what it adds up to', 'Food, power, water, work, bills and the cost of building'],
     ru: ['И во что это сложится', 'Еда, свет, вода, труд, счета и цена стройки'],
-    tiles: [['66%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$178', 'of bills a year']],
+    tiles: [['64%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$177', 'of bills a year']],
     at: (t) => ({ theta: 0.8 + t * 0.4, phi: 1.1, zoom: 1.05 + 0.1 * t, hour: 0.74 + t * 0.15 }),
   },
 ];
@@ -88,10 +94,12 @@ async function open(browser, shot) {
     film.querySelector('.tiles').innerHTML = (shot.tiles ?? []).map(([a, b]) => `<div class="tile"><b>${a}</b><span>${b}</span></div>`).join('');
     // Nothing is there until the outline has been drawn round it.
     const bare = { ...plan, objects: [], paths: [], fences: [], zones: [], services: [] };
-    let isBare = false;
+    let isBare = false, fence = null;
     window.filmed = (pose, now) => {
       const early = !!now.outline && now.outline.drawn < 1.05;
       if (early !== isBare) { homestead.setPlan(early ? bare : plan); isBare = early; }
+      const style = shot.fences?.[Math.min(shot.fences.length - 1, Math.floor(now.at / shot.seconds * shot.fences.length))];
+      if (style && style !== fence) { fence = style; homestead.setPlan({ ...plan, fences: plan.fences.map((f) => (f.type === 'perimeter' ? { ...f, style } : f)) }); }
       const { probe } = homestead, { camera, controls, land, pieces, renderer, THREE } = probe;
       const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return 1 - (1 - c) ** 3; };
       if (pose.hour !== undefined) homestead.setOptions({ hour: pose.hour });

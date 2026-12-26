@@ -1,0 +1,154 @@
+{
+  "title": {
+    "en": "Homestead Planner AI",
+    "ru": "Homestead Planner AI"
+  },
+  "description": {
+    "en": "Say what you want on your land, and get a plan of it in 3D.",
+    "ru": "Скажите, что хотите на своей земле, и получите её план в 3D."
+  },
+  "video": {
+    "file": "homestead-demo.mp4",
+    "type": "video/mp4",
+    "width": 1280,
+    "height": 720,
+    "seconds": 51,
+    "bytes": 14711100
+  },
+  "animation": {
+    "file": "homestead-demo.webp",
+    "type": "image/webp",
+    "bytes": 9674070
+  },
+  "poster": "poster.jpg",
+  "chapters": [
+    {
+      "id": "plan",
+      "start": 0,
+      "seconds": 8,
+      "title": {
+        "en": "Say what you want on your land",
+        "ru": "Скажите, что хотите на своей земле"
+      },
+      "caption": {
+        "en": "House, barn, pool, goats, a dock on the river",
+        "ru": "Дом, сарай, бассейн, козы, причал на реке"
+      },
+      "video": "plan.mp4",
+      "poster": "plan.jpg",
+      "bytes": 1646592
+    },
+    {
+      "id": "close",
+      "start": 8,
+      "seconds": 5.5,
+      "title": {
+        "en": "A place, not a diagram",
+        "ru": "Место, а не схема"
+      },
+      "caption": {
+        "en": "Turn it, walk the camera in, change the hour and the month",
+        "ru": "Крутите, приближайте, меняйте час и месяц"
+      },
+      "video": "close.mp4",
+      "poster": "close.jpg",
+      "bytes": 1426120
+    },
+    {
+      "id": "gates",
+      "start": 13.5,
+      "seconds": 6,
+      "title": {
+        "en": "A gate for the car, a gate for you",
+        "ru": "Ворота для машины, калитка для вас"
+      },
+      "caption": {
+        "en": "A hedge, pickets, stone or boards: around the plot or only along the road",
+        "ru": "Живая изгородь, штакетник, камень или доски — вокруг участка или только вдоль дороги"
+      },
+      "video": "gates.mp4",
+      "poster": "gates.jpg",
+      "bytes": 1388128
+    },
+    {
+      "id": "under",
+      "start": 19.5,
+      "seconds": 8,
+      "title": {
+        "en": "Look under the ground",
+        "ru": "Загляните под землю"
+      },
+      "caption": {
+        "en": "Water, drains and cables, laid below the frost of the place",
+        "ru": "Вода, канализация и кабели — глубже промерзания этого места"
+      },
+      "video": "under.mp4",
+      "poster": "under.jpg",
+      "bytes": 1586533
+    },
+    {
+      "id": "hills",
+      "start": 27.5,
+      "seconds": 6.5,
+      "title": {
+        "en": "Put it on a real plot",
+        "ru": "Поставьте план на реальный участок"
+      },
+      "caption": {
+        "en": "Paste the listing: hills, roads, woods and climate come from open data",
+        "ru": "Вставьте объявление: холмы, дороги, лес и климат — из открытых данных"
+      },
+      "video": "hills.mp4",
+      "poster": "hills.jpg",
+      "bytes": 3970229
+    },
+    {
+      "id": "forest",
+      "start": 34,
+      "seconds": 4.5,
+      "title": {
+        "en": "Wherever it is",
+        "ru": "Где бы он ни был"
+      },
+      "caption": {
+        "en": "A family plan in a clearing near Moscow",
+        "ru": "Семейный план на поляне в Подмосковье"
+      },
+      "video": "forest.mp4",
+      "poster": "forest.jpg",
+      "bytes": 2404451
+    },
+    {
+      "id": "shape",
+      "start": 38.5,
+      "seconds": 7,
+      "title": {
+        "en": "Any shape of plot",
+        "ru": "Участок любой формы"
+      },
+      "caption": {
+        "en": "Draw the outline; the plan is fitted to it",
+        "ru": "Нарисуйте контур — план подстроится"
+      },
+      "video": "shape.mp4",
+      "poster": "shape.jpg",
+      "bytes": 1033591
+    },
+    {
+      "id": "figures",
+      "start": 45.5,
+      "seconds": 5.5,
+      "title": {
+        "en": "And what it adds up to",
+        "ru": "И во что это сложится"
+      },
+      "caption": {
+        "en": "Food, power, water, work, bills and the cost of building",
+        "ru": "Еда, свет, вода, труд, счета и цена стройки"
+      },
+      "video": "figures.mp4",
+      "poster": "figures.jpg",
+      "bytes": 1198464
+    }
+  ]
+}
