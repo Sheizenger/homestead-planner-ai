@@ -65,7 +65,7 @@ final class Workspace {
         let next = Notice(text: text, symbol: symbol)
         withAnimation(.snappy) { notice = next }
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(4))
+            try? await Task.sleep(for: .seconds(max(4, Double(text.count) / 14)))
             guard self?.notice == next else { return }
             withAnimation(.snappy) { self?.notice = nil }
         }
@@ -83,6 +83,8 @@ final class Workspace {
         Task {
             let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds)
             isGenerating = false
+            // The plot was changed meanwhile: this one is for land that is gone.
+            guard plot == model.document.plot else { return generate() }
             guard let layout else { return }
             store.edit(L("Generate plan")) {
                 model.setActiveVariant(model.append(layout, plot: plot, brief: brief))

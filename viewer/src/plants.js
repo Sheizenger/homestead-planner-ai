@@ -13,6 +13,8 @@ const TAU = Math.PI * 2;
 /// Half the plot's width and depth, for the trees outside it to keep out of
 /// the way of.
 export const plotBox = { value: new THREE.Vector2(0, 0) };
+/// The lowest ground on its edge.
+export const plotLow = { value: 0 };
 
 /// A tree between the eye and the plot ducks: it is drawn only as tall as it
 /// can be without hiding anything inside the fence. Turn the view, and it
@@ -23,20 +25,24 @@ function ducking(material) {
   const before = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '';
   material.onBeforeCompile = (shader, renderer) => {
     before?.call(material, shader, renderer);
-    shader.uniforms.plotBox = plotBox;
+    shader.uniforms.plotBox = plotBox; shader.uniforms.plotLow = plotLow;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
-        uniform vec2 plotBox;
+        uniform vec2 plotBox; uniform float plotLow;
         float ducked(vec3 foot, float tall) {
           if (plotBox.x <= 0. || all(lessThan(abs(foot.xz), plotBox + .3))) return 1.;
           vec2 ahead = foot.xz - cameraPosition.xz; float away = max(.1, length(ahead)); ahead /= away;
           ahead += vec2(1e-5) * step(abs(ahead), vec2(1e-5));
-          float fall = max(.02, (cameraPosition.y - foot.y) / away);
           vec2 a = (-plotBox - foot.xz) / ahead, b = (plotBox - foot.xz) / ahead, near = min(a, b), far = max(a, b);
           float enter = max(near.x, near.y), leave = min(far.x, far.y);
-          if (leave < 0.) return 1.;
-          float most = clamp((max(0., enter) * fall * .85 + .35) / tall, .05, 1.);
-          return mix(1., most, smoothstep(9., 0., enter - leave));
+          if (leave < 0.) enter = 1e4;
+          // Up to the line of sight to the near edge of the plot, wherever that
+          // lies against the ground this tree stands on.
+          float sight = mix(cameraPosition.y, plotLow, away / (away + max(0., enter)));
+          float most = clamp((sight - foot.y - .4) / tall, .05, 1.);
+          // And one the eye is all but inside of is no view at all.
+          float close = mix(.05, 1., smoothstep(tall * .6, tall * 1.6, distance(cameraPosition, foot + vec3(0., tall * .5, 0.))));
+          return min(close, mix(1., most, smoothstep(9., 0., enter - leave)));
         }`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING

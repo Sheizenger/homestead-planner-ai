@@ -251,13 +251,24 @@ struct TownMenu: View {
     let title: String
     let choose: (Place) -> Void
 
-    private static let countries: [(name: String, towns: [Place])] = Dictionary(grouping: Place.all, by: \.country)
-        .map { (Locale.current.localizedString(forRegionCode: $0.key) ?? $0.key, $0.value.sorted { L($0.name) < L($1.name) }) }
-        .sorted { $0.0.localizedCompare($1.0) == .orderedAscending }
+    private struct Country: Identifiable {
+        let id: String
+        let name: String
+        let towns: [Place]
+    }
+
+    private static let countries: [Country] = {
+        let byCode: [String: [Place]] = Dictionary(grouping: Place.all, by: \.country)
+        let all = byCode.map { code, towns -> Country in
+            let name = Locale.current.localizedString(forRegionCode: code) ?? code
+            return Country(id: code, name: name, towns: towns.sorted { L($0.name).localizedCompare(L($1.name)) == .orderedAscending })
+        }
+        return all.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+    }()
 
     var body: some View {
         Menu(title) {
-            ForEach(Self.countries, id: \.name) { country in
+            ForEach(Self.countries) { country in
                 Menu(country.name) {
                     ForEach(country.towns) { town in Button(L(town.name)) { choose(town) } }
                 }

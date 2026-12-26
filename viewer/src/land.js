@@ -307,11 +307,15 @@ export class Land {
     };
 
     area(b, '#00f', this.plan.boundary, 1, 1);
+    // Whatever is laid here stops at the fence.
+    a.save(); b.save();
+    for (const ctx of [a, b]) { ctx.beginPath(); this.plan.boundary.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.clip(); }
     for (const path of this.plan.paths) {
       if (path.points.length < 2) continue;
       if (path.surface === 'paved') line(a, '#00f', path.points, path.width, 0.12, 'square');
       else line(a, '#f00', path.points, path.width, 0.45);
     }
+    a.restore(); b.restore();
     if (this.lane) {
       const { gate, out, along, offset, width } = this.lane;
       const far = span * 2, mid = { x: gate.x + out.x * offset, y: gate.y + out.y * offset };

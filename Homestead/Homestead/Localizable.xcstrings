@@ -2344,7 +2344,7 @@
         }
       }
     },
-    "House water crosses a drain %lld times. Put it in a sleeve there.": {
+    "Where house water crosses a drain it goes in a sleeve. Such places here: %lld.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {

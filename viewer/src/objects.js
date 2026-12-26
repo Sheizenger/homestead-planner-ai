@@ -541,7 +541,7 @@ function cells() {
   return cellTexture;
 }
 let cellMaterial;
-const cell = () => (cellMaterial ??= new THREE.MeshStandardMaterial({ map: cells(), roughness: 0.34, metalness: 0.2, envMapIntensity: 0.9 }));
+const cell = () => (cellMaterial ??= new THREE.MeshPhysicalMaterial({ map: cells(), roughness: 0.38, metalness: 0, specularIntensity: 0.28, envMapIntensity: 1.6 }));
 
 /// One module lying in x/z with its face up, lower edge at z = 0.
 function panel(b, x, z, w = 1.05, h = 1.72) {

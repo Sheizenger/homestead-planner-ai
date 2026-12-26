@@ -8,8 +8,8 @@ import { Land, edgeDistance, footprint, inside } from './land.js';
 import { bales, buildObject, car, solarOnRoof, tractor } from './objects.js';
 import { KINDS, STRETCH, Underground, glassy } from './underground.js';
 import { surroundings } from './around.js';
-import { plotBox } from './plants.js';
-import { LATITUDE, daylight, light, skyDome, sunDirection, sunPosition } from './sky.js';
+import { plotBox, plotLow } from './plants.js';
+import { asSeen, LATITUDE, daylight, light, skyDome, sunDirection, sunPosition } from './sky.js';
 
 const $ = (id) => document.getElementById(id);
 const post = (message) => window.webkit?.messageHandlers?.homestead?.postMessage(message);
@@ -34,6 +34,10 @@ const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+// Shadows fade out where the lit square ends instead of stopping at a line.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('return mix( 1.0, shadow, shadowIntensity );', `
+  vec2 rim = smoothstep(0., .14, min(shadowCoord.xy, 1. - shadowCoord.xy));
+  return mix(1.0, shadow, shadowIntensity * rim.x * rim.y);`);
 renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.92;
@@ -85,6 +89,7 @@ function build(plan) {
   const next = new THREE.Group();
   land = new Land(plan);
   plotBox.value.set(land.w / 2, land.d / 2);
+  plotLow.value = Math.min(...plan.boundary.map((p) => land.height(p.x, p.y)));
   const cover = land.paintCover();
   const ground = land.ground(plan.climate);
   ground.userData.own = [cover.a, cover.b, cover.c];
@@ -306,7 +311,8 @@ function relight() {
   Object.assign(sun.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 1, far: size * 5 });
   sun.shadow.camera.updateProjectionMatrix();
   fill.color.copy(look.horizon); fill.groundColor.copy(look.ground); fill.intensity = look.ambient;
-  scene.fog.color.copy(look.horizon);
+  // Fog is laid over the finished picture, so it has to be the finished colour.
+  scene.fog.color.copy(asSeen(look.horizon, renderer.toneMappingExposure));
   for (const dome of [sky, envSky]) {
     const u = dome.material.uniforms;
     u.zenith.value.copy(look.zenith); u.horizon.value.copy(look.horizon); u.ground.value.copy(dome === sky ? look.horizon : look.ground); u.glow.value.copy(look.sun); u.toSun.value.copy(to);
@@ -356,7 +362,19 @@ function frame(theta, phi, seconds) {
   }
   fly(centre, direction.multiplyScalar(distance), seconds);
 }
-const HOME = { theta: 0.62, phi: 0.98 };
+/// Where a plan is first looked at from. On a hillside that is from below:
+/// from above there is only the slope to see.
+const HOME = {
+  phi: 0.98,
+  get theta() {
+    if (!land) return 0.62;
+    const { x0, x1, z0, z1, cx, cz } = land;
+    const east = (land.height(x1, cz) - land.height(x0, cz)) / land.w, south = (land.height(cx, z1) - land.height(cx, z0)) / land.d;
+    if (Math.hypot(east, south) < 0.08) return 0.62;
+    const below = (t) => -(Math.sin(t) * east + Math.cos(t) * south);
+    return [0, 1, 2, 3].map((k) => 0.62 + k * Math.PI / 2).reduce((a, b) => (below(b) > below(a) + 1e-9 ? b : a));
+  },
+};
 function setTop(on, seconds = 0.7) {
   state.top = on;
   $('top').setAttribute('aria-pressed', on);

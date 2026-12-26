@@ -32,6 +32,8 @@ function image(name, srgb) {
 
 export const texture = (name) => image(name, true);
 export const normalTexture = (name) => image(name + '_n', false);
+// All of them before the first plan, which would otherwise open on black paths.
+for (const name of Object.keys(images)) image(name, !name.endsWith('_n'));
 
 // How many metres one tile of each texture covers.
 const TILE = {

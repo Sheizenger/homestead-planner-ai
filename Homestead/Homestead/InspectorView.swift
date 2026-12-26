@@ -385,7 +385,7 @@ struct UtilitiesPanel: View {
                             .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                     }
                     if figures.sleeves > 0 {
-                        Text(L("House water crosses a drain %lld times. Put it in a sleeve there.", figures.sleeves)).font(.caption).foregroundStyle(.secondary)
+                        Text(L("Where house water crosses a drain it goes in a sleeve. Such places here: %lld.", figures.sleeves)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Card(title: L("Electricity"), note: L("Without heating the house. What is spare is sold or lost, depending on your grid.")) {

@@ -40,6 +40,15 @@ export function light(altitude) {
   };
 }
 
+/// What the renderer's film curve makes of a colour.
+export function asSeen(colour, exposure) {
+  const [r, g, b] = colour.toArray().map((c) => c * exposure / 0.6);
+  const curve = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
+  const [x, y, z] = [0.59719 * r + 0.35458 * g + 0.04823 * b, 0.07600 * r + 0.90834 * g + 0.01566 * b, 0.02840 * r + 0.13383 * g + 0.83777 * b].map(curve);
+  const cap = (v) => Math.min(1, Math.max(0, v));
+  return new THREE.Color().setRGB(cap(1.60475 * x - 0.53108 * y - 0.07367 * z), cap(-0.10208 * x + 1.10813 * y - 0.00605 * z), cap(-0.00327 * x - 0.07276 * y + 1.07602 * z));
+}
+
 export function skyDome() {
   const material = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,

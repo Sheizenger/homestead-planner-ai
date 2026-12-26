@@ -349,11 +349,11 @@ private struct LandPaper: View {
         let step = scale > 14 ? 1.0 : scale > 3 ? 5 : scale > 0.8 ? 20 : 100
         let left = middle.x - size.width / 2 / scale, top = middle.y - size.height / 2 / scale
         var fine = Path(), bold = Path()
-        for i in Int((left / step).rounded(.up))...Int(((left + size.width / scale) / step).rounded(.down)) {
+        for i in stride(from: Int((left / step).rounded(.up)), through: Int(((left + size.width / scale) / step).rounded(.down)), by: 1) {
             let x = (Double(i) * step - left) * scale, line = Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: size.height)) }
             if i % 5 == 0 { bold.addPath(line) } else { fine.addPath(line) }
         }
-        for i in Int((top / step).rounded(.up))...Int(((top + size.height / scale) / step).rounded(.down)) {
+        for i in stride(from: Int((top / step).rounded(.up)), through: Int(((top + size.height / scale) / step).rounded(.down)), by: 1) {
             let y = (Double(i) * step - top) * scale, line = Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }
             if i % 5 == 0 { bold.addPath(line) } else { fine.addPath(line) }
         }
@@ -374,6 +374,8 @@ private struct OutlineEditor: View {
     let toPlot: (CGPoint) -> Point?
 
     @State private var held: Int?
+    /// Falls back by itself, even when a drag is cut short.
+    @GestureState private var isDragging = false
 
     var body: some View {
         let corners = editor.drawing.corners, places = corners.compactMap(toScreen)
@@ -388,6 +390,7 @@ private struct OutlineEditor: View {
             }
         }
         .coordinateSpace(.named("outline"))
+        .onChange(of: isDragging) { if !isDragging { held = nil } }
     }
 
     private func line(_ places: [CGPoint]) -> some View {
@@ -433,7 +436,8 @@ private struct OutlineEditor: View {
         var out = CGPoint(x: (b.y - a.y) / max(1, long), y: (a.x - b.x) / max(1, long))
         if out.x * (at.x - centre.x) + out.y * (at.y - centre.y) < 0 { out = CGPoint(x: -out.x, y: -out.y) }
         return ZStack {
-            if long > 34 {
+            // One being pulled out stays, however short its side becomes.
+            if long > 34 || held == side + 1 {
                 Circle().fill(Theme.accent).stroke(.white, lineWidth: 1.5).frame(width: 9, height: 9)
                     .padding(8)
                     .contentShape(.circle)
@@ -454,6 +458,7 @@ private struct OutlineEditor: View {
     /// `start` says which corner is being dragged, making it if need be.
     private func drag(_ start: @escaping () -> Int) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .named("outline"))
+            .updating($isDragging) { _, state, _ in state = true }
             .onChanged { value in
                 if held == nil {
                     let before = editor.drawing.corners.count, i = start()
