@@ -457,20 +457,22 @@ export class Land {
     const kinds = { broadleaf: [], birch: [], conifer: [], bush: [] };
     const cold = climate === 'cold' || climate === 'continental';
     const reach = this.size * 1.15 + 45;
+    // Their own dice: moving a shed must not move the wood.
+    const chance = dice('wood' + Math.round(this.size));
     for (let i = 0; i < 2600 && kinds.broadleaf.length + kinds.birch.length + kinds.conifer.length < 340; i += 1) {
-      const x = between(roll, this.x0 - reach, this.x1 + reach), z = between(roll, this.z0 - reach, this.z1 + reach);
+      const x = between(chance, this.x0 - reach, this.x1 + reach), z = between(chance, this.z0 - reach, this.z1 + reach);
       const out = Math.max(this.x0 - x, x - this.x1, this.z0 - z, z - this.z1);
       if (out < 7 || this.depth(x, z) > -3) continue;
       const wood = Math.sin(x * 0.045 + 2) + Math.cos(z * 0.052 - 1) + out / this.size;
-      if (roll() * 2.4 > wood + 0.7) continue;
+      if (chance() * 2.4 > wood + 0.7) continue;
       if (this.lane) {
         const { gate, out: o, offset } = this.lane;
         const from = (x - gate.x) * o.x + (z - gate.y) * o.y;
         if (Math.abs(from - offset) < 6 || (from > 0 && from < 22 && Math.abs((x - gate.x) * o.y - (z - gate.y) * o.x) < 14)) continue;
       }
-      const kind = roll() < (cold ? 0.5 : 0.18) ? 'conifer' : roll() < 0.25 ? 'birch' : 'broadleaf';
-      kinds[kind].push({ x, y: this.height(x, z) - 0.05, z, height: between(roll, 6, 11) * (kind === 'conifer' ? 1.15 : 1) });
-      if (roll() < 0.4) kinds.bush.push({ x: x + between(roll, -4, 4), y: this.height(x, z), z: z + between(roll, -4, 4), height: between(roll, 0.9, 1.8) });
+      const kind = chance() < (cold ? 0.5 : 0.18) ? 'conifer' : chance() < 0.25 ? 'birch' : 'broadleaf';
+      kinds[kind].push({ x, y: this.height(x, z) - 0.05, z, height: between(chance, 6, 11) * (kind === 'conifer' ? 1.15 : 1) });
+      if (chance() < 0.4) kinds.bush.push({ x: x + between(chance, -4, 4), y: this.height(x, z), z: z + between(chance, -4, 4), height: between(chance, 0.9, 1.8) });
     }
     for (const [kind, places] of Object.entries(kinds)) group.add(plants(kind, places.filter((p) => this.depth(p.x, p.z) < -1.5 && !inside(this.plan.boundary, p.x, p.z))));
     return group;

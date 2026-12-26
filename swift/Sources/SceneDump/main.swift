@@ -24,6 +24,7 @@ let edgeName = option("edge") ?? "north"
 let slopeDrop = Double(option("slope") ?? "")
 let isLHouse = option("house") == "lshape"
 let size = option("brief") ?? "full"
+let showsFigures = arguments.contains("--figures")
 arguments.removeAll { $0.hasPrefix("--") }
 let width = Double(arguments.dropFirst().first ?? "") ?? 52
 let depth = Double(arguments.dropFirst(2).first ?? "") ?? 40
@@ -44,7 +45,7 @@ if size == "small" {
     inputs.infrastructure = ["garage", "well", "septic", "solar", "gazebo"]
 } else if size == "waterside" {
     inputs.infrastructure += ["dock", "micro-hydro", "generator", "rainwater-cistern"]
-    inputs.crops.append("hydroponic")
+    inputs.crops += ["hydroponic", "vertical-beds"]
 }
 if isLHouse { inputs.houseShape = .lshape }
 
@@ -62,4 +63,17 @@ let brief = Brief(structuredInputs: inputs)
 let layout = Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)
 let variant = Variant(generated: layout, plot: plot, brief: brief)
 
+if showsFigures {
+    // What the panel beside the 3D view would say, for captions.
+    var document = PlanDocument.blank(name: "Figures", widthM: width, heightM: depth)
+    document.plot = plot
+    document.brief = brief
+    let model = ProjectModel(document: document), region = CostData.costRegions[0]
+    let id = model.append(layout, plot: plot, brief: brief)
+    if let figures = model.statistics(for: id), let pipes = model.utilities(for: id, region: region), let cost = model.costEstimate(for: id, region: region) {
+        print("food \(figures.food.coverage) energy \(figures.energy.coverage) water \(figures.water.demand) work \(figures.labour.hoursPerWeek)")
+        print("used \(pipes.used) made \(pipes.made) bill \(pipes.billUsd) saved \(pipes.savedUsd) lay \(pipes.installUsd) build \(cost.constructionTotalUsd) region \(region.id)")
+    }
+    exit(0)
+}
 print(try ViewerPlan(plot: plot, variant: variant).json())
