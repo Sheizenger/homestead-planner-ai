@@ -14,7 +14,7 @@ public final class LandEditor {
         public var id: String { rawValue }
     }
 
-    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage }
+    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage, onlyNearby }
 
     public private(set) var ground: Ground
     public private(set) var drawing = PlotDrawing()
@@ -161,9 +161,11 @@ public final class LandEditor {
         defer { isSearching = false }
         let area = Listing.area(in: text)
         var found = await service.locate(text)
-        if found == nil, Listing.link(in: text) == nil { found = await service.search(text) }
+        var isNearby = false
+        if found == nil, Listing.link(in: text) == nil, let hit = await service.search(text) { (found, isNearby) = (hit.place, !hit.isExact) }
         guard let found else { return trouble = Listing.link(in: text) == nil ? .noSuchPlace : .silentPage }
         put(at: found, area: area)
+        if isNearby { trouble = .onlyNearby }
     }
 
     /// Puts the plot there: the one already drawn, or an oblong of the size

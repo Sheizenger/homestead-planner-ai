@@ -187,6 +187,24 @@ struct LandTests {
         #expect(Place.nearest(to: Coordinate(latitude: 0, longitude: -30)) == nil)
     }
 
+    @Test func anAddressIsTakenOutOfAListing() {
+        let ru = Listing.addresses(in: "Участок 12 соток, ИЖС\nУчасток 12 соток, Московская область, Одинцовский район, деревня Липки, ул. Лесная 5\n4 500 000 ₽")
+        #expect(ru.first == "Московская область, Одинцовский район, деревня Липки, ул. Лесная 5")
+        #expect(ru.contains("Московская область, Липки, Лесная 5"))
+        #expect(ru.last == "Московская область, Липки")
+        #expect(Listing.addresses(in: "2.5 acres, 123 Nebraska Valley Rd, Stowe, VT 05672") == ["123 Nebraska Valley Rd, Stowe, VT 05672", "Stowe, VT 05672"])
+        #expect(Listing.addresses(in: "Hauptstraße 12, 82467 Garmisch-Partenkirchen") == ["Hauptstraße 12, 82467 Garmisch-Partenkirchen"])
+        #expect(Listing.addresses(in: " \n") == [])
+        #expect(Listing.addresses(in: "10 соток").isEmpty)
+    }
+
+    /// `SEARCH="an address;another" swift test --filter finds`.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["SEARCH"] != nil))
+    func finds() async throws {
+        let service = LandService { _ in nil }
+        for text in ProcessInfo.processInfo.environment["SEARCH"]!.split(separator: ";") { print(text, "→", await service.search(String(text)) as Any) }
+    }
+
     /// Asks the real sources, only when told a place: `LIVE="55.71,36.85"
     /// OUT=folder swift test --filter live`.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["LIVE"] != nil))

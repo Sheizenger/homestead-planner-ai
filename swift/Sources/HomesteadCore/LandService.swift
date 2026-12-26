@@ -79,8 +79,22 @@ public struct LandService: Sendable {
         return Coordinate.read(from: String(decoding: data.prefix(6_000_000), as: UTF8.self))
     }
 
-    /// An address or the name of a place, looked up as it was typed.
-    public func search(_ address: String) async -> Coordinate? {
+    /// An address or the name of a place. `isExact` is false when only a
+    /// part of it was found: the village, but not the street.
+    public func search(_ text: String) async -> (place: Coordinate, isExact: Bool)? {
+        for (n, address) in Listing.addresses(in: text).enumerated() {
+            // One question a second is what the service asks for.
+            if n > 0 { try? await Task.sleep(for: .seconds(1.1)) }
+            if Task.isCancelled { return nil }
+            if let place = await look(up: address) {
+                let last = address.split(separator: ",").count
+                return (place, last >= Listing.addresses(in: text)[0].split(separator: ",").count)
+            }
+        }
+        return nil
+    }
+
+    private func look(up address: String) async -> Coordinate? {
         struct Hit: Decodable { var lat: String; var lon: String }
         let query = address.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
         guard !query.isEmpty, let q = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics),

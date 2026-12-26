@@ -2344,17 +2344,6 @@
         }
       }
     },
-    "Where house water crosses a drain it goes in a sleeve. Such places here: %lld.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пересечений водопровода с канализацией: %lld. В этих местах трубу кладут в гильзу."
-          }
-        }
-      }
-    },
     "Household": {
       "extractionState": "manual",
       "localizations": {
@@ -5160,6 +5149,17 @@
         }
       }
     },
+    "The exact address isn’t on the map, only the place it is in. Move the plot to where it lies.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точного адреса на карте нет, нашлось только место, где он находится. Передвиньте участок туда, где он лежит."
+          }
+        }
+      }
+    },
     "The gate will face the nearest road. Mark a side to choose it yourself.": {
       "extractionState": "manual",
       "localizations": {
@@ -5882,6 +5882,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что построим?"
+          }
+        }
+      }
+    },
+    "Where house water crosses a drain it goes in a sleeve. Such places here: %lld.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пересечений водопровода с канализацией: %lld. В этих местах трубу кладут в гильзу."
           }
         }
       }

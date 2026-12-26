@@ -14,55 +14,57 @@ struct StartView: View {
     @FocusState private var isWriting: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 28) {
-                VStack(spacing: 8) {
-                    Image(systemName: "house.and.flag.fill")
-                        .font(.system(size: 38))
-                        .foregroundStyle(Theme.accent)
-                        .padding(.bottom, 4)
-                    Text(L("What would you like to build?"))
-                        .font(.system(size: 28, weight: .semibold))
-                    Text(L("Describe the place, or fill in the form on the left."))
-                        .foregroundStyle(.secondary)
-                }
+        GeometryReader { space in
+            ScrollView {
+                VStack(spacing: 28) {
+                    VStack(spacing: 8) {
+                        Image(systemName: "house.and.flag.fill")
+                            .font(.system(size: 38))
+                            .foregroundStyle(Theme.accent)
+                            .padding(.bottom, 4)
+                        Text(L("What would you like to build?"))
+                            .font(.system(size: 28, weight: .semibold))
+                        Text(L("Describe the place, or fill in the form on the left."))
+                            .foregroundStyle(.secondary)
+                    }
 
-                VStack(alignment: .trailing, spacing: 10) {
-                    TextField(L("A family of 4, a garden and berries, a dozen hens, a sauna and a garage…"), text: $text, axis: .vertical)
-                        .textFieldStyle(.plain)
-                        .font(.title3)
-                        .lineLimit(3...6)
-                        .focused($isWriting)
-                        .onSubmit(begin)
-                    Button(L("Make a plan"), systemImage: "sparkles", action: begin)
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.large)
-                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-                .padding(16)
-                .background(.background.secondary, in: .rect(cornerRadius: 16))
-                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
+                    VStack(alignment: .trailing, spacing: 10) {
+                        TextField(L("A family of 4, a garden and berries, a dozen hens, a sauna and a garage…"), text: $text, axis: .vertical)
+                            .textFieldStyle(.plain)
+                            .font(.title3)
+                            .lineLimit(3...6)
+                            .focused($isWriting)
+                            .onSubmit(begin)
+                        Button(L("Make a plan"), systemImage: "sparkles", action: begin)
+                            .buttonStyle(.borderedProminent)
+                            .controlSize(.large)
+                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                    .padding(16)
+                    .background(.background.secondary, in: .rect(cornerRadius: 16))
+                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
 
-                HStack(spacing: 12) {
-                    land(L("Found a plot?"), L("Paste the listing, a map link or the coordinates: the plan goes on the real ground, hills and neighbours and all."), "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
-                    land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }
-                }
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L("Or start from one of these"))
-                        .font(.headline)
                     HStack(spacing: 12) {
-                        ForEach(PlanTemplate.allCases) { template in
-                            Button { workspace.start(from: template) } label: { card(template) }
-                                .buttonStyle(.plain)
+                        land(L("Found a plot?"), L("Paste the listing, a map link or the coordinates: the plan goes on the real ground, hills and neighbours and all."), "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
+                        land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L("Or start from one of these"))
+                            .font(.headline)
+                        HStack(spacing: 12) {
+                            ForEach(PlanTemplate.allCases) { template in
+                                Button { workspace.start(from: template) } label: { card(template) }
+                                    .buttonStyle(.plain)
+                            }
                         }
                     }
                 }
+                .frame(maxWidth: 660)
+                .padding(32)
+                // In the middle of a tall window, and scrolled in a short one.
+                .frame(maxWidth: .infinity, minHeight: space.size.height)
             }
-            .frame(maxWidth: 660)
-            .padding(32)
-            .frame(maxWidth: .infinity)
-            .containerRelativeFrame(.vertical, alignment: .center) { length, _ in length }
         }
         .background(.background)
         .onAppear { isWriting = true }

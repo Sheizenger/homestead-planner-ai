@@ -97,6 +97,31 @@ public enum Listing {
         return nil
     }
 
+    /// What to look an address up by: as it is written, then with less and
+    /// less of it, down to the village. A listing says more than a map knows,
+    /// and names districts that were renamed years ago.
+    public static func addresses(in text: String) -> [String] {
+        // "Plot 12 ares," and the price are not part of the address.
+        let line = text.split(whereSeparator: \.isNewline).max { $0.count(where: { $0 == "," }) < $1.count(where: { $0 == "," }) } ?? ""
+        let size = /\d+(?:[.,]\d+)?\s*(?:сот|ares?\b|га\b|гектар|ha\b|acres?\b|m²|м²|кв|sq|₽|руб|\$|€)/.ignoresCase()
+        let kind = /(?:^|\s)(?:деревня|дер\.|д\.|село|с\.|посёлок|поселок|пос\.|п\.|город|гор\.|г\.|улица|ул\.|дом|снт|днп|кп|тсн|ижс)(?=\s|$)/.ignoresCase()
+        let district = /район|р-н|округ|г\.\s?о\.|сельское поселение/.ignoresCase()
+        let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && $0.firstMatch(of: size) == nil }
+        guard !parts.isEmpty else { return [] }
+        let plain = parts.map { $0.replacing(kind, with: " ").trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let known = plain.filter { $0.firstMatch(of: district) == nil }
+        // Which end is the general one? Regions and countries are said in words.
+        let region = /област|край$|республик|россия|^москва$|^санкт-петербург$/.ignoresCase()
+        let isGeneralFirst = known.first.map { $0.firstMatch(of: region) != nil } ?? false
+        var all = [parts, plain, known], less = known
+        while less.count > 2 {
+            if isGeneralFirst { less.removeLast() } else { less.removeFirst() }
+            all.append(less)
+        }
+        var seen = Set<String>()
+        return Array(all.map { $0.joined(separator: ", ") }.filter { !$0.isEmpty && seen.insert($0).inserted }.prefix(6))
+    }
+
     public static func link(in text: String) -> URL? {
         text.firstMatch(of: /https?:\/\/[^\s<>"«»]+/).flatMap { URL(string: String($0.output)) }
     }

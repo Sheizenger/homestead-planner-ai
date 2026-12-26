@@ -132,6 +132,7 @@ struct LandSheet: View {
         switch editor.trouble {
         case .noSuchPlace: trouble(L("Nothing was found by that. Try the coordinates, or the name of the nearest village, and move the plot from there."))
         case .silentPage: trouble(L("That page doesn’t say where the plot is. Copy the coordinates or the address from it instead."))
+        case .onlyNearby: trouble(L("The exact address isn’t on the map, only the place it is in. Move the plot to where it lies."))
         case nil: EmptyView()
         }
     }

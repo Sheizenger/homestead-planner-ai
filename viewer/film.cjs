@@ -137,32 +137,37 @@ async function shoot(page, shot, frame, clock) {
 
 (async () => {
   const only = option('shot'), still = option('frame');
-  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const launch = () => chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // Each draws on one core, so every hand gets a browser of its own.
+  const hands = +(option('hands') ?? Math.max(1, os.cpus().length - 1));
+  const browsers = await Promise.all(Array.from({ length: hands }, launch));
   let clock = 0;
   const shots = SHOTS.map((shot) => { const start = clock; clock += shot.seconds; return { ...shot, start }; });
   const folder = option('out') ?? fs.mkdtempSync(path.join(os.tmpdir(), 'film-'));
   fs.mkdirSync(folder, { recursive: true });
   if (still !== null) {
-    await Promise.all(shots.filter((s) => !only || s.name === only).map(async (shot) => {
-      const page = await open(browser, shot);
+    await Promise.all(shots.filter((s) => !only || s.name === only).map(async (shot, i) => {
+      const page = await open(browsers[i % hands], shot);
       for (const s of still.split(',')) fs.writeFileSync(path.join(folder, `${shot.name}-${s}.jpg`), await shoot(page, shot, Math.round(shot.seconds * RATE * +s), shot.start));
     }));
-    await browser.close();
+    await Promise.all(browsers.map((b) => b.close()));
     return console.log(folder);
   }
-  // Several browsers, each with every n-th frame.
-  const hands = +(option('hands') ?? Math.max(1, Math.floor(os.cpus().length / 2)));
+  // Every hand takes every n-th frame, and passes over those already there.
   for (const shot of shots.filter((s) => !only || s.name === only)) {
     const frames = Math.round(shot.seconds * RATE), began = Date.now();
-    await Promise.all(Array.from({ length: hands }, async (_, hand) => {
+    await Promise.all(browsers.map(async (browser, hand) => {
       const page = await open(browser, shot);
-      for (let f = hand; f < frames; f += hands) fs.writeFileSync(path.join(folder, `${shot.name}-${String(f).padStart(5, '0')}.jpg`), await shoot(page, shot, f, shot.start));
+      for (let f = hand; f < frames; f += hands) {
+        const file = path.join(folder, `${shot.name}-${String(f).padStart(5, '0')}.jpg`);
+        if (!fs.existsSync(file)) fs.writeFileSync(file, await shoot(page, shot, f, shot.start));
+      }
       await page.close();
     }));
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(RATE), '-i', path.join(folder, `${shot.name}-%05d.jpg`), '-c:v', 'libx264', '-crf', '17', '-preset', 'medium', '-pix_fmt', 'yuv420p', path.join(folder, shot.name + '.mp4')]);
     console.log(shot.name, frames, 'frames', Math.round((Date.now() - began) / 1000), 's');
   }
-  await browser.close();
+  await Promise.all(browsers.map((b) => b.close()));
   if (only) return console.log(folder);
   publish(shots, folder);
 })().catch((e) => { console.error(e); process.exit(1); });
