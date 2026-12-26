@@ -113,7 +113,7 @@ export function doorAt(b, x, w = 0.95, h = 2.1, { door = mat.boards(0x6e4a30), t
 export function barnDoors(b, x, w, h, colour, trim = mat.trim(), y = 0) {
   for (const s of [-1, 1]) {
     const cx = x + s * w / 4, lw = w / 2 - 0.05;
-    b.box(mat.boards(colour), lw, h, 0.07, cx, y, 0.05);
+    b.box(mat.boards(colour), lw - 0.02, h - 0.02, 0.07, cx, y + 0.01, 0.05);   // Framed by the trim, not flush with it.
     for (const yy of [0, h / 2 - 0.07, h - 0.14]) b.box(trim, lw, 0.14, 0.05, cx, y + yy, 0.1);
     for (const e of [-1, 1]) b.box(trim, 0.14, h, 0.05, cx + e * (lw - 0.14) / 2, y, 0.1);
     b.bar(trim, [cx - lw / 2 + 0.1, y + 0.12, 0.11], [cx + lw / 2 - 0.1, y + h / 2 - 0.05, 0.11], 0.12, 0.04);
@@ -207,7 +207,7 @@ export function logs(b, x, y, z, w, h, length = 0.45) {
       const px = x - (n - 1) * r + i * r * 2, py = y + r + row * r * 1.74;
       b.tilt(px, py, z, Math.PI / 2, 0, 0, () => {
         b.tube(bark, r * 0.96, r * 0.96, length, 0, -length / 2, 0, 7, true);
-        b.tube(face, r * 0.95, r * 0.95, length + 0.004, 0, -length / 2 - 0.002, 0, 7);
+        b.tube(face, r * 0.9, r * 0.9, length + 0.004, 0, -length / 2 - 0.002, 0, 7);
       });
     }
   }

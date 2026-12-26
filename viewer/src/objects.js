@@ -66,7 +66,7 @@ function house(b, c) {
     // The porch.
     const pw = Math.min(w * 0.62, 6.4), z = d / 2 + porch / 2 + 0.05, deck = mat.deck(0xb08a5e);
     b.box(mat.stone(), pw - 0.2, base - 0.08 - c.low + 0.2, porch - 0.1, 0, c.low - 0.2, z);
-    b.box(deck, pw, 0.08, porch + 0.1, 0, base - 0.08, z);
+    b.box(deck, pw, 0.09, porch + 0.1, 0, base - 0.08, z);   // Boards lie on the plinth's lip, not level with it.
     const posts = Math.max(2, Math.round(pw / 2.2) + 1), high = 2.45;
     for (let i = 0; i < posts; i += 1) {
       const x = -pw / 2 + 0.12 + (pw - 0.24) * i / (posts - 1);
@@ -214,7 +214,7 @@ function barn(b, c) {
     slope(h + 0.3, wall - 0.3 * m, kx, ky);
     slope(kx, ky, 0, top);
     b.box(mat.steel(), 0.3, 0.08, z1 - z0, 0, top + 0.09, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(trim, 0.2, wall, 0.2, sx * (h - 0.05), 0, sz * (d / 2 - 0.05));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(trim, 0.2, wall - 0.02, 0.2, sx * (h - 0.05), 0, sz * (d / 2 - 0.05));
     b.at(0, 0, d / 2, 0, () => {
       barnDoors(b, 0, Math.min(w * 0.42, 4.2), 3, red);
       b.box(trim, 1.5, 1.6, 0.05, 0, 3.55, 0.03); b.box(mat.boards(red), 1.24, 1.34, 0.06, 0, 3.68, 0.05);
@@ -412,7 +412,8 @@ function pool(b, c) {
   const w = c.w, d = c.d, rim = 0.5, iw = w - rim * 2, id = d - rim * 2, deep = 1.5;
   const stone = surface('patio', 0xeee6d6, { rough: 0.85 }), tile = surface('tile', 0xb7e4ea, { rough: 0.35 });
   for (const s of [-1, 1]) { b.box(stone, w, 0.32, rim, 0, -0.2, s * (d - rim) / 2); b.box(stone, rim, 0.32, id, s * (w - rim) / 2, -0.2, 0); }
-  walls(b, iw, id, [0, 1, 2, 3], (width) => b.face(tile, [v(width / 2, -deep, 0), v(-width / 2, -deep, 0), v(-width / 2, 0.1, 0), v(width / 2, 0.1, 0)]));
+  // Tiled up to where the stone of the rim takes over.
+  walls(b, iw, id, [0, 1, 2, 3], (width) => b.face(tile, [v(width / 2, -deep, 0), v(-width / 2, -deep, 0), v(-width / 2, -0.2, 0), v(width / 2, -0.2, 0)]));
   b.face(tile, [v(-iw / 2, -deep, id / 2), v(iw / 2, -deep, id / 2), v(iw / 2, -deep, -id / 2), v(-iw / 2, -deep, -id / 2)]);
   for (let i = 0; i < 3; i += 1) b.box(tile, 0.35, deep - 0.35 - i * 0.38, Math.min(1.6, id), -iw / 2 + 0.18 + i * 0.35, -deep, 0);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(iw, id).rotateX(-Math.PI / 2), waterMaterial(c.uniforms, [0x7fdce4, 0x2fa6c4], [0.02, 0.015], { still: true }));
@@ -652,7 +653,11 @@ function paddock(b, c) {
     for (const s of [-1, 1]) for (let i = 0; i < 9; i += 1) b.bar(wood, [-0.8 + i * 0.2, 0.55, 0], [-0.8 + i * 0.2, 1.1, s * 0.3], 0.03);
     b.ball(surface('timber', 0xd9bd68, { rough: 1 }), 1, 0, 0.92, 0, [0.76, 0.24, 0.22], 12);
   });
-  b.at(-c.w / 2 + 1.6, c.ground(-c.w / 2 + 1.6, c.d / 2 - 1.3), c.d / 2 - 1.3, 0, () => { b.box(mat.steel(), 1.5, 0.42, 0.55, 0, 0, 0); b.box(plain(0x4f94a6, { rough: 0.08 }), 1.38, 0.02, 0.43, 0, 0.4, 0); });
+  b.at(-c.w / 2 + 1.6, c.ground(-c.w / 2 + 1.6, c.d / 2 - 1.3), c.d / 2 - 1.3, 0, () => {   // A tub with sides, so the water sits below the rim.
+    b.box(mat.steel(), 1.5, 0.05, 0.55);
+    for (const s of [-1, 1]) { b.box(mat.steel(), 1.5, 0.42, 0.05, 0, 0, s * 0.25); b.box(mat.steel(), 0.05, 0.42, 0.45, s * 0.725); }
+    b.box(plain(0x4f94a6, { rough: 0.08 }), 1.4, 0.31, 0.45, 0, 0.05);
+  });
   // Something to climb: goats insist.
   b.at(0, c.ground(0, 0), 0, 0.5, () => { b.box(mat.deck(0xa9855b), 1.5, 0.12, 1.5, 0, 0.75, 0); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(mat.post(), 0.12, 0.75, 0.12, sx * 0.62, 0, sz * 0.62); b.bar(mat.deck(0xa9855b), [0, 0.78, 0.7], [0, 0, 2.1], 0.7, 0.06); });
   if (count > 2) goat(b, 0.2, c.ground(0, 0) + 0.87, -0.1, 1, 0xf4f0e6);

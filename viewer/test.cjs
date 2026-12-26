@@ -46,6 +46,47 @@ async function run(browser, file) {
   }
   check(`${tag}: every object answers to a click on it`, !missed.length, missed.join(', '));
 
+  // Two surfaces in one plane flicker through each other. Undersides do not
+  // count, nor do scraps too small to see.
+  const shared = await tell(() => {
+    const { THREE, pieces } = homestead.probe, found = [];
+    for (const group of pieces.values()) {
+      const planes = new Map(), areas = new Map();
+      group.children.filter((m) => m.isMesh && !m.isInstancedMesh).forEach((mesh) => {
+        const p = mesh.geometry.attributes.position, index = mesh.geometry.index;
+        mesh.updateMatrix();
+        for (let i = 0; i < (index?.count ?? p.count); i += 3) {
+          const t = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, index ? index.getX(i + k) : i + k).applyMatrix4(mesh.matrix));
+          const n = t[1].clone().sub(t[0]).cross(t[2].clone().sub(t[0]));
+          if (n.length() < 2e-3 || n.normalize().y < -0.5) continue;
+          const key = n.toArray().map((a) => Math.round(a * 200)).join();
+          planes.set(key, [...(planes.get(key) ?? []), { mesh, t, n, d: n.dot(t[0]) }]);
+        }
+      });
+      for (const list of planes.values()) {
+        list.sort((a, b) => a.d - b.d);
+        for (let i = 0; i < list.length; i += 1) for (let j = i + 1; j < list.length && list[j].d - list[i].d < 0.002; j += 1) {
+          const a = list[i], b = list[j];
+          if (a.mesh === b.mesh) continue;
+          // One triangle cut by the three sides of the other.
+          let poly = a.t;
+          for (let k = 0; k < 3 && poly.length; k += 1) {
+            const from = b.t[k], side = b.n.clone().cross(b.t[(k + 1) % 3].clone().sub(from)), within = (q) => side.dot(q.clone().sub(from));
+            poly = poly.flatMap((q, m) => { const r = poly[(m + 1) % poly.length], u = within(q), w = within(r); return [...(u >= 0 ? [q] : []), ...((u >= 0) !== (w >= 0) ? [q.clone().lerp(r, u / (u - w))] : [])]; });
+          }
+          let area = 0;
+          for (let m = 1; m + 1 < poly.length; m += 1) area += poly[m].clone().sub(poly[0]).cross(poly[m + 1].clone().sub(poly[0])).length() / 2;
+          const pair = [a.mesh, b.mesh].map((m) => m.material.uuid).sort().join();
+          areas.set(pair, (areas.get(pair) ?? 0) + area);
+        }
+      }
+      const worst = Math.max(0, ...areas.values());
+      if (worst > 0.2) found.push(`${group.userData.object.type} ${worst.toFixed(2)} m²`);
+    }
+    return found;
+  });
+  check(`${tag}: no two surfaces share a plane`, !shared.length, shared.join(', '));
+
   const movable = plan.objects.find((o) => o.type === 'shed') ?? plan.objects.find((o) => !o.roofOf && o.type !== 'house');
   let at = await spot(movable.id);
   await page.mouse.click(at.x, at.y);
