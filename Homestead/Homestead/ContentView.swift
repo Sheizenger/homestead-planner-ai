@@ -24,6 +24,7 @@ struct ContentView: View {
     private struct Shown: Equatable {
         var plot: Plot
         var variant: Variant?
+        var surroundings: UUID?
     }
 
     var body: some View {
@@ -42,10 +43,11 @@ struct ContentView: View {
         .toolbar { toolbar }
         .navigationTitle(model.document.name)
         .navigationSubtitle(subtitle)
-        .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant), initial: true) { _, now in
+        .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant, surroundings: model.document.surroundings?.id), initial: true) { _, now in
             workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
         }
         .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
+        .sheet(item: $workspace.landGround) { LandSheet(workspace: workspace, ground: $0) }
         .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField(L("Name"), text: $newName)
             Button(L("Rename")) { if let renaming { workspace.rename(renaming, to: newName) } }
@@ -54,7 +56,9 @@ struct ContentView: View {
     }
 
     private var subtitle: String {
-        L("%@ m²", Format.number(Polygon.area(model.document.plot.boundary)))
+        let area = Format.acreage(Polygon.area(model.document.plot.boundary))
+        guard model.document.frame != nil, let place = model.document.plot.site?.name, !place.isEmpty else { return area }
+        return place + " · " + area
     }
 
     private var warnedIDs: [String] {
@@ -65,9 +69,14 @@ struct ContentView: View {
     }
 
     private func viewerPlan(plot: Plot, variant: Variant) -> ViewerPlan {
-        var plan = ViewerPlan(plot: plot, variant: variant)
+        var plan = ViewerPlan(plot: plot, variant: variant, surroundings: model.document.surroundings)
         for index in plan.objects.indices { plan.objects[index].label = L(plan.objects[index].label) }
         for index in plan.zones.indices { plan.zones[index].label = L(plan.zones[index].label) }
+        for index in plan.services.indices {
+            plan.services[index].label = L(plan.services[index].label)
+            plan.services[index].from = L(plan.services[index].from)
+            plan.services[index].to = L(plan.services[index].to)
+        }
         return plan
     }
 
@@ -158,6 +167,11 @@ struct ContentView: View {
                 .help(L("Add something to the plan"))
                 .disabled(workspace.variant == nil)
                 .popover(isPresented: $workspace.showsPalette, arrowEdge: .bottom) { PaletteView(workspace: workspace) }
+        }
+        ToolbarItem {
+            Button { workspace.scene.toggleUnderground() } label: { Label(L("Under the ground"), systemImage: "square.split.bottomrightquarter") }
+                .help(L("Pipes and cables under the ground"))
+                .disabled(workspace.variant == nil)
         }
         ToolbarItem {
             Menu {

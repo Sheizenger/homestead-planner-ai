@@ -111,6 +111,7 @@ struct SidebarView: View {
 
     private var details: some View {
         Section(isExpanded: $showsDetails) {
+            PlaceRows(workspace: workspace)
             Picker(L("Climate"), selection: binding(\.climateZone)) {
                 ForEach(ClimateZone.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag($0) }
             }
@@ -132,7 +133,7 @@ struct SidebarView: View {
                     .font(.caption)
             }
         } header: {
-            Text(L("Climate, slope and rules"))
+            Text(L("Place, climate and rules"))
         }
     }
 

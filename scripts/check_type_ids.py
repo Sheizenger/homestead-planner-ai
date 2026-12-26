@@ -92,7 +92,7 @@ def check_nested_types() -> list[str]:
 # something this repo declares. Deliberately short: anything else that shows up
 # is either a real miss or a name worth adding here on purpose.
 BUILTIN_CALLS = {
-    "abs", "min", "max", "sqrt", "cos", "sin", "atan2", "floor", "ceil", "round",
+    "abs", "min", "max", "sqrt", "hypot", "cos", "sin", "atan2", "floor", "ceil", "round",
     "print", "zip", "stride", "repeatElement", "swap", "type", "withAnimation",
     "assert", "precondition", "withTaskGroup", "fatalError", "dump", "unsafeBitCast",
     # `#selector(...)` and `#keyPath(...)` are language constructs that read
@@ -120,6 +120,8 @@ def declared_functions() -> set[str]:
             names |= set(re.findall(r"\bcase (\w+)\(", source))
             # Local closures and bindings are callable too.
             names |= set(re.findall(r"\b(?:let|var) (\w+): *\([^)]*\) *->", source))
+            # What the environment hands over to be called, like `dismiss`.
+            names |= set(re.findall(r"@Environment\([^)]*\) private var (\w+)\b", source))
             # Closure parameters, too.
             names |= {n for group in re.findall(r"\{ ([\w, ]+) in\b", source) for n in re.split(r", *", group)}
     return names

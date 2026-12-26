@@ -38,6 +38,16 @@ enum Theme {
     static let animals = Color(light: 0xf2a600, dark: 0xd28e05)
     static let paved = Color(light: 0xee7fac, dark: 0xe24d8b)
     static let open = Color.primary.opacity(0.16)
+
+    /// The same colours the pipes have in the 3D view.
+    static func service(_ kind: ServiceKind) -> Color {
+        switch kind {
+        case .water: return Color(hex: 0x3b8df0)
+        case .garden: return Color(hex: 0x12b89a)
+        case .sewer: return Color(hex: 0xf07a35)
+        case .power: return Color(hex: 0xf5b81c)
+        }
+    }
 }
 
 extension WarningSeverity {

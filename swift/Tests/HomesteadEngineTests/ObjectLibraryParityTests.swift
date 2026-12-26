@@ -20,6 +20,10 @@ private struct ReferenceEntry: Decodable {
     let description: String
 }
 
+/// What this app has that the web one never did. Everything else is held to
+/// the web tables, and anything new has to be put here on purpose.
+let newSinceTheWebApp: Set<String> = ["vertical-beds"]
+
 /// Thirty entries of dimensions and flags is exactly the kind of table where a
 /// transcription slip hides: a paddock two metres short still looks plausible
 /// on screen and only shows up as a containment warning nobody expects. Held
@@ -27,8 +31,8 @@ private struct ReferenceEntry: Decodable {
 @Test func catalogMatchesTheTypeScriptTableEntryForEntry() throws {
     let reference = try Fixtures.decode([String: ReferenceEntry].self, from: "objectLibrary.json")
 
-    #expect(reference.count == ObjectLibrary.all.count)
-    #expect(Set(reference.keys) == Set(ObjectLibrary.all.map(\.id)))
+    #expect(Set(reference.keys).union(newSinceTheWebApp) == Set(ObjectLibrary.all.map(\.id)))
+    #expect(newSinceTheWebApp.isDisjoint(with: reference.keys))
 
     for (id, expected) in reference {
         guard let entry = ObjectLibrary[id] else {

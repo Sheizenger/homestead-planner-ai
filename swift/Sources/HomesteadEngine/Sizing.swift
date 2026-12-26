@@ -23,6 +23,7 @@ public enum Sizing {
         "greenhouse": "greenhouse",
         "hydroponic": "hydroponic-tower",
         "raised-beds": "raised-beds",
+        "vertical-beds": "vertical-beds",
     ]
 
     private static let infraToTypes: [String: [String]] = [

@@ -48,7 +48,7 @@ private struct ReferenceCostData: Decodable {
         #expect(actual.maintenanceIndex == expected.maintenanceIndex, where_)
     }
 
-    #expect(reference.objectCostTable.count == CostData.objectCostTable.count)
+    #expect(Set(reference.objectCostTable.keys).union(newSinceTheWebApp) == Set(CostData.objectCostTable.keys))
     for (typeId, expected) in reference.objectCostTable {
         let actual = CostData.objectCostTable[typeId]
         let where_ = Comment(rawValue: typeId)

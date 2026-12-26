@@ -65,7 +65,7 @@ jobs:
       - run: node build.mjs --check
       # The runner's own Chrome: Playwright has no build for every image.
       - run: npm install --no-save playwright@1.56.1
-      - run: node test.cjs plans/riverside.json
+      - run: node test.cjs plans/riverside.json plans/alps.json
         env:
           BROWSER_CHANNEL: chrome
 
@@ -97,7 +97,7 @@ jobs:
             local name="$1"; shift
             "$app" "$@" > "shots/$name.log" 2>&1 &
             local pid=$!
-            sleep 14
+            sleep "${WAIT:-14}"
             osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true" || true
             sleep 1
             screencapture -x "shots/$name.png"
@@ -106,6 +106,10 @@ jobs:
           }
           shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot riverside-ru -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot under-ru -demo YES -template riverside -underground YES -panel utilities -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot paper-ru -demo YES -template family -sheet paper -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          WAIT=30 shot map-ru -demo YES -template family -place '47.4917, 11.0955, 9 ares' -sheet map -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          WAIT=60 shot place-ru -demo YES -template family -place '55.8731, 36.9120, 12 соток' -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot farm-en-costs -demo YES -template farm -panel costs -AppleLanguages '(en)' -ApplePersistenceIgnoreState YES
       - uses: actions/upload-artifact@v4
         if: always()

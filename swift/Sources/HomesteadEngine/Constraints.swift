@@ -437,6 +437,17 @@ public enum Constraints {
             message: "Swimming pool is a long way from the house — a wet walk, and nobody can keep an eye on it."
         ),
         Constraint(
+            id: "vertical-beds-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["vertical-beds"],
+            relatedTypes: ["residential"],
+            minDistance: nil,
+            maxDistance: 18,
+            hard: false,
+            severity: .info,
+            message: "Vertical beds are a long way from the house, and they are picked from every day."
+        ),
+        Constraint(
             id: "pool-cultivation-separation",
             kind: .separation,
             subjectTypes: ["pool"],

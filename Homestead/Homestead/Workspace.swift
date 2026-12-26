@@ -16,7 +16,7 @@ import HomesteadCore
 @Observable
 final class Workspace {
     enum Panel: String, CaseIterable, Identifiable {
-        case overview, issues, costs, materials
+        case overview, issues, utilities, costs
         var id: String { rawValue }
     }
 
@@ -35,6 +35,8 @@ final class Workspace {
     var panel: Panel = .overview
     var showsInspector = true
     var showsPalette = false
+    /// The sheet a plot is chosen in, when it is open.
+    var landGround: LandEditor.Ground?
     private(set) var isGenerating = false
     private(set) var isExporting = false
     private(set) var notice: Notice?
@@ -53,6 +55,9 @@ final class Workspace {
             let name = UserDefaults.standard.string(forKey: "template") ?? ""
             start(from: PlanTemplate(rawValue: name) ?? .riverside)
             if let panel = UserDefaults.standard.string(forKey: "panel").flatMap(Panel.init) { self.panel = panel }
+            if let ground = UserDefaults.standard.string(forKey: "sheet").flatMap(LandEditor.Ground.init) { landGround = ground }
+            if UserDefaults.standard.bool(forKey: "underground") { scene.showUnderground() }
+            if let place = UserDefaults.standard.string(forKey: "place") { settle(at: place) }
         }
     }
 
@@ -105,7 +110,8 @@ final class Workspace {
     }
 
     func start(from description: String) {
-        store.replace(with: PlanStore.blank())
+        // A plot already chosen stays; it is what the plan is for.
+        if model.document.plot.boundary == PlanStore.blank().plot.boundary { store.replace(with: PlanStore.blank()) }
         fillIn(from: description)
         generate()
     }
@@ -143,6 +149,55 @@ final class Workspace {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         store.edit(L("Rename plan")) { model.renameVariant(id, to: trimmed) }
+    }
+
+    // MARK: - The plot
+
+    func chooseLand(on ground: LandEditor.Ground) { landGround = ground }
+
+    func use(_ land: LandChoice) {
+        store.edit(L("Choose the plot")) { model.updateLand(land) }
+        usePrices(of: land.survey.site.country)
+        if !land.survey.missing.isEmpty {
+            let names = land.survey.missing.map { source -> String in
+                switch source {
+                case .heights: return L("the hills")
+                case .map: return L("the roads and houses")
+                case .climate: return L("the weather")
+                case .soil: return L("the soil")
+                }
+            }
+            say(L("Some of it couldn’t be read just now: %@. Choose the plot again later to add it.", names.formatted(.list(type: .and))), symbol: "wifi.exclamationmark")
+        }
+        generate()
+    }
+
+    func useDrawing(_ drawing: PlotDrawing, town: Place?) {
+        guard let plan = drawing.plan() else { return }
+        store.edit(L("Draw the plot")) {
+            model.updateDrawing(plan.boundary, turnDeg: plan.frame.turnDeg)
+            if let town { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
+        }
+        if let town { usePrices(of: town.country) }
+        generate()
+    }
+
+    /// Prices and tariffs of the country the plot is in.
+    func usePrices(of country: String?) {
+        guard let country else { return }
+        let region = CostChoice.regionID(inCountry: country)
+        guard region != "custom" else { return }
+        UserDefaults.standard.set(region, forKey: "costRegion")
+    }
+
+    /// `-place "55.9, 37.1"`: straight to a plan on a real plot, for the
+    /// screenshots the build takes of itself.
+    private func settle(at text: String) {
+        Task {
+            let editor = LandEditor(ground: .map, service: .live)
+            await editor.find(text)
+            if let land = await editor.survey() { use(land) } else { say(L("That place couldn’t be found."), symbol: "mappin.slash") }
+        }
     }
 
     // MARK: - Objects

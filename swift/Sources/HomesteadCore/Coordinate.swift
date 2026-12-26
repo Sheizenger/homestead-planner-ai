@@ -121,9 +121,12 @@ public struct LandFrame: Equatable, Codable, Sendable {
     }
 
     public func coordinate(_ p: Point) -> Coordinate {
-        let d = origin.degree, q = Self.turned(Point(x: p.x - shift.x, y: p.y - shift.y), by: -turnDeg)
+        let d = origin.degree, q = unturned(p)
         return Coordinate(latitude: origin.latitude - q.y / d.latitude, longitude: origin.longitude + q.x / d.longitude)
     }
+
+    /// From the page back to metres east and south of `origin`.
+    func unturned(_ p: Point) -> Point { Self.turned(Point(x: p.x - shift.x, y: p.y - shift.y), by: -turnDeg) }
 
     static func turned(_ p: Point, by degrees: Double) -> Point {
         let a = degrees * .pi / 180

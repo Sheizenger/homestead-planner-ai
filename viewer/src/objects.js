@@ -833,6 +833,52 @@ function raisedBeds(b, c) {
   c.add(plants('leafy', leafy), plants('bush', bush), dots(spots));
 }
 
+/// Troughs one above another on leaning frames, with a drip line in every one
+/// and a timer that opens the tap.
+function verticalBeds(b, c) {
+  const long = c.w >= c.d;
+  b.at(0, 0, 0, long ? 0 : Math.PI / 2, () => {
+    const L = (long ? c.w : c.d) - 0.5, W = (long ? c.d : c.w) - 0.2, deep = 1.15, lane = 0.55, n = Math.max(1, Math.floor((W + lane) / (deep + lane)));
+    const wood = mat.post(0xa9835a), trough = mat.timber(0xc09a6a), pipe = plain(0x23292c, { rough: 0.6 }), hose = plain(0x3f8f4e, { rough: 0.5 }), soil = surface('soil', 0xb49c84);
+    const tiers = [[0.28, 0.44], [0.74, 0.33], [1.2, 0.22], [1.66, 0]], greens = [], fruit = [], spot = (x, y, z) => (long ? { x, y, z } : { x: z, y, z: -x });
+    for (let i = 0; i < n; i += 1) {
+      const z0 = n > 1 ? (i - (n - 1) / 2) * (W - deep) / (n - 1) : 0, frames = Math.max(2, Math.ceil(L / 1.9) + 1);
+      for (let k = 0; k < frames; k += 1) {
+        const x = (k / (frames - 1) - 0.5) * (L - 0.1);
+        for (const s of [-1, 1]) b.bar(wood, [x, c.low, z0 + s * 0.56], [x, 1.68, z0 + s * 0.05], 0.07);
+        for (const [y, out] of tiers.slice(0, 3)) b.bar(wood, [x, y, z0 - out - 0.12], [x, y, z0 + out + 0.12], 0.05);
+      }
+      tiers.forEach(([y, out], t) => {
+        for (const s of out ? [-1, 1] : [1]) {
+          const z = z0 + s * out, wide = 0.22, kind = (t + i + (s > 0 ? 1 : 0)) % 4;
+          for (const e of [-1, 1]) { b.box(trough, L, 0.19, 0.022, 0, y + 0.025, z + e * wide / 2); b.box(trough, 0.022, 0.19, wide, e * (L / 2 - 0.011), y + 0.025, z); }
+          b.box(trough, L - 0.04, 0.02, wide, 0, y + 0.025, z);
+          b.box(soil, L - 0.05, 0.02, wide - 0.03, 0, y + 0.17, z);
+          b.bar(pipe, [-L / 2, y + 0.205, z + s * 0.07], [L / 2, y + 0.205, z + s * 0.07], 0.018);
+          b.bar(pipe, [-L / 2, y + 0.205, z + s * 0.07], [-L / 2 - 0.06, y + 0.205, z0], 0.018);
+          const every = [0.24, 0.3, 0.27, 0.22][kind], count = Math.floor((L - 0.2) / every);
+          for (let m = 0; m < count; m += 1) {
+            const x = (m - (count - 1) / 2) * every;
+            greens.push({ ...spot(x, y + 0.17, z), height: [0.26, 0.3, 0.22, 0.27][kind], color: [0x7fae45, 0x9ccc5c, 0xa04f5e, 0x6b9f49][kind] });
+            // Strawberries hang over the edge.
+            if (kind === 0 || kind === 3) for (let q = 0; q < 2; q += 1) fruit.push({ ...spot(x + between(c.roll, -0.08, 0.08), y + between(c.roll, 0.05, 0.22), z + s * between(c.roll, 0.13, 0.17)), s: 0.034, color: kind ? 0xe8b23a : 0xd8342f });
+          }
+        }
+      });
+      b.bar(pipe, [-L / 2 - 0.06, 0.1, z0], [-L / 2 - 0.06, 1.87, z0], 0.026);
+      if (i) b.bar(pipe, [-L / 2 - 0.06, 0.1, z0], [-L / 2 - 0.06, 0.1, z0 - (W - deep) / (n - 1)], 0.026);
+    }
+    // The tap, its timer, and the cell that keeps the timer going.
+    const z = n > 1 ? -(W - deep) / 2 : 0;
+    b.box(wood, 0.06, 1.25 - c.low, 0.06, -L / 2 - 0.14, c.low, z + 0.3);
+    b.box(plain(0xf1f2ee, { rough: 0.4 }), 0.1, 0.24, 0.18, -L / 2 - 0.2, 0.86, z + 0.3);
+    b.box(plain(0x58b7d8, { rough: 0.3 }), 0.012, 0.07, 0.11, -L / 2 - 0.255, 0.98, z + 0.3);
+    b.tilt(-L / 2 - 0.16, 1.26, z + 0.3, 0.5, 0, 0, () => b.box(plain(0x22324a, { rough: 0.25, metal: 0.3 }), 0.24, 0.015, 0.2, 0, 0, 0));
+    b.bar(hose, [-L / 2 - 0.18, 0.86, z + 0.3], [-L / 2 - 0.06, 0.12, z], 0.024);
+    c.add(plants('leafy', greens, { cast: false }), dots(fruit));
+  });
+}
+
 /// Something the catalogue has that this file has not caught up with.
 function crate(b, c) { b.box(mat.timber(), c.w * 0.8, 1.2, c.d * 0.8, 0, 0, 0); }
 
@@ -846,7 +892,7 @@ export const BUILDERS = {
   'inverter-room': [inverter], generator: [generator, ANY_WAY], 'micro-hydro': [hydro, ANY_WAY], 'goat-shelter': [goatShelter],
   'goat-paddock': [paddock, ANY_WAY], 'poultry-coop': [coop, ANY_WAY], apiary: [apiary, ANY_WAY], 'vegetable-area': [vegetables, ANY_WAY],
   'potato-area': [potatoes, ANY_WAY], 'grain-field': [grain, ANY_WAY], 'orchard-trees': [orchard, ANY_WAY], 'berry-rows': [berries, ANY_WAY],
-  vineyard: [vineyard, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY],
+  vineyard: [vineyard, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY], 'vertical-beds': [verticalBeds, ANY_WAY],
 };
 
 const SIDES = { s: 0, e: 1, n: 2, w: 3 };

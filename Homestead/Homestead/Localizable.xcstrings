@@ -1,6 +1,17 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ acres": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ акра"
+          }
+        }
+      }
+    },
     "%@ and %@": {
       "extractionState": "manual",
       "localizations": {
@@ -56,6 +67,17 @@
         }
       }
     },
+    "%@ gal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ гал"
+          }
+        }
+      }
+    },
     "%@ h": {
       "extractionState": "manual",
       "localizations": {
@@ -89,6 +111,17 @@
         }
       }
     },
+    "%@ kWh": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ кВт·ч"
+          }
+        }
+      }
+    },
     "%@ kg": {
       "extractionState": "manual",
       "localizations": {
@@ -100,24 +133,13 @@
         }
       }
     },
-    "%@ m": {
+    "%@ lb": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ м"
-          }
-        }
-      }
-    },
-    "%@ m²": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ м²"
+            "value": "%@ фунтов"
           }
         }
       }
@@ -221,6 +243,17 @@
         }
       }
     },
+    "A square is %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клетка — %@"
+          }
+        }
+      }
+    },
     "A wood-fired firebox this close to stored firewood is a fire risk.": {
       "extractionState": "manual",
       "localizations": {
@@ -228,6 +261,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Топка слишком близко к запасу дров: опасность пожара."
+          }
+        }
+      }
+    },
+    "A year": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За год"
           }
         }
       }
@@ -309,6 +353,28 @@
         }
       }
     },
+    "All the way round": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Периметр"
+          }
+        }
+      }
+    },
+    "Almaty": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Алматы"
+          }
+        }
+      }
+    },
     "Along the": {
       "extractionState": "manual",
       "localizations": {
@@ -316,6 +382,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "С какой стороны"
+          }
+        }
+      }
+    },
+    "Anchorage": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анкоридж"
           }
         }
       }
@@ -353,6 +430,17 @@
         }
       }
     },
+    "Ankara": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анкара"
+          }
+        }
+      }
+    },
     "Annual Crops": {
       "extractionState": "manual",
       "localizations": {
@@ -360,6 +448,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Грядки и поля"
+          }
+        }
+      }
+    },
+    "Antalya": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Анталья"
+          }
+        }
+      }
+    },
+    "Any shape": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Любая форма"
           }
         }
       }
@@ -393,6 +503,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Засушливый"
+          }
+        }
+      }
+    },
+    "Arkhangelsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Архангельск"
+          }
+        }
+      }
+    },
+    "Astana": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Астана"
+          }
+        }
+      }
+    },
+    "Astrakhan": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Астрахань"
+          }
+        }
+      }
+    },
+    "Athens": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Афины"
+          }
+        }
+      }
+    },
+    "Atlanta": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Атланта"
+          }
+        }
+      }
+    },
+    "Back to a plain rectangle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть простой прямоугольник"
           }
         }
       }
@@ -448,6 +624,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Амбар"
+          }
+        }
+      }
+    },
+    "Barnaul": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Барнаул"
           }
         }
       }
@@ -540,6 +727,28 @@
         }
       }
     },
+    "Belgrade": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Белград"
+          }
+        }
+      }
+    },
+    "Berlin": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Берлин"
+          }
+        }
+      }
+    },
     "Berries": {
       "extractionState": "manual",
       "localizations": {
@@ -573,6 +782,50 @@
         }
       }
     },
+    "Bills": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счета"
+          }
+        }
+      }
+    },
+    "Boston": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бостон"
+          }
+        }
+      }
+    },
+    "Bought from the grid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из сети"
+          }
+        }
+      }
+    },
+    "Bought in a year": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покупается за год"
+          }
+        }
+      }
+    },
     "Boundary fence": {
       "extractionState": "manual",
       "localizations": {
@@ -580,6 +833,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Забор по границе"
+          }
+        }
+      }
+    },
+    "Bucharest": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бухарест"
           }
         }
       }
@@ -650,6 +914,17 @@
         }
       }
     },
+    "Calgary": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калгари"
+          }
+        }
+      }
+    },
     "California": {
       "extractionState": "manual",
       "localizations": {
@@ -705,6 +980,39 @@
         }
       }
     },
+    "Change the frost depth": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить глубину промерзания"
+          }
+        }
+      }
+    },
+    "Change the outline…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить контур…"
+          }
+        }
+      }
+    },
+    "Change the place": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить место"
+          }
+        }
+      }
+    },
     "Change the plot": {
       "extractionState": "manual",
       "localizations": {
@@ -738,6 +1046,50 @@
         }
       }
     },
+    "Chelyabinsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Челябинск"
+          }
+        }
+      }
+    },
+    "Chicago": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чикаго"
+          }
+        }
+      }
+    },
+    "Chita": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чита"
+          }
+        }
+      }
+    },
+    "Choose the plot": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать участок"
+          }
+        }
+      }
+    },
     "Clay": {
       "extractionState": "manual",
       "localizations": {
@@ -760,6 +1112,28 @@
         }
       }
     },
+    "Click the first corner to finish": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щёлкните первый угол, чтобы закончить"
+          }
+        }
+      }
+    },
+    "Click the next corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щёлкните следующий угол"
+          }
+        }
+      }
+    },
     "Click to see it": {
       "extractionState": "manual",
       "localizations": {
@@ -771,6 +1145,17 @@
         }
       }
     },
+    "Click where the first corner is": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щёлкните там, где первый угол"
+          }
+        }
+      }
+    },
     "Climate": {
       "extractionState": "manual",
       "localizations": {
@@ -778,17 +1163,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Климат"
-          }
-        }
-      }
-    },
-    "Climate, slope and rules": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Климат, уклон и нормы"
           }
         }
       }
@@ -811,6 +1185,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Холодный"
+          }
+        }
+      }
+    },
+    "Cologne": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кёльн"
           }
         }
       }
@@ -848,6 +1233,17 @@
         }
       }
     },
+    "Connection": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключение"
+          }
+        }
+      }
+    },
     "Continental": {
       "extractionState": "manual",
       "localizations": {
@@ -855,6 +1251,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Континентальный"
+          }
+        }
+      }
+    },
+    "Corner %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Угол %lld"
           }
         }
       }
@@ -925,6 +1332,17 @@
         }
       }
     },
+    "Dallas": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Даллас"
+          }
+        }
+      }
+    },
     "Decorative": {
       "extractionState": "manual",
       "localizations": {
@@ -969,6 +1387,17 @@
         }
       }
     },
+    "Denver": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Денвер"
+          }
+        }
+      }
+    },
     "Depth": {
       "extractionState": "manual",
       "localizations": {
@@ -976,6 +1405,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Глубина"
+          }
+        }
+      }
+    },
+    "Depth is drawn three times larger": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глубина показана втрое крупнее"
           }
         }
       }
@@ -1068,6 +1508,17 @@
         }
       }
     },
+    "Drag the corners. The dot on a side makes a new one.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Двигайте углы. Точка на стороне добавляет новый."
+          }
+        }
+      }
+    },
     "Drag to move": {
       "extractionState": "manual",
       "localizations": {
@@ -1075,6 +1526,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тяните, чтобы переставить"
+          }
+        }
+      }
+    },
+    "Drains": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канализация"
+          }
+        }
+      }
+    },
+    "Draw any shape…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нарисовать любую форму…"
+          }
+        }
+      }
+    },
+    "Draw the outline corner by corner, by the lengths in the papers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нарисуйте контур угол за углом, по длинам сторон из документов."
+          }
+        }
+      }
+    },
+    "Draw the plot": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нарисовать участок"
           }
         }
       }
@@ -1101,6 +1596,17 @@
         }
       }
     },
+    "Edinburgh": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эдинбург"
+          }
+        }
+      }
+    },
     "Eggs": {
       "extractionState": "manual",
       "localizations": {
@@ -1119,6 +1625,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "По правилам электробезопасности между бассейном и электрооборудованием нужен отступ."
+          }
+        }
+      }
+    },
+    "Electricity": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Электричество"
           }
         }
       }
@@ -1255,6 +1772,28 @@
         }
       }
     },
+    "Find": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти"
+          }
+        }
+      }
+    },
+    "Find a real plot…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти реальный участок…"
+          }
+        }
+      }
+    },
     "Fire-safety guidance recommends at least 6 m between combustible outbuildings.": {
       "extractionState": "manual",
       "localizations": {
@@ -1332,6 +1871,17 @@
         }
       }
     },
+    "Found a plot?": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нашли участок?"
+          }
+        }
+      }
+    },
     "France": {
       "extractionState": "manual",
       "localizations": {
@@ -1343,6 +1893,17 @@
         }
       }
     },
+    "Freezes to here": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Промерзает досюда"
+          }
+        }
+      }
+    },
     "From above": {
       "extractionState": "manual",
       "localizations": {
@@ -1350,6 +1911,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вид сверху"
+          }
+        }
+      }
+    },
+    "From the coordinates come the real hills, roads, houses, woods and water around, the climate and the soil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По координатам подтягиваются настоящие холмы, дороги, дома, лес и вода вокруг, климат и почва."
           }
         }
       }
@@ -1416,6 +1988,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ограда огорода"
+          }
+        }
+      }
+    },
+    "Garden water": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полив"
           }
         }
       }
@@ -1618,6 +2201,28 @@
         }
       }
     },
+    "Ground freezes to": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Земля промерзает до"
+          }
+        }
+      }
+    },
+    "Ground here may never thaw all through. Pipes need a calculation of their own.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Земля здесь может не оттаивать полностью. Трубам нужен отдельный расчёт."
+          }
+        }
+      }
+    },
     "Growing": {
       "extractionState": "manual",
       "localizations": {
@@ -1647,6 +2252,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Урожай, вода, энергия, смета и на что обратить внимание."
+          }
+        }
+      }
+    },
+    "Helsinki": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хельсинки"
           }
         }
       }
@@ -1717,6 +2333,28 @@
         }
       }
     },
+    "House water": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Водопровод"
+          }
+        }
+      }
+    },
+    "House water crosses a drain %lld times. Put it in a sleeve there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пересечений водопровода с канализацией: %lld. В этих местах трубу кладут в гильзу."
+          }
+        }
+      }
+    },
     "Household": {
       "extractionState": "manual",
       "localizations": {
@@ -1746,6 +2384,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Инверторная"
+          }
+        }
+      }
+    },
+    "Irkutsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Иркутск"
           }
         }
       }
@@ -1827,6 +2476,17 @@
         }
       }
     },
+    "Kaliningrad": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калининград"
+          }
+        }
+      }
+    },
     "Kazakhstan": {
       "extractionState": "manual",
       "localizations": {
@@ -1834,6 +2494,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Казахстан"
+          }
+        }
+      }
+    },
+    "Kazan": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Казань"
           }
         }
       }
@@ -1849,6 +2520,28 @@
         }
       }
     },
+    "Khabarovsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хабаровск"
+          }
+        }
+      }
+    },
+    "Kharkiv": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Харьков"
+          }
+        }
+      }
+    },
     "Kitchen garden is far from the house, adding daily walking distance.": {
       "extractionState": "manual",
       "localizations": {
@@ -1856,6 +2549,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Огород далеко от дома, ходить каждый день будет неудобно."
+          }
+        }
+      }
+    },
+    "Krasnodar": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Краснодар"
+          }
+        }
+      }
+    },
+    "Krasnoyarsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Красноярск"
+          }
+        }
+      }
+    },
+    "Kyiv": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Киев"
           }
         }
       }
@@ -1981,6 +2707,28 @@
         }
       }
     },
+    "Link, coordinates or address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка, координаты или адрес"
+          }
+        }
+      }
+    },
+    "Lisbon": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лиссабон"
+          }
+        }
+      }
+    },
     "Loam": {
       "extractionState": "manual",
       "localizations": {
@@ -2036,6 +2784,17 @@
         }
       }
     },
+    "London": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лондон"
+          }
+        }
+      }
+    },
     "Look": {
       "extractionState": "manual",
       "localizations": {
@@ -2054,6 +2813,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать крупно"
+          }
+        }
+      }
+    },
+    "Los Angeles": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лос-Анджелес"
+          }
+        }
+      }
+    },
+    "Lviv": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Львов"
+          }
+        }
+      }
+    },
+    "Made here": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своя выработка"
+          }
+        }
+      }
+    },
+    "Madrid": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мадрид"
           }
         }
       }
@@ -2091,6 +2894,50 @@
         }
       }
     },
+    "Makhachkala": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Махачкала"
+          }
+        }
+      }
+    },
+    "Map": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Схема"
+          }
+        }
+      }
+    },
+    "Mark the side the road is on: the gate goes there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отметьте сторону, где дорога: там будут ворота."
+          }
+        }
+      }
+    },
+    "Marseille": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Марсель"
+          }
+        }
+      }
+    },
     "Materials": {
       "extractionState": "manual",
       "localizations": {
@@ -2124,6 +2971,17 @@
         }
       }
     },
+    "Miami": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Майами"
+          }
+        }
+      }
+    },
     "Micro-Hydro Turbine": {
       "extractionState": "manual",
       "localizations": {
@@ -2146,6 +3004,39 @@
         }
       }
     },
+    "Milan": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Милан"
+          }
+        }
+      }
+    },
+    "Minneapolis": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Миннеаполис"
+          }
+        }
+      }
+    },
+    "Minsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минск"
+          }
+        }
+      }
+    },
     "Missing corner": {
       "extractionState": "manual",
       "localizations": {
@@ -2153,6 +3044,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Где вырез"
+          }
+        }
+      }
+    },
+    "Montreal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Монреаль"
+          }
+        }
+      }
+    },
+    "Moscow": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Москва"
           }
         }
       }
@@ -2201,6 +3114,17 @@
         }
       }
     },
+    "Move it on the map…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Передвинуть на карте…"
+          }
+        }
+      }
+    },
     "Mowing": {
       "extractionState": "manual",
       "localizations": {
@@ -2208,6 +3132,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Покос травы"
+          }
+        }
+      }
+    },
+    "Munich": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мюнхен"
+          }
+        }
+      }
+    },
+    "Murmansk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мурманск"
           }
         }
       }
@@ -2267,6 +3213,28 @@
         }
       }
     },
+    "Nearest town": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближайший город"
+          }
+        }
+      }
+    },
+    "Needs a pump: too far to run downhill": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен насос: слишком далеко, чтобы текло самотёком"
+          }
+        }
+      }
+    },
     "New Plan": {
       "extractionState": "manual",
       "localizations": {
@@ -2278,6 +3246,17 @@
         }
       }
     },
+    "New York": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нью-Йорк"
+          }
+        }
+      }
+    },
     "New plan": {
       "extractionState": "manual",
       "localizations": {
@@ -2285,6 +3264,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новый план"
+          }
+        }
+      }
+    },
+    "Nizhny Novgorod": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нижний Новгород"
           }
         }
       }
@@ -2355,6 +3345,17 @@
         }
       }
     },
+    "Not chosen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не выбран"
+          }
+        }
+      }
+    },
     "Nothing in that was recognised. Name what you want: a greenhouse, goats, a sauna…": {
       "extractionState": "manual",
       "localizations": {
@@ -2399,6 +3400,61 @@
         }
       }
     },
+    "Nothing was found by that. Try the coordinates, or the name of the nearest village, and move the plot from there.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По этому запросу ничего не нашлось. Попробуйте координаты или название ближайшей деревни, а оттуда передвиньте участок."
+          }
+        }
+      }
+    },
+    "Novosibirsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новосибирск"
+          }
+        }
+      }
+    },
+    "Odesa": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одесса"
+          }
+        }
+      }
+    },
+    "Omsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Омск"
+          }
+        }
+      }
+    },
+    "On paper": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На бумаге"
+          }
+        }
+      }
+    },
     "On the house roof, taking up no ground": {
       "extractionState": "manual",
       "localizations": {
@@ -2406,6 +3462,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "На крыше дома, места на земле не занимает"
+          }
+        }
+      }
+    },
+    "On the map": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На карте"
           }
         }
       }
@@ -2487,6 +3554,39 @@
         }
       }
     },
+    "Orenburg": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оренбург"
+          }
+        }
+      }
+    },
+    "Oslo": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осло"
+          }
+        }
+      }
+    },
+    "Outline": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контур"
+          }
+        }
+      }
+    },
     "Over nine tenths of the plot is taken, which leaves little room to change your mind.": {
       "extractionState": "manual",
       "localizations": {
@@ -2527,6 +3627,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Раздел"
+          }
+        }
+      }
+    },
+    "Paris": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Париж"
+          }
+        }
+      }
+    },
+    "Paste a listing, a map link, coordinates or an address": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте объявление, ссылку на карту, координаты или адрес"
+          }
+        }
+      }
+    },
+    "Paste the listing, a map link or the coordinates: the plan goes on the real ground, hills and neighbours and all.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте объявление, ссылку на карту или координаты: план ляжет на настоящую землю — с холмами и соседями."
           }
         }
       }
@@ -2597,6 +3730,39 @@
         }
       }
     },
+    "Perm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пермь"
+          }
+        }
+      }
+    },
+    "Petropavlovsk-Kamchatsky": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Петропавловск-Камчатский"
+          }
+        }
+      }
+    },
+    "Petrozavodsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Петрозаводск"
+          }
+        }
+      }
+    },
     "Picture…": {
       "extractionState": "manual",
       "localizations": {
@@ -2604,6 +3770,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Картинка…"
+          }
+        }
+      }
+    },
+    "Pipes & cables": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трубы и кабели"
+          }
+        }
+      }
+    },
+    "Pipes and cables under the ground": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трубы и кабели под землёй"
+          }
+        }
+      }
+    },
+    "Place": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место"
+          }
+        }
+      }
+    },
+    "Place, climate and rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Место, климат и нормы"
           }
         }
       }
@@ -2718,6 +3928,17 @@
         }
       }
     },
+    "Portland": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Портленд"
+          }
+        }
+      }
+    },
     "Potato Field": {
       "extractionState": "manual",
       "localizations": {
@@ -2773,6 +3994,17 @@
         }
       }
     },
+    "Prague": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прага"
+          }
+        }
+      }
+    },
     "Prices in": {
       "extractionState": "manual",
       "localizations": {
@@ -2780,6 +4012,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Цены"
+          }
+        }
+      }
+    },
+    "Pskov": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Псков"
           }
         }
       }
@@ -2872,6 +4115,17 @@
         }
       }
     },
+    "Reading the hills, roads, woods and weather of the place…": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узнаём холмы, дороги, лес и погоду этого места…"
+          }
+        }
+      }
+    },
     "Rectangle": {
       "extractionState": "manual",
       "localizations": {
@@ -2890,6 +4144,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Remove this corner": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать этот угол"
           }
         }
       }
@@ -2960,6 +4225,17 @@
         }
       }
     },
+    "Riga": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рига"
+          }
+        }
+      }
+    },
     "River": {
       "extractionState": "manual",
       "localizations": {
@@ -2967,6 +4243,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Река"
+          }
+        }
+      }
+    },
+    "Road": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дорога"
           }
         }
       }
@@ -2982,6 +4269,17 @@
         }
       }
     },
+    "Rome": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рим"
+          }
+        }
+      }
+    },
     "Root Cellar": {
       "extractionState": "manual",
       "localizations": {
@@ -2989,6 +4287,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Погреб"
+          }
+        }
+      }
+    },
+    "Rostov-on-Don": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ростов-на-Дону"
           }
         }
       }
@@ -3059,6 +4368,17 @@
         }
       }
     },
+    "Saint Petersburg": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Санкт-Петербург"
+          }
+        }
+      }
+    },
     "Salads & herbs": {
       "extractionState": "manual",
       "localizations": {
@@ -3066,6 +4386,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Салат и зелень"
+          }
+        }
+      }
+    },
+    "Samara": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Самара"
+          }
+        }
+      }
+    },
+    "San Francisco": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сан-Франциско"
           }
         }
       }
@@ -3092,6 +4434,28 @@
         }
       }
     },
+    "Saratov": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Саратов"
+          }
+        }
+      }
+    },
+    "Satellite": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спутник"
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -3110,6 +4474,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранить как…"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сэкономлено"
           }
         }
       }
@@ -3147,6 +4522,39 @@
         }
       }
     },
+    "Seattle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сиэтл"
+          }
+        }
+      }
+    },
+    "Section": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Срез"
+          }
+        }
+      }
+    },
+    "See it under the ground": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть под землёй"
+          }
+        }
+      }
+    },
     "Self-sufficient farm": {
       "extractionState": "manual",
       "localizations": {
@@ -3165,6 +4573,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Септик"
+          }
+        }
+      }
+    },
+    "Seville": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Севилья"
           }
         }
       }
@@ -3202,6 +4621,50 @@
         }
       }
     },
+    "Shymkent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шымкент"
+          }
+        }
+      }
+    },
+    "Side %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сторона %lld"
+          }
+        }
+      }
+    },
+    "Sides": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сторон"
+          }
+        }
+      }
+    },
+    "Slope": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уклон"
+          }
+        }
+      }
+    },
     "Small": {
       "extractionState": "manual",
       "localizations": {
@@ -3220,6 +4683,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Коптильня"
+          }
+        }
+      }
+    },
+    "Smolensk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смоленск"
+          }
+        }
+      }
+    },
+    "Sochi": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сочи"
+          }
+        }
+      }
+    },
+    "Sofia": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "София"
           }
         }
       }
@@ -3268,6 +4764,17 @@
         }
       }
     },
+    "Some of it couldn’t be read just now: %@. Choose the plot again later to add it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас не удалось узнать: %@. Выберите участок ещё раз позже, чтобы это добавить."
+          }
+        }
+      }
+    },
     "South": {
       "extractionState": "manual",
       "localizations": {
@@ -3312,6 +4819,61 @@
         }
       }
     },
+    "Spare": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Излишек"
+          }
+        }
+      }
+    },
+    "Start over": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать заново"
+          }
+        }
+      }
+    },
+    "Start with a rectangle": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать с прямоугольника"
+          }
+        }
+      }
+    },
+    "Stavropol": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ставрополь"
+          }
+        }
+      }
+    },
+    "Stockholm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стокгольм"
+          }
+        }
+      }
+    },
     "Storage": {
       "extractionState": "manual",
       "localizations": {
@@ -3345,6 +4907,28 @@
         }
       }
     },
+    "Strawberries & greens": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клубника и зелень"
+          }
+        }
+      }
+    },
+    "Street": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Улица"
+          }
+        }
+      }
+    },
     "Subtropical": {
       "extractionState": "manual",
       "localizations": {
@@ -3352,6 +4936,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Субтропический"
+          }
+        }
+      }
+    },
+    "Surgut": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сургут"
           }
         }
       }
@@ -3378,6 +4973,17 @@
         }
       }
     },
+    "Syktyvkar": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сыктывкар"
+          }
+        }
+      }
+    },
     "Systems": {
       "extractionState": "manual",
       "localizations": {
@@ -3396,6 +5002,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обратите внимание"
+          }
+        }
+      }
+    },
+    "Tallinn": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таллин"
+          }
+        }
+      }
+    },
+    "Tashkent": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ташкент"
+          }
+        }
+      }
+    },
+    "Tbilisi": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тбилиси"
           }
         }
       }
@@ -3429,6 +5068,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для этого нужен берег. Задайте его в разделе «Вода»."
+          }
+        }
+      }
+    },
+    "That page doesn’t say where the plot is. Copy the coordinates or the address from it instead.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой странице не сказано, где участок. Скопируйте с неё координаты или адрес."
+          }
+        }
+      }
+    },
+    "That place couldn’t be found.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это место не нашлось."
           }
         }
       }
@@ -3477,13 +5138,57 @@
         }
       }
     },
-    "The animals also eat about %@ kg of feed a year.": {
+    "The animals also eat about %@ of feed a year.": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Животным нужно ещё около %@ кг корма в год."
+            "value": "Животные съедают ещё около %@ корма в год."
+          }
+        }
+      }
+    },
+    "The drains can’t run downhill all the way: they need a pump. Moving the septic tank lower would save it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Канализация не может идти самотёком на всём пути: нужен насос. Если поставить септик ниже, он не понадобится."
+          }
+        }
+      }
+    },
+    "The gate will face the nearest road. Mark a side to choose it yourself.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ворота встанут к ближайшей дороге. Отметьте сторону, чтобы выбрать самому."
+          }
+        }
+      }
+    },
+    "The ground hardly freezes here": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Земля здесь почти не промерзает"
+          }
+        }
+      }
+    },
+    "The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Земля здесь промерзает до %@. Водопровод идёт на полметра глубже, канализация — с уклоном два сантиметра на метр."
           }
         }
       }
@@ -3499,6 +5204,17 @@
         }
       }
     },
+    "The road is on this side: the gate goes here": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дорога с этой стороны: здесь будут ворота"
+          }
+        }
+      }
+    },
     "The septic system is %@ m uphill of the house: waste won’t drain to it without a pump.": {
       "extractionState": "manual",
       "localizations": {
@@ -3506,6 +5222,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Септик на %@ м выше дома: без насоса стоки до него не дойдут."
+          }
+        }
+      }
+    },
+    "The sides cross each other.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стороны пересекаются."
+          }
+        }
+      }
+    },
+    "The top of the sheet is north. The town gives the climate and the depth of frost.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Верх листа — север. По городу берутся климат и глубина промерзания."
           }
         }
       }
@@ -3554,6 +5292,17 @@
         }
       }
     },
+    "To lay": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прокладка"
+          }
+        }
+      }
+    },
     "Tomatoes & cucumbers": {
       "extractionState": "manual",
       "localizations": {
@@ -3561,6 +5310,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Помидоры и огурцы"
+          }
+        }
+      }
+    },
+    "Tomsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Томск"
+          }
+        }
+      }
+    },
+    "Too large to plan.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком большой участок."
+          }
+        }
+      }
+    },
+    "Too narrow to build on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком узко для строительства."
+          }
+        }
+      }
+    },
+    "Too small to plan: at least %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слишком маленький участок: нужно хотя бы %@."
           }
         }
       }
@@ -3576,6 +5369,17 @@
         }
       }
     },
+    "Toronto": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Торонто"
+          }
+        }
+      }
+    },
     "Total to build": {
       "extractionState": "manual",
       "localizations": {
@@ -3583,6 +5387,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Всего на стройку"
+          }
+        }
+      }
+    },
+    "Tula": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тула"
           }
         }
       }
@@ -3598,6 +5413,50 @@
         }
       }
     },
+    "Tver": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тверь"
+          }
+        }
+      }
+    },
+    "Typical household tariffs of the country chosen under Cost, spring 2026.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Типичные тарифы для населения в стране, выбранной на вкладке «Цена», весна 2026 года."
+          }
+        }
+      }
+    },
+    "Tyumen": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тюмень"
+          }
+        }
+      }
+    },
+    "Ufa": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уфа"
+          }
+        }
+      }
+    },
     "Ukraine": {
       "extractionState": "manual",
       "localizations": {
@@ -3609,6 +5468,17 @@
         }
       }
     },
+    "Ulan-Ude": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Улан-Удэ"
+          }
+        }
+      }
+    },
     "Under glass": {
       "extractionState": "manual",
       "localizations": {
@@ -3616,6 +5486,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Под стеклом"
+          }
+        }
+      }
+    },
+    "Under the ground": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Под землёй"
           }
         }
       }
@@ -3686,6 +5567,28 @@
         }
       }
     },
+    "Use this plot": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взять этот участок"
+          }
+        }
+      }
+    },
+    "Used in a year": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расход за год"
+          }
+        }
+      }
+    },
     "Uses about %@ kWh a year, all of it from the grid.": {
       "extractionState": "manual",
       "localizations": {
@@ -3704,6 +5607,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Инженерные системы"
+          }
+        }
+      }
+    },
+    "Valencia": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Валенсия"
+          }
+        }
+      }
+    },
+    "Vancouver": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ванкувер"
           }
         }
       }
@@ -3730,6 +5655,17 @@
         }
       }
     },
+    "Vertical Beds": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вертикальные грядки"
+          }
+        }
+      }
+    },
     "Vertical Hydroponic Towers": {
       "extractionState": "manual",
       "localizations": {
@@ -3741,6 +5677,39 @@
         }
       }
     },
+    "Vertical beds are a long way from the house, and they are picked from every day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вертикальные грядки далеко от дома, а собирать с них нужно каждый день."
+          }
+        }
+      }
+    },
+    "Vienna": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вена"
+          }
+        }
+      }
+    },
+    "Vilnius": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вильнюс"
+          }
+        }
+      }
+    },
     "Vineyard": {
       "extractionState": "manual",
       "localizations": {
@@ -3748,6 +5717,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виноградник"
+          }
+        }
+      }
+    },
+    "Vladivostok": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владивосток"
+          }
+        }
+      }
+    },
+    "Volgograd": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Волгоград"
+          }
+        }
+      }
+    },
+    "Vologda": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вологда"
+          }
+        }
+      }
+    },
+    "Voronezh": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Воронеж"
+          }
+        }
+      }
+    },
+    "Warsaw": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Варшава"
           }
         }
       }
@@ -3840,6 +5864,17 @@
         }
       }
     },
+    "What draws the most": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что потребляет больше всего"
+          }
+        }
+      }
+    },
     "What would you like to build?": {
       "extractionState": "manual",
       "localizations": {
@@ -3895,6 +5930,17 @@
         }
       }
     },
+    "Winnipeg": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виннипег"
+          }
+        }
+      }
+    },
     "Without electric heating.": {
       "extractionState": "manual",
       "localizations": {
@@ -3902,6 +5948,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Без электрического отопления."
+          }
+        }
+      }
+    },
+    "Without heating the house. What is spare is sold or lost, depending on your grid.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без отопления дома. Излишек продаётся или пропадает — зависит от вашей сети."
           }
         }
       }
@@ -3928,6 +5985,17 @@
         }
       }
     },
+    "Work it out from the climate and the soil": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рассчитать по климату и почве"
+          }
+        }
+      }
+    },
     "Workshop": {
       "extractionState": "manual",
       "localizations": {
@@ -3950,6 +6018,50 @@
         }
       }
     },
+    "Yakutsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якутск"
+          }
+        }
+      }
+    },
+    "Yaroslavl": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ярославль"
+          }
+        }
+      }
+    },
+    "Yekaterinburg": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Екатеринбург"
+          }
+        }
+      }
+    },
+    "Yerevan": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ереван"
+          }
+        }
+      }
+    },
     "You’ve changed what you want since this plan was made.": {
       "extractionState": "manual",
       "localizations": {
@@ -3957,6 +6069,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "С тех пор как план создан, пожелания изменились."
+          }
+        }
+      }
+    },
+    "Yuzhno-Sakhalinsk": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Южно-Сахалинск"
+          }
+        }
+      }
+    },
+    "Zoom in": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приблизить"
+          }
+        }
+      }
+    },
+    "Zoom out": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдалить"
           }
         }
       }
@@ -3983,6 +6128,28 @@
         }
       }
     },
+    "a year by making your own": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в год за счёт своего"
+          }
+        }
+      }
+    },
+    "a year for power and water": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в год за свет и воду"
+          }
+        }
+      }
+    },
     "all from the grid": {
       "extractionState": "manual",
       "localizations": {
@@ -3990,6 +6157,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "всё из сети"
+          }
+        }
+      }
+    },
+    "deep": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "глубина"
+          }
+        }
+      }
+    },
+    "falls %@, from the map": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "перепад %@, по карте"
+          }
+        }
+      }
+    },
+    "ft": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "фт"
           }
         }
       }
@@ -4104,6 +6304,17 @@
         }
       }
     },
+    "mm": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мм"
+          }
+        }
+      }
+    },
     "m²": {
       "extractionState": "manual",
       "localizations": {
@@ -4111,6 +6322,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "м²"
+          }
+        }
+      }
+    },
+    "nearly level, from the map": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "почти ровно, по карте"
+          }
+        }
+      }
+    },
+    "none, the well gives it all": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ничего, всё даёт колодец"
           }
         }
       }
@@ -4137,6 +6370,83 @@
         }
       }
     },
+    "sq ft": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "кв. фт"
+          }
+        }
+      }
+    },
+    "the hills": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "холмы"
+          }
+        }
+      }
+    },
+    "the most it draws at once": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "максимум одновременно"
+          }
+        }
+      }
+    },
+    "the roads and houses": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "дороги и дома"
+          }
+        }
+      }
+    },
+    "the soil": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "почву"
+          }
+        }
+      }
+    },
+    "the weather": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "погоду"
+          }
+        }
+      }
+    },
+    "trenches, pipes and cables": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "траншеи, трубы и кабели"
+          }
+        }
+      }
+    },
     "without the land": {
       "extractionState": "manual",
       "localizations": {
@@ -4144,6 +6454,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "без земли"
+          }
+        }
+      }
+    },
+    "⌀ %lld mm, %@ deep": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌀ %lld мм, глубина %@"
           }
         }
       }

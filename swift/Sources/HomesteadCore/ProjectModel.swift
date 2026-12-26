@@ -93,6 +93,14 @@ public final class ProjectModel {
         variant(variantID).map { Services.lines(objects: $0.objects, plot: document.plot) } ?? []
     }
 
+    public func utilities(for variantID: Variant.ID, region: CostRegion) -> UtilityFigures? {
+        guard let variant = variant(variantID), let statistics = statistics(for: variantID) else { return nil }
+        return Utilities.figures(
+            objects: variant.objects, plot: document.plot, services: services(for: variantID),
+            statistics: statistics, household: effectiveInputs.householdSize, region: region
+        )
+    }
+
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
         return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: Set(document.plot.existingObjects.map(\.id)))

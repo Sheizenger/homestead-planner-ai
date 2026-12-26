@@ -32,12 +32,43 @@ struct PlotSection: View {
 
     var body: some View {
         Section(L("Plot")) {
-            LabeledContent(L("Width")) { NumberField(value: bounds.width, unit: L("m"), range: 10...1_000) { set(width: $0) } }
-            LabeledContent(L("Depth")) { NumberField(value: bounds.height, unit: L("m"), range: 10...1_000) { set(depth: $0) } }
+            if isDrawn { drawn } else { measured }
+            Button(isDrawn ? L("Change the outline…") : L("Draw any shape…"), systemImage: "skew") { workspace.chooseLand(on: isPlaced ? .map : .paper) }
+            Button(isPlaced ? L("Move it on the map…") : L("Find a real plot…"), systemImage: "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
+        }
+    }
+
+    private var isPlaced: Bool { model.document.frame != nil }
+
+    /// An outline that width and depth alone do not describe.
+    private var isDrawn: Bool { isPlaced || PlotShape.describe(plot.boundary) == .freeform }
+
+    @ViewBuilder private var drawn: some View {
+        if isPlaced {
+            LabeledContent(L("Place")) { Text(plot.site?.name ?? "").multilineTextAlignment(.trailing).textSelection(.enabled) }
+        }
+        LabeledContent(L("Area")) {
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(Format.area(Polygon.area(plot.boundary))).monospacedDigit()
+                Text(Format.acreage(Polygon.area(plot.boundary))).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        LabeledContent(L("Sides")) { Text(plot.boundary.count, format: .number) }
+        Button(L("Back to a plain rectangle"), systemImage: "rectangle") {
+            workspace.store.edit(L("Change the plot")) {
+                model.forgetPlace()
+                model.updatePlotBoundary(PlotShape.rectangle(width: bounds.width.rounded(), height: bounds.height.rounded()))
+            }
+        }
+    }
+
+    @ViewBuilder private var measured: some View {
+            LabeledContent(L("Width")) { NumberField(value: bounds.width, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 10...1_000) { set(width: $0) } }
+            LabeledContent(L("Depth")) { NumberField(value: bounds.height, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 10...1_000) { set(depth: $0) } }
             LabeledContent(L("Area")) {
                 VStack(alignment: .trailing, spacing: 3) {
-                    NumberField(value: Polygon.area(plot.boundary), unit: L("m²"), range: 100...1_000_000, hasStepper: false, change: setArea)
-                    Text(L("%@ ares · %@ ha", Format.number(Polygon.area(plot.boundary) / 100, digits: 1), Format.number(Polygon.area(plot.boundary) / 10_000, digits: 2)))
+                    NumberField(value: Polygon.area(plot.boundary), unit: Format.areaUnit, factor: Format.areaFactor, range: 100...1_000_000, hasStepper: false, change: setArea)
+                    Text(Format.acreage(Polygon.area(plot.boundary)))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -54,10 +85,9 @@ struct PlotSection: View {
                     Text(L("South-west")).tag(PlotCorner.sw)
                     Text(L("South-east")).tag(PlotCorner.se)
                 }
-                LabeledContent(L("Its width")) { NumberField(value: notch.width, unit: L("m"), range: 2...max(3, bounds.width - 5)) { var next = notch; next.width = $0; rebuild(next) } }
-                LabeledContent(L("Its depth")) { NumberField(value: notch.depth, unit: L("m"), range: 2...max(3, bounds.height - 5)) { var next = notch; next.depth = $0; rebuild(next) } }
+                LabeledContent(L("Its width")) { NumberField(value: notch.width, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 2...max(3, bounds.width - 5)) { var next = notch; next.width = $0; rebuild(next) } }
+                LabeledContent(L("Its depth")) { NumberField(value: notch.depth, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 2...max(3, bounds.height - 5)) { var next = notch; next.depth = $0; rebuild(next) } }
             }
-        }
     }
 
     private var shape: Binding<Bool> {
@@ -105,10 +135,10 @@ struct WaterSection: View {
             }
             if let water {
                 Picker(L("Along the"), selection: Binding(get: { water.edge }, set: { edge in change { $0.edge = edge } })) {
-                    SideOptions()
+                    SideOptions(north: model.document.plot.northAngleDeg)
                 }
                 LabeledContent(L("Reaches in")) {
-                    NumberField(value: water.widthM, unit: L("m"), range: 1...max(2, model.mostWater(from: water.edge))) { width in change { $0.widthM = width } }
+                    NumberField(value: water.widthM, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 1...max(2, model.mostWater(from: water.edge))) { width in change { $0.widthM = width } }
                 }
                 if water.type == .river {
                     LabeledContent(L("Current")) {
@@ -149,15 +179,26 @@ struct SlopeRows: View {
     private var slope: PlotElevation? { model.document.plot.elevation }
 
     var body: some View {
+        if model.document.plot.terrain != nil {
+            // The real ground is not for editing.
+            LabeledContent(L("Slope")) {
+                Text(slope.map { L("falls %@, from the map", Format.metres($0.dropM)) } ?? L("nearly level, from the map"))
+            }
+        } else {
+            editable
+        }
+    }
+
+    @ViewBuilder private var editable: some View {
         Picker(L("Highest side"), selection: Binding(get: { slope?.highEdge }, set: { edge in
             set(edge.map { PlotElevation(highEdge: $0, dropM: slope?.dropM ?? 3) })
         })) {
             Text(L("Level ground")).tag(PlotEdge?.none)
-            ForEach(PlotEdge.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag(PlotEdge?.some($0)) }
+            ForEach(PlotEdge.allCases, id: \.self) { Text(L(Compass.name(of: $0, northAngleDeg: model.document.plot.northAngleDeg))).tag(PlotEdge?.some($0)) }
         }
         if let slope {
             LabeledContent(L("Falls by")) {
-                NumberField(value: slope.dropM, unit: L("m"), range: 0.5...40, step: 0.5, digits: 1) { set(PlotElevation(highEdge: slope.highEdge, dropM: $0)) }
+                NumberField(value: slope.dropM, unit: Format.lengthUnit, factor: Format.lengthFactor, range: 0.5...40, step: 0.5, digits: 1) { set(PlotElevation(highEdge: slope.highEdge, dropM: $0)) }
             }
         }
     }
@@ -167,9 +208,71 @@ struct SlopeRows: View {
     }
 }
 
-private struct SideOptions: View {
+/// Where it is, for the winter and the rules of the place, and how deep the
+/// ground freezes there: every pipe is laid by it.
+struct PlaceRows: View {
+    let workspace: Workspace
+
+    private var model: ProjectModel { workspace.model }
+    private var plot: Plot { model.document.plot }
+
     var body: some View {
-        ForEach(PlotEdge.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag($0) }
+        if model.document.frame != nil {
+            LabeledContent(L("Place")) { Text(plot.site?.name ?? "").multilineTextAlignment(.trailing) }
+        } else {
+            LabeledContent(L("Nearest town")) {
+                TownMenu(title: plot.site.map { L($0.name) } ?? L("Not chosen")) { town in
+                    workspace.store.edit(L("Change the place")) { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
+                    workspace.usePrices(of: town.country)
+                }
+            }
+        }
+        LabeledContent(L("Ground freezes to")) {
+            HStack(spacing: 6) {
+                NumberField(value: Services.frostDepth(of: plot), unit: Format.lengthUnit, factor: Format.lengthFactor, range: 0...4, step: 0.1, digits: 2) { depth in
+                    workspace.store.edit(L("Change the frost depth")) { model.updateFrostDepth(depth) }
+                }
+                if plot.frostDepthM != nil {
+                    Button { workspace.store.edit(L("Change the frost depth")) { model.updateFrostDepth(nil) } } label: { Image(systemName: "arrow.counterclockwise") }
+                        .buttonStyle(.borderless)
+                        .help(L("Work it out from the climate and the soil"))
+                }
+            }
+        }
+        if Services.isBeyondFormula(plot) {
+            Label(L("Ground here may never thaw all through. Pipes need a calculation of their own."), systemImage: "snowflake")
+                .font(.callout).foregroundStyle(.orange)
+        }
+    }
+}
+
+/// Towns by country, for a climate without coordinates.
+struct TownMenu: View {
+    let title: String
+    let choose: (Place) -> Void
+
+    private static let countries: [(name: String, towns: [Place])] = Dictionary(grouping: Place.all, by: \.country)
+        .map { (Locale.current.localizedString(forRegionCode: $0.key) ?? $0.key, $0.value.sorted { L($0.name) < L($1.name) }) }
+        .sorted { $0.0.localizedCompare($1.0) == .orderedAscending }
+
+    var body: some View {
+        Menu(title) {
+            ForEach(Self.countries, id: \.name) { country in
+                Menu(country.name) {
+                    ForEach(country.towns) { town in Button(L(town.name)) { choose(town) } }
+                }
+            }
+        }
+        .fixedSize()
+    }
+}
+
+/// The sides by what they really face; the bottom of the page is the road.
+private struct SideOptions: View {
+    let north: Double
+
+    var body: some View {
+        ForEach(PlotEdge.allCases, id: \.self) { Text(L(Compass.name(of: $0, northAngleDeg: north))).tag($0) }
     }
 }
 
@@ -179,6 +282,8 @@ private struct SideOptions: View {
 struct NumberField: View {
     let value: Double
     let unit: String
+    /// How many of `unit` go to one of `value`.
+    var factor = 1.0
     let range: ClosedRange<Double>
     var step = 1.0
     var digits = 0
@@ -208,14 +313,14 @@ struct NumberField: View {
         .onChange(of: isEditing) { if !isEditing { commit() } }
     }
 
-    private func refresh() { text = value.formatted(.number.precision(.fractionLength(0...max(digits, 1))).grouping(.never)) }
+    private func refresh() { text = (value * factor).formatted(.number.precision(.fractionLength(0...max(digits, 1))).grouping(.never)) }
 
-    private func nudge(_ by: Double) { change(min(range.upperBound, max(range.lowerBound, value + by))) }
+    private func nudge(_ by: Double) { change(min(range.upperBound, max(range.lowerBound, value + by / factor))) }
 
     private func commit() {
         // Either decimal mark, whatever the system's own is.
         guard let typed = Double(text.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }) else { return refresh() }
-        let next = min(range.upperBound, max(range.lowerBound, typed))
-        if abs(next - value) > 0.051 { change(next) } else { refresh() }
+        let next = min(range.upperBound, max(range.lowerBound, typed / factor))
+        if abs(next - value) * factor > 0.051 { change(next) } else { refresh() }
     }
 }

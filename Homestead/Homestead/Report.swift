@@ -18,19 +18,22 @@ enum Report {
         let figures: PlanStatistics
         let cost: CostEstimate
         let materials: MaterialsTakeoff
+        let utilities: UtilityFigures
         let warnings: [Warning]
         let people: Int
         let currency: CurrencyCode
 
         init?(model: ProjectModel, variant: Variant, title: String, region: CostRegion, currency: CurrencyCode, picture: NSImage?) {
             guard let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
-                  let materials = model.materialsTakeoff(for: variant.id) else { return nil }
+                  let materials = model.materialsTakeoff(for: variant.id),
+                  let utilities = model.utilities(for: variant.id, region: region) else { return nil }
             self.name = model.document.name
             self.title = title
             self.picture = picture
             self.figures = figures
             self.cost = cost
             self.materials = materials
+            self.utilities = utilities
             self.warnings = model.warnings(for: variant.id)
             self.people = model.effectiveInputs.householdSize
             self.currency = currency
@@ -71,14 +74,14 @@ enum Report {
                 HStack(spacing: 8) {
                     Tile(title: L("Food"), value: Format.percent(facts.figures.food.coverage), note: L("of a year’s calories"), symbol: "fork.knife")
                     Tile(title: L("Work"), value: L("%@ h", Format.number(facts.figures.labour.hoursPerWeek)), note: L("a week, over the year"), symbol: "clock")
-                    Tile(title: L("Water"), value: L("%@ m³", Format.rough(facts.figures.water.demand)), note: L("a year"), symbol: "drop.fill")
+                    Tile(title: L("Water"), value: Format.volume(facts.figures.water.demand), note: L("a year"), symbol: "drop.fill")
                     Tile(title: L("To build"), value: Format.money(facts.cost.constructionTotalUsd, in: facts.currency), note: L("without the land"), symbol: "hammer.fill")
                 }
                 HStack(alignment: .top, spacing: 24) {
                     Card(title: L("Land")) { LandUse(land: facts.figures.land) }
                     Card(title: L("Harvest")) {
                         RankedBars(rows: facts.figures.food.crops.prefix(6).map {
-                            .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: L("%@ kg", Format.rough($0.kilograms)))
+                            .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms))
                         })
                     }
                 }
@@ -102,6 +105,16 @@ enum Report {
                     Card(title: L("Materials")) {
                         ForEach(facts.materials.fences, id: \.fenceType) { line(MaterialNames.fence($0.fenceType), Format.metres($0.lengthM)) }
                         ForEach(facts.materials.paths, id: \.group) { line(MaterialNames.path($0.group), Format.area($0.areaM2)) }
+                    }
+                }
+                HStack(alignment: .top, spacing: 24) {
+                    Card(title: L("Under the ground")) { UtilityRuns(figures: facts.utilities, currency: facts.currency) }
+                    Card(title: L("Bills")) {
+                        line(L("Electricity"), Format.money(facts.utilities.electricityUsd, in: facts.currency))
+                        line(L("Water"), Format.money(facts.utilities.waterUsd, in: facts.currency))
+                        line(L("A year"), Format.money(facts.utilities.billUsd, in: facts.currency)).fontWeight(.semibold)
+                        line(L("Connection"), L("%@ kW", Format.number(facts.utilities.demandKilowatts.rounded(.up))))
+                        line(L("Ground freezes to"), Format.metres(facts.utilities.frostM))
                     }
                 }
                 Card(title: L("Footprints")) {

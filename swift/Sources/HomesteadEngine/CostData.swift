@@ -107,6 +107,7 @@ public enum CostData {
         "greenhouse": ObjectCostEntry(installPerM2: 180, installFixed: nil, annualPerM2: 12, annualFixed: nil, annualPerAnimal: nil),
         "hydroponic-tower": ObjectCostEntry(installPerM2: 350, installFixed: nil, annualPerM2: 40, annualFixed: nil, annualPerAnimal: nil),
         "raised-beds": ObjectCostEntry(installPerM2: 60, installFixed: nil, annualPerM2: 8, annualFixed: nil, annualPerAnimal: nil),
+        "vertical-beds": ObjectCostEntry(installPerM2: 180, installFixed: 120, annualPerM2: 12, annualFixed: 15, annualPerAnimal: nil),
         "vegetable-area": ObjectCostEntry(installPerM2: 8, installFixed: nil, annualPerM2: 6, annualFixed: nil, annualPerAnimal: nil),
         "potato-area": ObjectCostEntry(installPerM2: 5, installFixed: nil, annualPerM2: 4, annualFixed: nil, annualPerAnimal: nil),
         "grain-field": ObjectCostEntry(installPerM2: 4, installFixed: nil, annualPerM2: 3, annualFixed: nil, annualPerAnimal: nil),

@@ -84,6 +84,22 @@ async function run(browser, file) {
   check(`${tag}: names can be shown`, labels.length >= plan.objects.length * 0.3, `${labels.length} of ${plan.objects.length}`);
   await page.click('#fit'); await page.click('#compass'); await page.click('#top'); await redraw();
 
+  if (plan.services?.length) {
+    // The ground opens, everything under it is there to be picked, and it
+    // closes again without a trace.
+    await tell(() => { homestead.view(0.5, 0.8); homestead.underground(true); homestead.freeze(true); });
+    const kinds = new Set(plan.services.map((s) => s.kind));
+    check(`${tag}: under the ground there is a switch for each kind of pipe`, (await page.$$('.kind')).length === kinds.size);
+    check(`${tag}: and every pipe is drawn`, await tell((ids) => ids.every((id) => homestead.probe.underground.has(id)), plan.services.map((s) => s.id)));
+    await tell(() => { homestead.setOptions({ share: 0.4 }); homestead.freeze(true); });
+    await page.click('.kind');
+    check(`${tag}: a kind can be put away`, (await page.getAttribute('.kind', 'aria-pressed')) === 'false');
+    await page.click('.kind');
+    await tell(() => { homestead.underground(false); homestead.setOptions({ share: 1 }); homestead.freeze(true); });
+    check(`${tag}: and the ground closes`, await page.isHidden('#pipes'));
+  }
+  if (plan.around) check(`${tag}: a real place says whose map it is`, (await page.isVisible('#credit')));
+
   // Something is on the screen, and it is not one flat colour.
   const picture = await tell(() => homestead.picture(1200));
   check(`${tag}: makes a picture for export`, picture.startsWith('data:image/png') && picture.length > 300000, String(picture.length));

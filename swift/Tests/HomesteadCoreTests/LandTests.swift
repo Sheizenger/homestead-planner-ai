@@ -223,3 +223,80 @@ struct LandTests {
         }
     }
 }
+
+/// The sheet the plot is chosen in, clicked through without the sheet.
+@MainActor @Suite struct LandEditorTests {
+    private let service = LandService { _ in nil }
+    private func p(_ x: Double, _ y: Double) -> Point { Point(x: x, y: y) }
+
+    @Test func cornersAreClickedOneByOneAndTheFirstCloses() {
+        let e = LandEditor(ground: .paper, service: service)
+        for q in [p(0, 0), p(40, 0.4), p(40.3, 30), p(0.2, 30.1)] { e.click(q, reach: 1) }
+        #expect(e.drawing.corners.count == 4)
+        #expect(!e.isReady)
+        e.click(p(0.4, 0.4), reach: 1)
+        #expect(e.isClosed && e.isReady)
+        #expect(e.drawing.corners.count == 4)
+        e.click(p(90, 90), reach: 1)
+        #expect(e.drawing.corners.count == 4, "a finished outline takes no more corners")
+    }
+
+    @Test func everythingCanBeTakenBack() {
+        let e = LandEditor(ground: .paper, service: service)
+        e.start()
+        let first = e.drawing
+        e.split(0, at: p(0, -30))
+        e.setArea(4_000)
+        #expect(abs(e.drawing.area - 4_000) < 1)
+        e.undo(); e.undo()
+        #expect(e.drawing == first)
+        e.undo()
+        #expect(e.drawing.corners.isEmpty && !e.canUndo)
+    }
+
+    @Test func aFinishedOutlineNeverFallsBelowATriangle() {
+        let e = LandEditor(ground: .paper, service: service)
+        e.start()
+        for _ in 0..<5 { e.remove(0) }
+        #expect(e.drawing.corners.count == 3)
+    }
+
+    @Test func coordinatesFromAListingComeWithItsSize() async {
+        let e = LandEditor(ground: .map, service: service)
+        await e.find("Участок 12 соток, 55.912345, 37.123456")
+        #expect(e.origin == Coordinate(latitude: 55.912345, longitude: 37.123456))
+        #expect(abs(e.drawing.area - 1_200) < 1)
+        #expect(e.isReady && e.sights == 1)
+        // The same outline somewhere else.
+        e.setLength(60, ofSide: 0)
+        let area = e.drawing.area
+        await e.find("56.012345, 37.223456")
+        #expect(abs(e.drawing.area - area) < 0.01)
+        #expect(e.origin?.latitude == 56.012345)
+    }
+
+    /// Opening the sheet on a plan and closing it again changes nothing.
+    @Test func editingAPlacedPlotStartsFromWhereItLies() throws {
+        let at = Coordinate(latitude: 55.9, longitude: 37.1)
+        let drawn = PlotDrawing(corners: [p(-20, -14), p(22, -18), p(25, 12), p(-18, 20)], road: 1)
+        let plan = try #require(drawn.plan(at: at))
+        var document = PlanDocument.blank(name: "x", widthM: 60, heightM: 45)
+        document.frame = plan.frame
+        document.plot.boundary = plan.boundary
+        document.plot.northAngleDeg = plan.frame.turnDeg
+        let e = LandEditor(ground: .map, document: document, service: service)
+        #expect(e.isReady)
+        for (a, b) in zip(e.drawing.corners, drawn.corners) { #expect(distance(a, b) < 0.02) }
+        #expect(e.drawing.road == 1)
+        let again = try #require(e.drawing.plan(at: at))
+        for (a, b) in zip(again.boundary, plan.boundary) { #expect(distance(a, b) < 0.03) }
+    }
+
+    @Test func sidesAreNamedByWhatTheyReallyFace() {
+        #expect(PlotEdge.allCases.map { Compass.name(of: $0, northAngleDeg: 0) } == PlotEdge.allCases.map(\.rawValue.capitalized))
+        // North is to the right of the page: what is up is west.
+        #expect(Compass.name(of: .north, northAngleDeg: 90) == "West")
+        #expect(Compass.name(of: .east, northAngleDeg: 90) == "North")
+        #expect(Compass.name(of: .south, northAngleDeg: -45) == "South-west")
+    }
+}

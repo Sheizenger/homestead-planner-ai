@@ -43,6 +43,11 @@ struct StartView: View {
                 .background(.background.secondary, in: .rect(cornerRadius: 16))
                 .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
 
+                HStack(spacing: 12) {
+                    land(L("Found a plot?"), L("Paste the listing, a map link or the coordinates: the plan goes on the real ground, hills and neighbours and all."), "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
+                    land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }
+                }
+
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("Or start from one of these"))
                         .font(.headline)
@@ -61,6 +66,25 @@ struct StartView: View {
         }
         .background(.background)
         .onAppear { isWriting = true }
+    }
+
+    private func land(_ title: String, _ detail: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: symbol).font(.title2).foregroundStyle(Theme.accent).frame(width: 30)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.headline)
+                    Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(.background.secondary, in: .rect(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
+            .contentShape(.rect(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
     }
 
     private func card(_ template: PlanTemplate) -> some View {

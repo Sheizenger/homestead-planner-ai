@@ -41,8 +41,8 @@ struct HomesteadApp: App {
             .keyboardShortcut("p").disabled(workspace.variant == nil)
         }
         CommandGroup(replacing: .undoRedo) {
-            Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo)
-            Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo)
+            Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
+            Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
         }
         CommandMenu(L("Plan")) {
             Button(L("Generate")) { workspace.generate() }.keyboardShortcut("g").disabled(workspace.isGenerating)
@@ -58,6 +58,10 @@ struct HomesteadApp: App {
             Divider()
             Button(L("Fit the plot")) { workspace.scene.fit() }.keyboardShortcut("0").disabled(workspace.variant == nil)
             Button(L("From above")) { workspace.scene.toggleTop() }.keyboardShortcut("t").disabled(workspace.variant == nil)
+            Button(L("Under the ground")) { workspace.scene.toggleUnderground() }.keyboardShortcut("u").disabled(workspace.variant == nil)
+            Divider()
+            Button(L("Find a real plot…")) { workspace.chooseLand(on: .map) }.keyboardShortcut("m", modifiers: [.command, .shift])
+            Button(L("Draw any shape…")) { workspace.chooseLand(on: .paper) }
         }
     }
 }

@@ -35,8 +35,26 @@ enum Format {
         share.formatted(.percent.precision(.fractionLength(0)))
     }
 
-    static func area(_ m2: Double) -> String { L("%@ m²", number(m2)) }
-    static func metres(_ m: Double) -> String { L("%@ m", number(m, digits: 1)) }
+    /// The plan is kept in metres; a US reader is shown feet, and the rest
+    /// that goes with them.
+    static let isUS = Locale.current.measurementSystem == .us
+    static let lengthUnit = isUS ? L("ft") : L("m"), lengthFactor = isUS ? 3.28084 : 1
+    static let areaUnit = isUS ? L("sq ft") : L("m²"), areaFactor = isUS ? 10.7639 : 1
+
+    static func area(_ m2: Double) -> String { number(m2 * areaFactor) + " " + areaUnit }
+    static func metres(_ m: Double) -> String { number(m * lengthFactor, digits: 1) + " " + lengthUnit }
+
+    /// The size of a plot the way it is spoken of: ares and hectares, or acres.
+    static func acreage(_ m2: Double) -> String {
+        isUS ? L("%@ acres", number(m2 / 4_046.86, digits: 2)) : L("%@ ares · %@ ha", number(m2 / 100, digits: 1), number(m2 / 10_000, digits: 2))
+    }
+
+    static func volume(_ m3: Double, digits: Int? = nil) -> String {
+        if isUS { return L("%@ gal", rough(m3 * 264.172)) }
+        return L("%@ m³", digits.map { number(m3, digits: $0) } ?? rough(m3))
+    }
+
+    static func weight(_ kg: Double) -> String { isUS ? L("%@ lb", rough(kg * 2.20462)) : L("%@ kg", rough(kg)) }
 
     static func money(_ usd: Double, in currency: CurrencyCode) -> String {
         let value = Currency.convert(fromUsd: usd, to: currency)

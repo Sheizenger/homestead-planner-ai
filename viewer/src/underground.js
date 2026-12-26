@@ -220,6 +220,8 @@ export class Underground {
 
   flow(seconds) { for (const { pulse } of Object.values(this.materials)) pulse.offset.x = -seconds * 0.28 % 1; }
 
+  has(id) { return this.pipes.children.some((g) => g.userData.line.id === id); }
+
   show(kind, on) {
     if (on) this.hidden.delete(kind); else this.hidden.add(kind);
     for (const g of this.pipes.children) g.visible = !this.hidden.has(g.userData.line.kind);

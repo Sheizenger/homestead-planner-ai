@@ -32,6 +32,13 @@ public enum Costs {
         return length
     }
 
+    /// Digging costs by the depth, the pipe by the metre.
+    static func install(_ services: [ServiceLine], region: CostRegion) -> Double {
+        services.reduce(0.0) { sum, line in
+            sum + line.lengthM * (CostData.trenchPerM2 * line.deepestM + CostData.serviceCostPerM[line.kind]!)
+        } * region.laborIndex
+    }
+
     public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
         let landCostUsd = landAreaM2 * region.landPricePerM2Usd
@@ -91,9 +98,7 @@ public enum Costs {
         }
 
         if !services.isEmpty {
-            // Digging costs by the depth, the pipe by the metre.
-            let install = services.reduce(0.0) { $0 + $1.lengthM * (CostData.trenchPerM2 * $1.deepestM + CostData.serviceCostPerM[$1.kind]!) } * region.laborIndex
-            rows.append(CostRow(label: "Pipes & cables", category: nil, special: .services, installUsd: install, annualUsd: 0))
+            rows.append(CostRow(label: "Pipes & cables", category: nil, special: .services, installUsd: install(services, region: region), annualUsd: 0))
         }
 
         let constructionTotalUsd = rows.reduce(0.0) { $0 + $1.installUsd }

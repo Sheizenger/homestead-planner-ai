@@ -215,7 +215,7 @@ public enum Services {
     // MARK: - What is joined to what
 
     private static let drinkers: Set<String> = ["banya", "goat-paddock", "poultry-coop", "hydroponic-tower"]
-    private static let growers: Set<String> = ["greenhouse", "raised-beds", "vegetable-area", "potato-area", "orchard-trees", "berry-rows", "vineyard", "pool"]
+    private static let growers: Set<String> = ["greenhouse", "raised-beds", "vertical-beds", "vegetable-area", "potato-area", "orchard-trees", "berry-rows", "vineyard", "pool"]
     private static let powered: Set<String> = ["garage", "barn", "workshop", "pump", "banya", "greenhouse", "hydroponic-tower", "pool"]
 
     private static func links(for kind: ServiceKind, objects: [PlanObject], hasGrid: Bool) -> [Link] {

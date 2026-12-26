@@ -236,6 +236,21 @@ public enum ObjectLibrary {
             requiresFence: false,
             description: "Kitchen-garden style intensive vegetable beds close to the house."
         ),
+        // Not in the web app this catalogue came from.
+        Entry(
+            id: "vertical-beds",
+            label: "Vertical Beds",
+            category: .foodAnnual,
+            shape: .rect,
+            defaultSize: Size(width: 6, height: 3),
+            minimumSize: Size(width: 2, height: 1.4),
+            sunNeed: .full,
+            noiseLevel: .quiet,
+            odorLevel: .none,
+            needsAccess: true,
+            requiresFence: false,
+            description: "Troughs one above another on timber frames, watered drop by drop on a timer."
+        ),
         Entry(
             id: "vegetable-area",
             label: "Vegetable Area",

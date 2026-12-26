@@ -79,6 +79,16 @@ public struct LandService: Sendable {
         return Coordinate.read(from: String(decoding: data.prefix(6_000_000), as: UTF8.self))
     }
 
+    /// An address or the name of a place, looked up as it was typed.
+    public func search(_ address: String) async -> Coordinate? {
+        struct Hit: Decodable { var lat: String; var lon: String }
+        let query = address.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
+        guard !query.isEmpty, let q = query.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let url = URL(string: "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=\(q)"), let data = await get(url),
+              let hit = try? JSONDecoder().decode([Hit].self, from: data).first, let a = Double(hit.lat), let b = Double(hit.lon) else { return nil }
+        return Coordinate(latitude: a, longitude: b)
+    }
+
     // MARK: - One source each
 
     private func get(_ url: URL, body: String? = nil) async -> Data? {
@@ -128,13 +138,15 @@ public struct LandService: Sendable {
 
     private func address(of c: Coordinate) async -> (name: String, country: String?)? {
         struct Reply: Decodable {
-            struct Address: Decodable { var country_code: String?; var village: String?; var hamlet: String?; var town: String?; var city: String?; var suburb: String?; var municipality: String?; var county: String?; var state: String? }
+            struct Address: Decodable { var country_code: String?; var village: String?; var hamlet: String?; var isolated_dwelling: String?; var locality: String?; var city_district: String?; var town: String?; var city: String?; var suburb: String?; var municipality: String?; var county: String?; var state: String? }
             var address: Address?
         }
         let language = Locale.current.language.languageCode?.identifier ?? "en"
         guard let url = URL(string: "https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=\(language)&lat=\(c.latitude)&lon=\(c.longitude)"),
               let data = await get(url), let a = try? JSONDecoder().decode(Reply.self, from: data).address else { return nil }
-        let place = a.hamlet ?? a.village ?? a.town ?? a.city ?? a.suburb ?? a.municipality ?? a.county
+        // The smallest place with a name, and the region it is in.
+        let near: [String?] = [a.hamlet, a.village, a.isolated_dwelling, a.locality, a.town, a.city, a.suburb, a.city_district, a.municipality, a.county]
+        let place: String? = near.compactMap { $0 }.first
         let name = [place, a.state].compactMap { $0 }.joined(separator: ", ")
         return name.isEmpty ? nil : (name, a.country_code?.uppercased())
     }

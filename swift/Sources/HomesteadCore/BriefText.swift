@@ -51,7 +51,7 @@ public enum BriefText {
         ("картоф", "potato"), ("картошк", "potato"), ("зерн", "grain"), ("пшениц", "grain"), ("рожь", "grain"), ("ячмен", "grain"),
         ("овощ", "vegetable"), ("огород", "vegetable"), ("ягод", "berries"), ("малин", "berries"), ("смородин", "berries"),
         ("клубник", "berries"), ("фруктов", "orchard"), ("яблон", "orchard"), ("сад", "orchard"), ("виноград", "vineyard"),
-        ("теплиц", "greenhouse"), ("парник", "greenhouse"), ("гидропон", "hydroponic"), ("грядк", "raised-beds"), ("грядок", "raised-beds"),
+        ("теплиц", "greenhouse"), ("парник", "greenhouse"), ("гидропон", "hydroponic"), ("вертикальн", "vertical-beds"), ("грядк", "raised-beds"), ("грядок", "raised-beds"),
         ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"),
         ("солнечн", "solar"), ("колод", "well"), ("скважин", "well"), ("септик", "septic"), ("канализац", "septic"),
         ("бак", "water-tank"), ("генератор", "generator"), ("компост", "compost"), ("погреб", "cellar"), ("дровник", "woodshed"),
@@ -80,8 +80,14 @@ public enum BriefText {
             let words = clause.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map(String.init)
             let english = TextParser.parse(clause)
             var named = english.crops + english.animals + english.infrastructure
+            var before = ""
             for word in words {
-                if let hit = russian.first(where: { word.hasPrefix($0.stem) }), !named.contains(hit.key) { named.append(hit.key) }
+                if let key = russian.first(where: { word.hasPrefix($0.stem) })?.key, !named.contains(key) {
+                    // "Вертикальные грядки" are one thing, not two.
+                    let isSame = before.hasPrefix("вертикальн") && ["raised-beds", "vegetable", "orchard"].contains(key)
+                    if !isSame { named.append(key) }
+                }
+                before = word
                 if let hit = russianModes.first(where: { word.hasPrefix($0.stem) }) {
                     reading.mode = reading.mode ?? hit.mode
                     reading.aestheticDelta += hit.delta

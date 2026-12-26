@@ -114,7 +114,7 @@ public enum Placement {
         // ground first.
         ["greenhouse", "hydroponic-tower"],
         ["goat-shelter", "goat-paddock", "poultry-coop", "apiary"],
-        ["raised-beds", "vegetable-area", "potato-area", "grain-field", "orchard-trees", "berry-rows", "vineyard"],
+        ["raised-beds", "vertical-beds", "vegetable-area", "potato-area", "grain-field", "orchard-trees", "berry-rows", "vineyard"],
         ["compost", "patio", "pool", "gazebo", "banya", "smokehouse"],
     ]
 

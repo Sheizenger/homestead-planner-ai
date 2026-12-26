@@ -113,6 +113,9 @@ public enum Statistics {
         "grain-field": CropFigures(bedShare: 0.95, yield: 0.38, kilocalories: 3_200, thirst: 0.25, hours: 0.04),
         "vegetable-area": CropFigures(bedShare: 0.7, yield: 3, kilocalories: 230, thirst: 1, hours: 0.7),
         "raised-beds": CropFigures(bedShare: 0.5, yield: 4, kilocalories: 220, thirst: 1.1, hours: 0.8),
+        // Four tiers a side: more trough than there is ground under it. Boxes
+        // dry out fast, but nothing dripped at the root is lost.
+        "vertical-beds": CropFigures(bedShare: 1.1, yield: 4, kilocalories: 260, thirst: 1.1, hours: 0.9),
         "berry-rows": CropFigures(bedShare: 0.7, yield: 1, kilocalories: 480, thirst: 0.7, hours: 0.35),
         "orchard-trees": CropFigures(bedShare: 0.85, yield: 1.8, kilocalories: 470, thirst: 0.4, hours: 0.1),
         "vineyard": CropFigures(bedShare: 0.85, yield: 0.8, kilocalories: 650, thirst: 0.3, hours: 0.25),
@@ -329,7 +332,7 @@ public enum Statistics {
     }
 
     static let produce: [String: String] = [
-        "potato-area": "Potatoes", "grain-field": "Grain", "vegetable-area": "Vegetables", "raised-beds": "Salads & herbs",
+        "potato-area": "Potatoes", "grain-field": "Grain", "vegetable-area": "Vegetables", "raised-beds": "Salads & herbs", "vertical-beds": "Strawberries & greens",
         "berry-rows": "Berries", "orchard-trees": "Fruit", "vineyard": "Grapes", "greenhouse": "Tomatoes & cucumbers",
         "hydroponic-tower": "Leafy greens", "goat-paddock": "Goat milk", "poultry-coop": "Eggs", "apiary": "Honey",
     ]

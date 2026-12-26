@@ -40,6 +40,7 @@ enum ObjectSymbols {
         "berry-rows": "leaf.circle.fill",
         "vineyard": "leaf.circle",
         "raised-beds": "square.grid.3x3.fill",
+        "vertical-beds": "square.stack.3d.up.fill",
         "potato-area": "circle.grid.2x2.fill",
         "vegetable-area": "carrot.fill",
         "grain-field": "aqi.medium",

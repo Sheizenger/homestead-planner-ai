@@ -27,6 +27,8 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     @ObservationIgnored private var selected: String?
     @ObservationIgnored private var warned: [String] = []
     @ObservationIgnored private var restarts = 0
+    /// Asked to look underground before there was anything to ask.
+    @ObservationIgnored private var startsUnderground = false
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -79,6 +81,11 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     func focus(_ id: String) { run("homestead.focus(\(literal(id)))") }
     func fit() { run("homestead.fit()") }
     func toggleTop() { run("homestead.top()") }
+    func toggleUnderground() { run("homestead.underground()") }
+    func showUnderground() {
+        startsUnderground = !isReady
+        run("homestead.underground(true)")
+    }
 
     /// What is on screen, as a PNG, without the controls over it.
     func picture(width: Int) async -> Data? {
@@ -115,10 +122,14 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         failure = nil
         let words: [String: String] = [
             "north": L("Turn north up"), "fit": L("Fit the plot"), "top": L("From above"), "names": L("Names"),
-            "locked": L("Locked"), "drag": L("Drag to move"),
+            "locked": L("Locked"), "drag": L("Drag to move"), "under": L("Under the ground"), "cut": L("Section"),
+            "stretch": L("Depth is drawn three times larger"), "frost": L("Freezes to here"), "noFrost": L("The ground hardly freezes here"),
+            "frozen": L("Ground here may never thaw all through. Pipes need a calculation of their own."), "deep": L("deep"),
+            "pumped": L("Needs a pump: too far to run downhill"), "m": Format.lengthUnit, "m2": Format.areaUnit, "mm": L("mm"),
         ]
-        run("homestead.setOptions({ editable: true, strings: \(literal(words)) })")
+        run("homestead.setOptions({ editable: true, perMetre: \(Format.lengthFactor), strings: \(literal(words)) })")
         sendPlan()
+        if startsUnderground { showUnderground() }
         run("homestead.setWarnings(\(literal(warned)))")
     }
 

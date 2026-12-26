@@ -23,6 +23,7 @@ public enum TextParser {
         ("vineyard", "vineyard"), ("grapes", "vineyard"), ("vines", "vineyard"),
         ("greenhouse", "greenhouse"),
         ("hydroponic", "hydroponic"), ("hydroponics", "hydroponic"),
+        ("vertical bed", "vertical-beds"), ("vertical beds", "vertical-beds"), ("vertical garden", "vertical-beds"),
         ("raised bed", "raised-beds"), ("raised beds", "raised-beds"),
     ]
 

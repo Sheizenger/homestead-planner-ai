@@ -21,10 +21,10 @@ const state = {
   plan: null, selected: null, hovered: null, warned: new Set(), names: false, editable: true, top: false,
   // The ground taken off: how far, which services show, and which is picked.
   under: false, share: 1, service: null, hiddenKinds: new Set(),
-  controls: true, hour: 0.62, month: 5, strings: {
+  perMetre: 1, controls: true, hour: 0.62, month: 5, strings: {
     north: 'North up', fit: 'Fit the plot', top: 'From above', names: 'Names', months: null, locked: 'Locked', drag: 'Drag to move',
     under: 'Under the ground', cut: 'Section', stretch: 'Depth is drawn ×3', frost: 'Freezes to here', noFrost: 'The ground hardly freezes here',
-    frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', mm: 'mm',
+    frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', m2: 'm²', mm: 'mm',
   },
 };
 
@@ -241,7 +241,7 @@ function legend() {
     const chip = document.createElement('button');
     chip.className = 'kind'; chip.dataset.kind = kind; chip.setAttribute('aria-pressed', !state.hiddenKinds.has(kind));
     const dot = document.createElement('i'), text = document.createElement('span'), size = document.createElement('small');
-    dot.style.background = '#' + KINDS[kind].toString(16).padStart(6, '0'); text.textContent = label; size.textContent = `${Math.round(length)} ${state.strings.m}`;
+    dot.style.background = '#' + KINDS[kind].toString(16).padStart(6, '0'); text.textContent = label; size.textContent = `${Math.round(length * state.perMetre)} ${state.strings.m}`;
     chip.append(dot, text, size);
     chip.addEventListener('click', () => {
       const on = state.hiddenKinds.has(kind);
@@ -457,13 +457,14 @@ function mark() {
   draw();
 }
 
-const metres = (n) => n.toFixed(1).replace(/\.0$/, '');
+/// A length as it is read here: in metres, or in feet.
+const metres = (n) => (n * state.perMetre).toFixed(1).replace(/\.0$/, '');
 function card(o) {
   const box = $('card');
   box.hidden = !o;
   if (!o) return;
   const area = o.type === 'house-l' ? o.w * Math.min(o.w, o.d) * 0.45 + Math.min(o.w, o.d) * 0.45 * (o.d - Math.min(o.w, o.d) * 0.45) : o.w * o.d;
-  box.replaceChildren(Object.assign(document.createElement('b'), { textContent: o.label }), Object.assign(document.createElement('span'), { textContent: `${metres(o.w)} × ${metres(o.d)} m · ${Math.round(area)} m²${o.locked ? ' · ' + state.strings.locked : ''}` }));
+  box.replaceChildren(Object.assign(document.createElement('b'), { textContent: o.label }), Object.assign(document.createElement('span'), { textContent: `${metres(o.w)} × ${metres(o.d)} ${state.strings.m} · ${Math.round(area * state.perMetre ** 2)} ${state.strings.m2}${o.locked ? ' · ' + state.strings.locked : ''}` }));
 }
 
 function serviceCard(line) {
@@ -685,6 +686,7 @@ const homestead = window.homestead = {
   setOptions(options) {
     if (options.names !== undefined) { state.names = options.names; $('names').setAttribute('aria-pressed', state.names); retag(); }
     if (options.editable !== undefined) state.editable = options.editable;
+    if (options.perMetre) state.perMetre = options.perMetre;
     if (options.strings) { Object.assign(state.strings, options.strings); localise(); }
     if (options.hour !== undefined) { state.hour = options.hour; $('hour').value = state.hour; }
     if (options.month !== undefined) { state.month = options.month; $('month').value = state.month; }

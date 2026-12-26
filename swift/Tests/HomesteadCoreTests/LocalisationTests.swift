@@ -46,7 +46,9 @@ struct LocalisationTests {
         all.formUnion(PlanTemplate.allCases.flatMap { [$0.title, $0.summary] })
         all.formUnion(ClimateZone.allCases.map(\.rawValue.capitalized))
         all.formUnion(SoilType.allCases.map(\.rawValue.capitalized))
-        all.formUnion(PlotEdge.allCases.map(\.rawValue.capitalized))
+        all.formUnion(Compass.names)
+        all.formUnion(ServiceKind.allCases.map(\.label) + ["Pipes & cables", "Street"])
+        all.formUnion(Place.all.map(\.name))
         for region in RegulatoryRegion.allCases {
             all.formUnion(Constraints.all(for: region).map(\.message))
             all.formUnion(Constraints.boundarySetbacks(for: region).map(\.message))

@@ -27,7 +27,7 @@ struct InspectorView: View {
                         case .overview: OverviewPanel(workspace: workspace, variant: variant)
                         case .issues: IssuesPanel(workspace: workspace, variant: variant)
                         case .costs: CostsPanel(workspace: workspace, variant: variant)
-                        case .materials: MaterialsPanel(workspace: workspace, variant: variant)
+                        case .utilities: UtilitiesPanel(workspace: workspace, variant: variant)
                         }
                     }
                     .padding(14)
@@ -42,8 +42,8 @@ struct InspectorView: View {
         Picker(L("Panel"), selection: $workspace.panel) {
             Text(L("Overview")).tag(Workspace.Panel.overview)
             Text(issues > 0 ? L("Issues (%lld)", issues) : L("Issues")).tag(Workspace.Panel.issues)
+            Text(L("Utilities")).tag(Workspace.Panel.utilities)
             Text(L("Cost")).tag(Workspace.Panel.costs)
-            Text(L("Materials")).tag(Workspace.Panel.materials)
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -69,8 +69,8 @@ struct ObjectEditor: View {
                     .help(L("Deselect"))
             }
             HStack(spacing: 8) {
-                NumberField(value: object.transform.width, unit: "×", range: least(\.width)...200, step: 0.5, digits: 1) { workspace.resizeSelected(width: $0) }
-                NumberField(value: object.transform.height, unit: L("m"), range: least(\.height)...200, step: 0.5, digits: 1) { workspace.resizeSelected(depth: $0) }
+                NumberField(value: object.transform.width, unit: "×", factor: Format.lengthFactor, range: least(\.width)...200, step: 0.5, digits: 1) { workspace.resizeSelected(width: $0) }
+                NumberField(value: object.transform.height, unit: Format.lengthUnit, factor: Format.lengthFactor, range: least(\.height)...200, step: 0.5, digits: 1) { workspace.resizeSelected(depth: $0) }
             }
             .disabled(object.locked)
             HStack(spacing: 6) {
@@ -130,18 +130,18 @@ struct OverviewPanel: View {
             Tile(title: L("Power"), value: figures.energy.produced > 0 ? Format.percent(figures.energy.coverage) : "—",
                  note: figures.energy.produced > 0 ? L("of what it uses in a year") : L("all from the grid"), symbol: "bolt.fill")
             Tile(title: L("Work"), value: L("%@ h", Format.number(figures.labour.hoursPerWeek)), note: L("a week, over the year"), symbol: "clock")
-            Tile(title: L("Water"), value: L("%@ m³", Format.rough(figures.water.demand)), note: L("a year"), symbol: "drop.fill")
+            Tile(title: L("Water"), value: Format.volume(figures.water.demand), note: L("a year"), symbol: "drop.fill")
         }
     }
 
     @ViewBuilder private func food(_ food: PlanStatistics.Food) -> some View {
-        Card(title: L("Harvest"), note: food.feedKilograms > 0 ? L("The animals also eat about %@ kg of feed a year.", Format.rough(food.feedKilograms)) : nil) {
+        Card(title: L("Harvest"), note: food.feedKilograms > 0 ? L("The animals also eat about %@ of feed a year.", Format.weight(food.feedKilograms)) : nil) {
             if food.crops.isEmpty {
                 Text(L("Nothing to eat grows here yet.")).foregroundStyle(.secondary)
             } else {
                 Meter(share: food.coverage, caption: L("Feeds about %@ of %lld people all year", Format.number(food.coverage * Double(people), digits: 1), people))
                 RankedBars(rows: food.crops.map {
-                    .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: L("%@ kg", Format.rough($0.kilograms)))
+                    .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms))
                 })
                 Text(L("Bars compare calories.")).font(.caption).foregroundStyle(.secondary)
             }
@@ -167,11 +167,11 @@ struct OverviewPanel: View {
     @ViewBuilder private func water(_ water: PlanStatistics.Water) -> some View {
         Card(title: L("Water")) {
             RankedBars(rows: water.uses.sorted { $0.amount > $1.amount }.map {
-                .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: L("%@ m³", Format.rough($0.amount)))
+                .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: Format.volume($0.amount))
             })
             facts([
-                (L("Busiest summer day"), L("%@ m³", Format.number(water.peakDay, digits: 1))),
-                (water.isRoofCatchStored ? L("Rain off the roofs, stored") : L("Rain off the roofs, not stored"), L("%@ m³", Format.rough(water.roofCatch))),
+                (L("Busiest summer day"), Format.volume(water.peakDay, digits: 1)),
+                (water.isRoofCatchStored ? L("Rain off the roofs, stored") : L("Rain off the roofs, not stored"), Format.volume(water.roofCatch)),
             ])
         }
     }
@@ -185,11 +185,7 @@ struct OverviewPanel: View {
     }
 
     private func facts(_ rows: [(String, String?)]) -> some View {
-        VStack(spacing: 5) {
-            ForEach(rows.filter { $0.1 != nil }, id: \.0) { row in
-                HStack { Text(row.0); Spacer(); Text(row.1 ?? "").monospacedDigit().foregroundStyle(.secondary) }.font(.callout)
-            }
-        }
+        UtilityLines(rows: rows)
     }
 }
 
@@ -280,8 +276,10 @@ struct IssuesPanel: View {
 /// Where prices come from and what they are shown in, remembered between
 /// plans. The first guess is the system's own region.
 enum CostChoice {
-    static var regionID: String {
-        switch Locale.current.region?.identifier {
+    static var regionID: String { regionID(inCountry: Locale.current.region?.identifier) }
+
+    static func regionID(inCountry code: String?) -> String {
+        switch code {
         case "RU": return "ru-national"
         case "US": return "us-national"
         case "DE": return "de-national"
@@ -296,10 +294,12 @@ enum CostChoice {
         }
     }
 
-    static var currency: String {
-        switch Locale.current.region?.identifier {
+    static var currency: String { currency(inCountry: Locale.current.region?.identifier) }
+
+    static func currency(inCountry code: String?) -> String {
+        switch code {
         case "RU": return CurrencyCode.rub.rawValue
-        case "DE", "FR", "ES": return CurrencyCode.eur.rawValue
+        case "DE", "FR", "ES", "IT", "AT", "NL", "BE", "FI", "PT", "IE", "GR", "SK", "SI", "EE", "LV", "LT", "LU", "HR": return CurrencyCode.eur.rawValue
         default: return CurrencyCode.usd.rawValue
         }
     }
@@ -346,6 +346,7 @@ struct CostsPanel: View {
                     Text(money(cost.landCostUsd)).monospacedDigit().foregroundStyle(.secondary)
                 }
                 .font(.callout)
+                MaterialsPanel(workspace: workspace, variant: variant)
                 Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -355,6 +356,105 @@ struct CostsPanel: View {
     }
 
     private func money(_ usd: Double) -> String { Format.money(usd, in: currency) }
+}
+
+// MARK: - Utilities
+
+/// The pipes and cables under the plan, what they carry and what it costs to
+/// keep them running.
+struct UtilitiesPanel: View {
+    let workspace: Workspace
+    let variant: Variant
+    @AppStorage("costRegion") private var costRegion = CostChoice.regionID
+    @AppStorage("currency") private var currencyCode = CostChoice.currency
+
+    var body: some View {
+        if let figures = workspace.model.utilities(for: variant.id, region: CostChoice.region(costRegion)) {
+            VStack(alignment: .leading, spacing: 22) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+                    Tile(title: L("Bills"), value: money(figures.billUsd), note: L("a year for power and water"), symbol: "creditcard.fill")
+                    Tile(title: L("Saved"), value: money(figures.savedUsd), note: L("a year by making your own"), symbol: "leaf.fill")
+                    Tile(title: L("Connection"), value: L("%@ kW", Format.number(figures.demandKilowatts.rounded(.up))), note: L("the most it draws at once"), symbol: "bolt.fill")
+                    Tile(title: L("To lay"), value: money(figures.installUsd), note: L("trenches, pipes and cables"), symbol: "hammer.fill")
+                }
+                Button(L("See it under the ground"), systemImage: "square.split.bottomrightquarter") { workspace.scene.showUnderground() }
+                Card(title: L("Under the ground"), note: L("The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.", Format.metres(figures.frostM))) {
+                    UtilityRuns(figures: figures, currency: currency)
+                    if figures.isDrainPumped {
+                        Label(L("The drains can’t run downhill all the way: they need a pump. Moving the septic tank lower would save it."), systemImage: "exclamationmark.triangle")
+                            .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if figures.sleeves > 0 {
+                        Text(L("House water crosses a drain %lld times. Put it in a sleeve there.", figures.sleeves)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Card(title: L("Electricity"), note: L("Without heating the house. What is spare is sold or lost, depending on your grid.")) {
+                    UtilityLines(rows: [
+                        (L("Used in a year"), energy(figures.used)),
+                        (L("Made here"), figures.made > 0 ? energy(figures.made) : nil),
+                        (L("Bought from the grid"), energy(figures.bought) + " · " + money(figures.electricityUsd)),
+                        (L("Spare"), figures.spare > 1 ? energy(figures.spare) : nil),
+                    ])
+                }
+                Card(title: L("What draws the most")) {
+                    RankedBars(rows: figures.loads.prefix(6).map {
+                        .init(id: $0.key, name: L($0.label), amount: $0.kilowatts, figure: L("%@ kW", Format.number($0.kilowatts, digits: 1)))
+                    })
+                }
+                Card(title: L("Water")) {
+                    UtilityLines(rows: [(L("Bought in a year"), figures.waterBought > 0 ? Format.volume(figures.waterBought) + " · " + money(figures.waterUsd) : L("none, the well gives it all"))])
+                }
+                Text(L("Typical household tariffs of the country chosen under Cost, spring 2026."))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var currency: CurrencyCode { CurrencyCode(rawValue: currencyCode) ?? .usd }
+    private func money(_ usd: Double) -> String { Format.money(usd, in: currency) }
+    private func energy(_ kWh: Double) -> String { L("%@ kWh", Format.rough(kWh)) }
+}
+
+/// Each kind of pipe with how much of it there is and how deep it goes.
+struct UtilityRuns: View {
+    let figures: UtilityFigures
+    let currency: CurrencyCode
+
+    var body: some View {
+        Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 7) {
+            ForEach(figures.runs) { run in
+                GridRow {
+                    RoundedRectangle(cornerRadius: 3).fill(Theme.service(run.kind)).frame(width: 11, height: 11)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(L(run.kind.label))
+                        Text(L("⌀ %lld mm, %@ deep", run.kind.diameterMm, depth(run))).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(Format.number(run.lengthM * Format.lengthFactor) + " " + Format.lengthUnit).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing)
+                    Text(Format.money(run.installUsd, in: currency)).monospacedDigit().gridColumnAlignment(.trailing)
+                }
+            }
+        }
+        .font(.callout)
+    }
+
+    private func depth(_ run: UtilityFigures.Run) -> String {
+        let low = Format.number(run.shallowestM * Format.lengthFactor, digits: 1), high = Format.metres(run.deepestM)
+        return run.deepestM - run.shallowestM < 0.05 ? high : low + "–" + high
+    }
+}
+
+struct UtilityLines: View {
+    let rows: [(String, String?)]
+
+    var body: some View {
+        VStack(spacing: 5) {
+            ForEach(rows.filter { $0.1 != nil }, id: \.0) { row in
+                HStack(alignment: .firstTextBaseline) { Text(row.0); Spacer(); Text(row.1 ?? "").monospacedDigit().foregroundStyle(.secondary).multilineTextAlignment(.trailing) }
+            }
+        }
+        .font(.callout)
+    }
 }
 
 // MARK: - Materials
@@ -378,7 +478,7 @@ struct MaterialsPanel: View {
                 }
                 Card(title: L("Footprints")) {
                     ForEach(Array(list.structures.enumerated()), id: \.offset) { _, item in
-                        row(L(item.label), "\(Format.number(item.widthM, digits: 1)) × \(Format.number(item.heightM, digits: 1)) · \(Format.area(item.areaM2))")
+                        row(L(item.label), "\(Format.number(item.widthM * Format.lengthFactor, digits: 1)) × \(Format.metres(item.heightM)) · \(Format.area(item.areaM2))")
                     }
                 }
             }
