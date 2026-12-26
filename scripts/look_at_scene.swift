@@ -20,8 +20,8 @@ const control = [true, false].map((antialias) => {
   g.clearColor(1, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT);
   const p = g.createProgram(), out = new Uint8Array(4), seen = [];
   g.readPixels(70, 70, 1, 1, g.RGBA, g.UNSIGNED_BYTE, out); seen.push([...out].join());
-  g.attachShader(p, of(g.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1., 0., 1.); }'));
-  g.attachShader(p, of(g.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; out vec4 c; void main() { c = vec4(0., 1., 0., 1.); }'));
+  g.attachShader(p, of(g.VERTEX_SHADER, '#version 300 es\\nvoid main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1., 0., 1.); }'));
+  g.attachShader(p, of(g.FRAGMENT_SHADER, '#version 300 es\\nprecision highp float; out vec4 c; void main() { c = vec4(0., 1., 0., 1.); }'));
   g.linkProgram(p); g.useProgram(p); g.drawArrays(g.TRIANGLES, 0, 3);
   g.readPixels(10, 10, 1, 1, g.RGBA, g.UNSIGNED_BYTE, out); seen.push([...out].join());
   return (antialias ? 'smooth ' : 'plain ') + seen.join(' then ') + ' error ' + g.getError();
