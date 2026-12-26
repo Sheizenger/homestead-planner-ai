@@ -43,3 +43,21 @@ jobs:
       - name: Test
         working-directory: swift
         run: swift test
+
+  # The app itself. Nothing on Linux can compile SwiftUI, so until this job
+  # existed the first machine to type-check the app layer was the user's.
+  app:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+      - name: Build
+        run: |
+          set -o pipefail
+          ./build_app.sh 2>&1 | tee build.log | grep -E "error:|warning: |BUILD|==>|built:" | sort -u | head -80
+      - name: Errors
+        if: failure()
+        run: grep -E "error:" build.log | sort -u | head -40 | while read -r line; do echo "::error::$line"; done
