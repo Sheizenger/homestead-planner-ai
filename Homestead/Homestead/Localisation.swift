@@ -135,7 +135,7 @@ private enum WarningTexts {
 enum Reasons {
     static func sentences(for object: PlanObject) -> [String] {
         guard case let .array(tokens)? = object.metadata["rationaleTokens"] else { return [] }
-        return tokens.compactMap(\.stringValue).compactMap(sentence)
+        return tokens.compactMap(\.stringValue).compactMap { sentence($0) }
     }
 
     private static func sentence(_ token: String) -> String? {
