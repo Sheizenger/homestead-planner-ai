@@ -79,7 +79,7 @@ public enum Costs {
 
         var fenceInstall = 0.0, fenceAnnual = 0.0
         for fence in fences {
-            let cost = CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
+            let cost = fence.style?.costPerM ?? CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
             guard let first = fence.points.first else { continue }
             let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
             fenceInstall += cost.install * lengthM * region.laborIndex

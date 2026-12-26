@@ -5,9 +5,12 @@ import Foundation
 /// walkway vs. gravel path, each structure's footprint — as opposed to
 /// `Costs`, which turns the same geometry straight into money and never
 /// exposes the raw quantities a contractor would actually order against.
-public struct FenceQuantity: Equatable, Codable, Sendable {
+public struct FenceQuantity: Equatable, Codable, Identifiable, Sendable {
     public let fenceType: FenceType
     public let lengthM: Double
+    /// What it is made of, for a boundary.
+    public var style: FenceStyle?
+    public var id: String { fenceType.rawValue + (style?.rawValue ?? "") }
 }
 
 public enum PathGroup: String, Codable, Sendable {
@@ -51,15 +54,17 @@ public enum Materials {
         // — same insertion-order sensitivity as Analytics' category totals,
         // for the same reason: (a + b) + c isn't bit-identical to whatever
         // order a JavaScript Map would have summed them in otherwise.
-        var fenceOrder: [FenceType] = []
-        var fenceLengths: [FenceType: Double] = [:]
+        struct Kind: Hashable { var type: FenceType; var style: FenceStyle? }
+        var fenceOrder: [Kind] = []
+        var fenceLengths: [Kind: Double] = [:]
         for fence in fences {
             guard let first = fence.points.first else { continue }
             let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
-            if fenceLengths[fence.fenceType] == nil { fenceOrder.append(fence.fenceType) }
-            fenceLengths[fence.fenceType, default: 0] += lengthM
+            let kind = Kind(type: fence.fenceType, style: fence.style)
+            if fenceLengths[kind] == nil { fenceOrder.append(kind) }
+            fenceLengths[kind, default: 0] += lengthM
         }
-        let fenceQuantities = fenceOrder.map { FenceQuantity(fenceType: $0, lengthM: fenceLengths[$0]!) }
+        let fenceQuantities = fenceOrder.map { FenceQuantity(fenceType: $0.type, lengthM: fenceLengths[$0]!, style: $0.style) }
         let totalFenceLengthM = fenceQuantities.reduce(0.0) { $0 + $1.lengthM }
 
         var pathOrder: [PathGroup] = []

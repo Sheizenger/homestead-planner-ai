@@ -131,6 +131,11 @@ Decided deliberately. Honouring them costs less than re-deciding them.
 - **Paths and fences are derived too.** Move the garage and the gate, the
   drive and every path are worked out again (`Derived.swift`). They are stored
   in the file so that it reads standalone, never edited on their own.
+- **There are two ways in.** `PathsAndFences.entrances` is the only place that
+  says where: the gate for the car opposite the garage, and a garden gate
+  opposite the front door when that is somewhere else. Placement keeps both
+  approaches clear. What the boundary is made of is `Plot.enclosure`; leaving
+  it out means the plain rail fence of older documents.
 - **A generated plan keeps its own rules.** `Placement.Care` tries places that
   keep every distance before any that break one, `Generate.best` picks among
   several seeds, and `PlanTemplateTests` holds the result to it.

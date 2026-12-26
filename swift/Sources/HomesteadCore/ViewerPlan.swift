@@ -62,6 +62,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         public var type: String
         /// Whether the last point joins back to the first.
         public var closed: Bool
+        /// What a boundary is made of.
+        public var style: String?
     }
 
     public struct Water: Codable, Equatable, Sendable {
@@ -102,6 +104,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
     public var frameKey: String
     public var boundary: [Point]
     public var gate: Point?
+    /// The gate for people, where they have one of their own.
+    public var wicket: Point?
     public var objects: [Object]
     public var paths: [Path]
     public var fences: [Fence]
@@ -144,6 +148,7 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         let house = variant.objects.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
         let gate = PathsAndFences.gate(objects: variant.objects, plot: plot)
         self.gate = gate
+        wicket = PathsAndFences.entrances(objects: variant.objects, plot: plot)?.walk
 
         objects = variant.objects.map { object in
             let arrival = Self.arrival(at: object, paths: variant.paths, isHouse: object.id == house?.id)
@@ -175,7 +180,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
                 id: fence.id,
                 points: fence.points,
                 type: fence.fenceType.rawValue,
-                closed: fence.open != true
+                closed: fence.open != true,
+                style: fence.style?.rawValue
             )
         }
         zones = variant.zones.map { Zone(label: $0.label, points: $0.boundary) }

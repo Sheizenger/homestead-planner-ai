@@ -26,6 +26,7 @@ struct SidebarView: View {
                 if workspace.variant != nil { describe }
                 PlotSection(workspace: workspace)
                 WaterSection(workspace: workspace)
+                FenceSection(workspace: workspace)
                 household
                 picker(L("Garden and crops"), Sizing.cropVocabulary, \.crops)
                 animals

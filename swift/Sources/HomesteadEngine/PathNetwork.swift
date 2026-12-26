@@ -22,7 +22,7 @@ enum PathNetwork {
 
     /// One way of arriving at an object: the point on its edge, and the
     /// direction straight out of that edge.
-    struct Door {
+    struct Door: Equatable {
         var at: Point
         var out: Point
         var cost: Float = 0
@@ -51,7 +51,8 @@ enum PathNetwork {
         guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }),
               let bounds = plot.bounds, bounds.width > 1, bounds.height > 1 else { return [] }
         let water = WaterfrontModel.bounds(of: plot)
-        guard let gate = PathsAndFences.gate(objects: objects, plot: plot) else { return [] }
+        guard let ways = PathsAndFences.entrances(objects: objects, plot: plot) else { return [] }
+        let gate = ways.drive
         let inwards = inward(at: gate, plot: plot)
         let ground = objects.filter { $0.metadata["roofMounted"]?.boolValue != true }
         var field = Field(bounds: bounds, plot: plot, water: water)
@@ -95,8 +96,16 @@ enum PathNetwork {
             door.cost = Float(1 + inwards.x * door.out.x + inwards.y * door.out.y) * 12
             return door
         }
-        lay("path-entrance", from: entry, to: front, width: 1.4, surface: .paved, category: .access,
-            clearing: [house.id], apron: 1.2, margin: 0.8)
+        if let walk = ways.walk, let door = ways.door {
+            // In at its own gate and straight up to the door.
+            paths.append(PathEntity(id: "path-entrance", points: [walk, door.at], widthM: 1.4, surfaceType: .paved, category: .access))
+            field.lay([walk, door.at])
+            paths.append(PathEntity(id: "path-link", points: ways.link, widthM: 1.2, surfaceType: .paved, category: .access))
+            field.lay(ways.link)
+        } else {
+            lay("path-entrance", from: entry, to: front, width: 1.4, surface: .paved, category: .access,
+                clearing: [house.id], apron: 1.2, margin: 0.8)
+        }
 
         // Everything else hangs off the house. Nearest first, so the trunks are
         // there before the far corners need them.

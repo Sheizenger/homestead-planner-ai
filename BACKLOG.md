@@ -35,6 +35,9 @@ general set.
   heating. Permafrost is recognised and left to an engineer.
 - Heights come on a grid of several metres. A ditch or a terrace on the plot
   itself will not be on it.
+- Prices and upkeep of fences are one figure a kind, before the region's
+  factor. How tall or how solid a fence may be is up to local rules; the app
+  only reminds of them.
 - Parcel boundaries are not read from any land register: the outline is drawn
   by hand over the satellite picture.
 

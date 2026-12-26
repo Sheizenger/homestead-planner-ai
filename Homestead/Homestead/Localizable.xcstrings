@@ -210,6 +210,17 @@
         }
       }
     },
+    "A garden gate opposite the front door, with a path up to it. Without one, everybody comes in by the drive.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калитка напротив входной двери и дорожка к крыльцу. Без неё все входят через ворота для машины."
+          }
+        }
+      }
+    },
     "A guide, not a permit: check every distance against your local rules before building.": {
       "extractionState": "manual",
       "localizations": {
@@ -239,6 +250,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "В двух шагах от дома"
+          }
+        }
+      }
+    },
+    "A solid fence between neighbours often needs their consent. Check the local rules.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На глухой забор между соседями часто нужно их согласие. Проверьте местные правила."
           }
         }
       }
@@ -386,6 +408,17 @@
         }
       }
     },
+    "Along the road": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вдоль дороги"
+          }
+        }
+      }
+    },
     "Anchorage": {
       "extractionState": "manual",
       "localizations": {
@@ -514,6 +547,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Архангельск"
+          }
+        }
+      }
+    },
+    "Around the plot": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вокруг участка"
           }
         }
       }
@@ -980,6 +1024,17 @@
         }
       }
     },
+    "Change the fence": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменение ограды"
+          }
+        }
+      }
+    },
     "Change the frost depth": {
       "extractionState": "manual",
       "localizations": {
@@ -1266,6 +1321,17 @@
         }
       }
     },
+    "Corrugated steel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профлист"
+          }
+        }
+      }
+    },
     "Cost": {
       "extractionState": "manual",
       "localizations": {
@@ -1328,6 +1394,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Другое место"
+          }
+        }
+      }
+    },
+    "Cutting the hedge": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стрижка изгороди"
           }
         }
       }
@@ -1728,6 +1805,28 @@
         }
       }
     },
+    "Fence and gates": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ограда и входы"
+          }
+        }
+      }
+    },
+    "Fence upkeep": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уход за забором"
+          }
+        }
+      }
+    },
     "Fencing": {
       "extractionState": "manual",
       "localizations": {
@@ -2003,6 +2102,17 @@
         }
       }
     },
+    "Gate of its own for the house": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдельная калитка к дому"
+          }
+        }
+      }
+    },
     "Gazebo": {
       "extractionState": "manual",
       "localizations": {
@@ -2252,6 +2362,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Урожай, вода, энергия, смета и на что обратить внимание."
+          }
+        }
+      }
+    },
+    "Hedge": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Живая изгородь"
           }
         }
       }
@@ -3279,6 +3400,17 @@
         }
       }
     },
+    "No fence": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без ограды"
+          }
+        }
+      }
+    },
     "No small move fixes that. Try another plan, or a bigger plot.": {
       "extractionState": "manual",
       "localizations": {
@@ -3752,6 +3884,17 @@
         }
       }
     },
+    "Picket fence": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Штакетник"
+          }
+        }
+      }
+    },
     "Picture…": {
       "extractionState": "manual",
       "localizations": {
@@ -3924,6 +4067,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Портленд"
+          }
+        }
+      }
+    },
+    "Post and rail": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Жерди на столбах"
           }
         }
       }
@@ -4753,6 +4907,17 @@
         }
       }
     },
+    "Solid boards": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Глухой дощатый забор"
+          }
+        }
+      }
+    },
     "Some of it couldn’t be read just now: %@. Choose the plot again later to add it.": {
       "extractionState": "manual",
       "localizations": {
@@ -4859,6 +5024,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Стокгольм"
+          }
+        }
+      }
+    },
+    "Stone wall": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каменная стена"
           }
         }
       }
@@ -5211,6 +5387,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дорога с этой стороны: здесь будут ворота"
+          }
+        }
+      }
+    },
+    "The same": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Такая же"
           }
         }
       }
@@ -5948,6 +6135,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виннипег"
+          }
+        }
+      }
+    },
+    "Wire mesh": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сетка"
           }
         }
       }

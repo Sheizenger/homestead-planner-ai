@@ -280,6 +280,8 @@ public struct Plot: Equatable, Codable, Sendable {
     /// The real ground, where the plot is a real one. `elevation` is then the
     /// plane nearest to it.
     public var terrain: Terrain?
+    /// `nil` is a rail fence all round, as it was before there was a choice.
+    public var enclosure: Enclosure?
 
     public init(
         id: String = "plot",
@@ -414,9 +416,12 @@ public struct Fence: Equatable, Codable, Sendable {
     /// True for a fence whose ends do not meet: a boundary with a river along
     /// one side. Everything else joins its last point back to its first.
     public var open: Bool?
+    /// What a boundary is made of; the fences inside it have a look of their own.
+    public var style: FenceStyle?
 
-    public init(id: String, points: [Point], fenceType: FenceType, gated: Bool, open: Bool? = nil) {
+    public init(id: String, points: [Point], fenceType: FenceType, gated: Bool, open: Bool? = nil, style: FenceStyle? = nil) {
         self.open = open
+        self.style = style
         self.id = id
         self.points = points
         self.fenceType = fenceType

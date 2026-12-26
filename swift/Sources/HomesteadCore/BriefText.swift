@@ -17,16 +17,20 @@ public enum BriefText {
         public var householdSize: Int?
         public var aestheticDelta = 0.0
         public var mode: PlanningMode?
+        /// What the boundary is to be, and its road side if that was named.
+        public var fence: FenceStyle?
+        public var street: FenceStyle?
 
         public init() {}
 
         public var isEmpty: Bool {
             crops.isEmpty && animals.isEmpty && infrastructure.isEmpty && excluded.isEmpty && householdSize == nil && mode == nil && aestheticDelta == 0
+                && fence == nil && street == nil
         }
 
         public static func == (a: Reading, b: Reading) -> Bool {
             a.crops == b.crops && a.infrastructure == b.infrastructure && a.excluded == b.excluded && a.householdSize == b.householdSize
-                && a.aestheticDelta == b.aestheticDelta && a.mode == b.mode
+                && a.aestheticDelta == b.aestheticDelta && a.mode == b.mode && a.fence == b.fence && a.street == b.street
                 && a.animals.map(\.type) == b.animals.map(\.type) && a.animals.map(\.count) == b.animals.map(\.count)
         }
 
@@ -61,6 +65,29 @@ public enum BriefText {
         ("дождев", "rainwater-cistern"), ("причал", "dock"), ("пирс", "dock"), ("пристан", "dock"), ("гидротурбин", "micro-hydro"),
         ("микрогэс", "micro-hydro"),
     ]
+
+    /// Words that can only be about a fence, and those that are when a fence
+    /// is spoken of.
+    private static let fences: [(stem: String, style: FenceStyle)] = [
+        ("hedge", .hedge), ("штакетник", .picket), ("picket", .picket), ("частокол", .picket), ("профлист", .metal), ("профнастил", .metal),
+        ("рабиц", .mesh), ("chain-link", .mesh),
+    ]
+    private static let fenceMaterials: [(stem: String, style: FenceStyle)] = [
+        ("дощат", .boards), ("доск", .boards), ("досок", .boards), ("глух", .boards), ("board", .boards), ("privacy", .boards), ("solid", .boards),
+        ("металл", .metal), ("metal", .metal), ("corrugated", .metal), ("сетк", .mesh), ("сетч", .mesh), ("mesh", .mesh), ("wire", .mesh),
+        ("камен", .stone), ("камн", .stone), ("stone", .stone), ("жерд", .rails), ("rail", .rails), ("ранчо", .rails), ("ranch", .rails),
+    ]
+
+    /// The fence a clause speaks of, if it does.
+    private static func fence(in words: [String], isDenied: Bool) -> FenceStyle? {
+        let names = words.contains { word in ["забор", "огражден", "ограда", "ограду", "ограды", "изгород", "fence", "wall"].contains { word.hasPrefix($0) } }
+        let own = words.compactMap { word in fences.first { word.hasPrefix($0.stem) }?.style }.first
+        if isDenied { return names && own == nil ? FenceStyle.none : nil }
+        guard own == nil, names else { return own }
+        let material = words.compactMap { word in fenceMaterials.first { word.hasPrefix($0.stem) }?.style }.first
+        // "Изгородь" is a living one unless it is said to be of something.
+        return material ?? (words.contains { $0.hasPrefix("изгород") } ? .hedge : nil)
+    }
 
     private static let russianModes: [(stem: String, mode: PlanningMode, delta: Double)] = [
         ("красив", .beautyBalanced, 20), ("декоративн", .beautyBalanced, 20), ("урожа", .productionMax, 0), ("максимум", .productionMax, 0),
@@ -97,7 +124,12 @@ public enum BriefText {
             reading.aestheticDelta += english.aestheticDelta
             if let size = english.householdSize ?? household(in: clause) { reading.householdSize = size }
 
-            if words.contains(where: denials.contains) {
+            let isDenied = words.contains(where: denials.contains)
+            if let style = fence(in: words, isDenied: isDenied) {
+                let isStreet = words.contains { word in ["улиц", "дорог", "фасад", "street", "road", "front"].contains { word.hasPrefix($0) } }
+                if isStreet { reading.street = style } else { reading.fence = style }
+            }
+            if isDenied {
                 reading.excluded.formUnion(named)
                 continue
             }

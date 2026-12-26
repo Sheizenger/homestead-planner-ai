@@ -172,6 +172,40 @@ struct WaterSection: View {
     }
 }
 
+/// What closes the plot off, and how one gets in.
+struct FenceSection: View {
+    let workspace: Workspace
+
+    private var model: ProjectModel { workspace.model }
+    private var enclosure: Enclosure { model.document.plot.enclosure ?? Enclosure() }
+
+    var body: some View {
+        Section {
+            Picker(L("Around the plot"), selection: Binding(get: { enclosure.style }, set: { style in change { $0.style = style } })) {
+                ForEach(FenceStyle.allCases, id: \.self) { Text(MaterialNames.style($0)).tag($0) }
+            }
+            Picker(L("Along the road"), selection: Binding(get: { enclosure.street }, set: { street in change { $0.street = street } })) {
+                Text(L("The same")).tag(FenceStyle?.none)
+                ForEach(FenceStyle.allCases.filter { $0 != enclosure.style }, id: \.self) { Text(MaterialNames.style($0)).tag(FenceStyle?.some($0)) }
+            }
+            Toggle(L("Gate of its own for the house"), isOn: Binding(get: { enclosure.hasWicket }, set: { on in change { $0.hasWicket = on } }))
+                .help(L("A garden gate opposite the front door, with a path up to it. Without one, everybody comes in by the drive."))
+        } header: {
+            Text(L("Fence and gates"))
+        } footer: {
+            if enclosure.style.isSolid {
+                Text(L("A solid fence between neighbours often needs their consent. Check the local rules."))
+            }
+        }
+    }
+
+    private func change(_ edit: (inout Enclosure) -> Void) {
+        var next = enclosure
+        edit(&next)
+        workspace.store.edit(L("Change the fence")) { model.updateEnclosure(next) }
+    }
+}
+
 struct SlopeRows: View {
     let workspace: Workspace
 

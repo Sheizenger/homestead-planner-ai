@@ -22,6 +22,7 @@ let mode = PlanningMode(rawValue: option("mode") ?? "") ?? .beautyBalanced
 let waterName = option("water") ?? "river"
 let edgeName = option("edge") ?? "north"
 let slopeDrop = Double(option("slope") ?? "")
+let fence = FenceStyle(rawValue: option("fence") ?? ""), street = FenceStyle(rawValue: option("street") ?? "")
 let isLHouse = option("house") == "lshape"
 let size = option("brief") ?? "full"
 let showsFigures = arguments.contains("--figures")
@@ -49,7 +50,7 @@ if size == "small" {
 }
 if isLHouse { inputs.houseShape = .lshape }
 
-let plot = Plot(
+var plot = Plot(
     boundary: [
         Point(x: 0, y: 0), Point(x: width, y: 0),
         Point(x: width, y: depth), Point(x: 0, y: depth),
@@ -59,6 +60,7 @@ let plot = Plot(
     },
     elevation: slopeDrop.map { PlotElevation(highEdge: .south, dropM: $0) }
 )
+if fence != nil || street != nil { plot.enclosure = Enclosure(style: fence ?? .rails, street: street) }
 let brief = Brief(structuredInputs: inputs)
 let layout = Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)
 let variant = Variant(generated: layout, plot: plot, brief: brief)

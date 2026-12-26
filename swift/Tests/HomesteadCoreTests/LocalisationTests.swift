@@ -41,7 +41,7 @@ struct LocalisationTests {
         all.formUnion(Statistics.produce.values)
         all.formUnion(Statistics.waterUse.values)
         all.formUnion(CategoryStyles.label.values)
-        all.formUnion(["Household", "Mowing", "Paths", "Fencing", "Future Expansion"])
+        all.formUnion(["Household", "Mowing", "Cutting the hedge", "Fence upkeep", "Paths", "Fencing", "Future Expansion"])
         all.formUnion(CostData.costRegions.flatMap { [$0.country, $0.region].compactMap { $0 } })
         all.formUnion(PlanTemplate.allCases.flatMap { [$0.title, $0.summary] })
         all.formUnion(ClimateZone.allCases.map(\.rawValue.capitalized))

@@ -103,7 +103,7 @@ enum Report {
                         line(L("Total to build"), Format.money(facts.cost.constructionTotalUsd, in: facts.currency)).fontWeight(.semibold)
                     }
                     Card(title: L("Materials")) {
-                        ForEach(facts.materials.fences, id: \.fenceType) { line(MaterialNames.fence($0.fenceType), Format.metres($0.lengthM)) }
+                        ForEach(facts.materials.fences) { line(MaterialNames.fence($0), Format.metres($0.lengthM)) }
                         ForEach(facts.materials.paths, id: \.group) { line(MaterialNames.path($0.group), Format.area($0.areaM2)) }
                     }
                 }

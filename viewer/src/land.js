@@ -10,6 +10,7 @@ import { Build, between, dice, normalTexture, plain, surface, texture, tileOf } 
 import { plants, rocks, tufts, dots } from './plants.js';
 import { openGround } from './underground.js';
 import { Region } from './around.js';
+import { fences } from './fences.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -251,11 +252,16 @@ export class Land {
         if (!near || d < near.d) near = { d, p };
       }
       const step = Math.min(4, near.d / 2);
-      if (near.d < 150) this.drive = [gate, { x: gate.x + out.x * step, y: gate.y + out.y * step }, near.p];
+      if (near.d < 400) this.drive = [gate, { x: gate.x + out.x * step, y: gate.y + out.y * step }, near.p];
+      const { wicket } = this.plan;
+      // Along the outside to the drive: how far the road is, is its own affair.
+      if (wicket && this.drive) { const aside = (p) => ({ x: p.x + out.x * Math.min(1.7, step), y: p.y + out.y * Math.min(1.7, step) }); this.walk = [wicket, aside(wicket), aside(gate)]; }
       this.region.setDrive(this.drive);
       return;
     }
     this.lane = { gate, out, along: { x: dx / l, y: dy / l }, offset: 7.5, width: 4.6 };
+    const { wicket } = this.plan;
+    if (wicket) this.walk = [wicket, { x: wicket.x + out.x * 7.5, y: wicket.y + out.y * 7.5 }];
   }
 
   // What covers it ----------------------------------------------------------
@@ -321,6 +327,7 @@ export class Land {
       const far = span * 2, mid = { x: gate.x + out.x * offset, y: gate.y + out.y * offset };
       line(b, '#f00', [{ x: mid.x - along.x * far, y: mid.y - along.y * far }, { x: mid.x + along.x * far, y: mid.y + along.y * far }], width, 0.5);
       line(a, '#00f', [gate, mid], 3.2, 0.2, 'butt');
+      if (this.walk) line(a, '#00f', this.walk, 1.4, 0.15, 'butt');
     }
     if (this.region) {
       // The same roads as further out, only sharper this near.
@@ -329,6 +336,7 @@ export class Land {
         line(earth ? a : b, '#f00', r.points, Math.max(1.2, r.width), 0.5);
       }
       if (this.drive) line(a, '#f00', this.drive, 3.2, 0.4, 'butt');
+      if (this.walk) line(a, '#f00', this.walk, 1.2, 0.3, 'butt');
     }
     const TILLED = { 'vegetable-area': 0.95, 'potato-area': 1, 'berry-rows': 0.9 };
     const WORN = { 'goat-paddock': 0.45, 'poultry-coop': 0.8, compost: 0.8, woodshed: 0.6, barn: 0.6, workshop: 0.4, 'goat-shelter': 0.8, apiary: 0.15, generator: 0.6 };
@@ -480,95 +488,7 @@ export class Land {
 
   // Fences -------------------------------------------------------------------
 
-  /// Where a fence has to open: anywhere a path or the drive goes through it.
-  openings(a, b) {
-    const found = [];
-    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
-    const cross = (p, q, width) => {
-      const ex = q.x - p.x, ey = q.y - p.y, det = dx * ey - dy * ex;
-      if (Math.abs(det) < 1e-9) return;
-      const t = ((p.x - a.x) * ey - (p.y - a.y) * ex) / det, s = ((p.x - a.x) * dy - (p.y - a.y) * dx) / det;
-      if (s > -0.02 && s < 1.02 && t >= 0 && t <= 1) found.push({ at: t * length, half: width / 2 });
-    };
-    for (const path of this.plan.paths) {
-      for (let i = 0; i + 1 < path.points.length; i += 1) cross(path.points[i], path.points[i + 1], path.width + (path.service ? 0.9 : 0.35));
-    }
-    return found;
-  }
-
-  fences() {
-    const b = new Build();
-    const wood = surface('timber', 0xa98a63, { turn: true }), pale = plain(0xf0ece2, { rough: 0.6 });
-    const gate = this.plan.gate;
-    for (const fence of this.plan.fences) {
-      const points = fence.closed ? [...fence.points, fence.points[0]] : fence.points;
-      const picket = fence.type === 'garden' || fence.type === 'decorative';
-      const tall = fence.type === 'perimeter' ? 1.25 : picket ? 0.95 : 1.15;
-      for (let i = 0; i + 1 < points.length; i += 1) {
-        const p = points[i], q = points[i + 1], length = Math.hypot(q.x - p.x, q.y - p.y);
-        if (length < 0.05) continue;
-        const at = (s) => ({ x: p.x + (q.x - p.x) * s / length, z: p.y + (q.y - p.y) * s / length });
-        let gaps = this.openings(p, q).map(({ at: s, half }) => [s - half, s + half]);
-        if (fence.type === 'perimeter' && gate && edgeDistance([p, q], gate.x, gate.y, false) < 0.05) {
-          const s = Math.hypot(gate.x - p.x, gate.y - p.y);
-          gaps.push([s - 2.1, s + 2.1]);
-        }
-        gaps = gaps.map(([s, e]) => [clamp(s, 0, length), clamp(e, 0, length)]).filter(([s, e]) => e - s > 0.2).sort((m, n) => m[0] - n[0]);
-        const joined = [];
-        for (const gap of gaps) {
-          const last = joined[joined.length - 1];
-          if (last && gap[0] < last[1] + 0.5) last[1] = Math.max(last[1], gap[1]); else joined.push([...gap]);
-        }
-        const runs = [];
-        let from = 0;
-        for (const [s, e] of joined) { runs.push([from, s]); from = e; }
-        runs.push([from, length]);
-        const post = (s, extra = 0) => {
-          const { x, z } = at(s);
-          b.box(wood, picket ? 0.09 : 0.13, tall + 0.35 + extra, picket ? 0.09 : 0.13, x, this.height(x, z) - 0.25, z);
-        };
-        for (const [s, e] of runs) {
-          if (e - s < 0.15) continue;
-          const bays = Math.max(1, Math.round((e - s) / (picket ? 1.9 : 2.3)));
-          for (let n = 0; n <= bays; n += 1) post(s + (e - s) * n / bays);
-          for (let n = 0; n < bays; n += 1) {
-            const l = at(s + (e - s) * n / bays), r = at(s + (e - s) * (n + 1) / bays);
-            const hl = this.height(l.x, l.z), hr = this.height(r.x, r.z);
-            const levels = picket ? [0.28, 0.72] : fence.type === 'perimeter' ? [0.35, 0.72, 1.09] : [0.4, 0.72, 1.02];
-            for (const h of levels) b.bar(picket ? pale : wood, [l.x, hl + h, l.z], [r.x, hr + h, r.z], picket ? 0.05 : 0.035, picket ? 0.05 : 0.12);
-          }
-          if (picket) {
-            const turn = Math.atan2(-(q.y - p.y), q.x - p.x);
-            const count = Math.round((e - s) / 0.17);
-            for (let n = 0; n <= count; n += 1) {
-              const { x, z } = at(s + (e - s) * n / count);
-              b.at(x, this.height(x, z), z, turn, () => b.box(pale, 0.085, tall, 0.022, 0, 0.06, 0.035));
-            }
-          }
-        }
-        // Leaves, standing open.
-        const inward = inside(this.plan.boundary, (p.x + q.x) / 2 - (q.y - p.y) / length, (p.y + q.y) / 2 + (q.x - p.x) / length) ? 1 : -1;
-        for (const [s, e] of joined) {
-          const wide = e - s, twin = wide > 2.4, leaf = twin ? wide / 2 : wide;
-          const hang = (hinge, dir) => {
-            const { x, z } = at(hinge);
-            const along = Math.atan2(-(q.y - p.y), q.x - p.x) + (dir < 0 ? Math.PI : 0);
-            const swing = (fence.type === 'perimeter' ? inward : 1) * dir * -1.25;
-            post(hinge, 0.18);
-            b.at(x, this.height(x, z) + 0.12, z, along + swing, () => {
-              const mat = picket ? pale : wood, h = tall - 0.2;
-              for (const y of [0.05, h / 2, h - 0.08]) b.box(mat, leaf - 0.12, 0.09, 0.04, leaf / 2, y, 0);
-              for (const u of [0.08, leaf - 0.1]) b.box(mat, 0.09, h, 0.045, u, 0, 0);
-              b.bar(mat, [0.1, 0.08, 0], [leaf - 0.12, h - 0.06, 0], 0.07, 0.035);
-            });
-          };
-          hang(s, 1);
-          if (twin) hang(e, -1); else post(e, 0.18);
-        }
-      }
-    }
-    return b.finish();
-  }
+  fences() { return fences(this); }
 }
 
 /// Nothing here stands tall enough to darken the ground round it.

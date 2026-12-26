@@ -308,16 +308,21 @@ public enum Placement {
             // close together; then only what must be kept; then the same again for something smaller. Without the first step the
             // house stood two metres from the fence and the plan opened with a
             // warning about it.
+            let approaches = policy == .corrected ? PathsAndFences.approaches(objects: placed, plot: plot) : []
             var best: Candidate?
-            search: for shrink in [1, 0.8, 0.6, 0.45] {
-                for care in policy == .corrected && keepsEveryRule ? [Care.distancesAndTies, .tiesCloseIn, .distances, .hardRules] : [.hardRules] {
-                    best = searchBestCandidate(
-                        plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
-                        entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
-                        rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
-                        policy: policy, gate: gate(houseCenter), care: care
-                    )
-                    if best != nil { break search }
+            // Smaller rather than in front of the garage; there only if it fits
+            // nowhere else at all.
+            search: for clear in approaches.isEmpty ? [approaches] : [approaches, []] {
+                for shrink in [1, 0.8, 0.6, 0.45] {
+                    for care in policy == .corrected && keepsEveryRule ? [Care.distancesAndTies, .tiesCloseIn, .distances, .hardRules] : [.hardRules] {
+                        best = searchBestCandidate(
+                            plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
+                            entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
+                            rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
+                            policy: policy, gate: gate(houseCenter), care: care, approaches: clear
+                        )
+                        if best != nil { break search }
+                    }
                 }
             }
             guard let chosen = best else {
@@ -464,7 +469,8 @@ public enum Placement {
         region: RegulatoryRegion,
         policy: Constraints.SeparationPolicy,
         gate: Point?,
-        care: Care
+        care: Care,
+        approaches: [Rect]
     ) -> Candidate? {
         let rules = Constraints.all(for: region, policy: policy).filter {
             ($0.hard || care != .hardRules) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
@@ -498,6 +504,8 @@ public enum Placement {
 
                     let overlaps = placed.contains { aabb.overlaps($0.transform.aabb, margin: care == .tiesCloseIn ? 1.5 : layout.spacingPad) }
                     if overlaps { continue }
+                    // Nor in front of the garage, or between the road and the door.
+                    if approaches.contains(where: { aabb.overlaps($0) }) { continue }
 
                     // Eaves, a path round the back, somewhere to stand and
                     // mend the fence: nothing is built on the property line.

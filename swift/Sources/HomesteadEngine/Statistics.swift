@@ -201,7 +201,7 @@ public enum Statistics {
 
     public static func compute(
         objects: [PlanObject], paths: [PathEntity], plot: Plot,
-        household: Int, climate zone: ClimateZone, soil soilType: SoilType
+        household: Int, climate zone: ClimateZone, soil soilType: SoilType, fences: [Fence] = []
     ) -> PlanStatistics {
         var weather = climate(zone)
         let ground = soil(soilType)
@@ -300,6 +300,10 @@ public enum Statistics {
         let open = max(0, plotArea - wet - built - growing - grazing - paved)
         // Grass gets cut, by something with an engine, as often as it grows.
         tasks.add("grass", open * 0.0011 * weather.season * 0.5)
+        for fence in fences where fence.fenceType == .perimeter {
+            let style = fence.style ?? .rails
+            tasks.add(style == .hedge ? "hedge" : "fence", fence.lengthM * style.hoursPerM)
+        }
 
         let everyday = power.total / 365
         return PlanStatistics(
@@ -324,7 +328,7 @@ public enum Statistics {
                 batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0
             ),
             labour: .init(
-                tasks: tasks.flows { $0 == "grass" ? "Mowing" : label($0) }.sorted { $0.amount > $1.amount },
+                tasks: tasks.flows { ["grass": "Mowing", "hedge": "Cutting the hedge", "fence": "Fence upkeep"][$0] ?? label($0) }.sorted { $0.amount > $1.amount },
                 hoursPerWeek: tasks.total / 52
             ),
             land: .init(total: plotArea, buildings: built, growing: growing, animals: grazing, paved: paved, water: wet, open: open)

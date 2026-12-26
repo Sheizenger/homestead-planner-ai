@@ -233,6 +233,7 @@ struct LandTests {
                 $0.infrastructure = ["garage", "well", "pump", "septic", "solar", "banya", "patio", "rainwater-cistern"]; $0.animals = [AnimalRequest(type: "poultry", count: 10)]
             }
             model.updateLand(land)
+            model.updateEnclosure(n % 2 == 0 ? Enclosure(style: .boards, street: .hedge) : Enclosure(style: .rails, street: .stone))
             let id = model.generateVariant(mode: .beautyBalanced, seed: 7), s = land.surroundings
             print(survey.site, survey.climate as Any, survey.soil as Any, "missing", survey.missing.map(\.rawValue), "frost", Services.frostDepth(of: model.document.plot), "turn", land.frame.turnDeg)
             print("roads", s.roads.count, "streams", s.streams.count, "water", s.water.count, "cover", s.cover.count, "buildings", s.buildings.count, "slope", model.document.plot.elevation as Any, "waterfront", model.document.plot.waterfront as Any)

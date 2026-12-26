@@ -122,7 +122,9 @@ function build(plan) {
     if (group.userData.smoke) smoke.push(chimneySmoke(group));
   }
   const scatter = land.scatter(plan.climate), parked = machinery(plan);
-  next.add(land.fences(), scatter, parked);
+  const fences = land.fences();
+  fences.name = 'fences';
+  next.add(fences, scatter, parked);
   if (land.region) next.add(country(plan));
   $('credit').hidden = !land.region;
   extras = [scatter.children.find((c) => c.name === 'yard'), parked];

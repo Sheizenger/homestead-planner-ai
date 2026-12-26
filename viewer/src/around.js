@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { between, copies, dice, pick, plain, surface } from './kit.js';
-import { merge, plants } from './plants.js';
+import { ducking, merge, plants } from './plants.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
 
@@ -233,10 +233,9 @@ export function surroundings(land, climate) {
     return road < 60 && earth < 60 && stream < 60 && sand < 60 && (wood || field < 60) && land.depth(x, z) < -2.5 && !land.within(x, z, 3.5) && !land.onDrive(x, z, 3);
   };
   const cold = climate === 'cold' || climate === 'continental';
+  const trees = [];
   const plant = (kind, x, z, size) => {
-    const d = Math.hypot(x - cx, z - cz), y = height(x, z) - 0.1;
-    if (d < close && near.broadleaf.length + near.birch.length + near.conifer.length < 420) near[kind].push({ x, y, z, height: size });
-    else far[kind === 'conifer' ? 'conifer' : 'broadleaf'].push({ x, y, z, s: size, ry: roll() * 6.3, color: pick(roll, GREENS[kind === 'conifer' ? 'conifer' : 'broadleaf']) });
+    trees.push({ kind, x, z, size, d: Math.hypot(x - cx, z - cz) });
   };
   const inside = (points, x, z) => { let hit = false; for (let i = 0, j = points.length - 1; i < points.length; j = i, i += 1) { const a = points[i], b = points[j]; if ((a.y > z) !== (b.y > z) && x < (b.x - a.x) * (z - a.y) / (b.y - a.y) + a.x) hit = !hit; } return hit; };
   const woods = around.cover.filter((c) => ['wood', 'conifer', 'broadleaf', 'scrub', 'orchard'].includes(c.kind));
@@ -267,6 +266,12 @@ export function surroundings(land, climate) {
     const x = cx + between(roll, -1, 1) * region.reach, z = cz + between(roll, -1, 1) * region.reach;
     if (free(x, z) && !around.buildings.some((o) => Math.abs(o.points[0].x - x) < 40 && inside(o.points, x, z))) plant(roll() < 0.3 ? 'conifer' : roll() < 0.4 ? 'birch' : 'broadleaf', x, z, between(roll, 5, 10));
   }
+  // The nearest are trees; further out a shape and a colour will do.
+  trees.sort((a, b) => a.d - b.d).forEach(({ kind, x, z, size, d }, i) => {
+    const y = height(x, z) - 0.1, shape = kind === 'conifer' ? kind : 'broadleaf';
+    if (d < close && i < 420) near[kind].push({ x, y, z, height: size });
+    else far[shape].push({ x, y, z, s: size, ry: roll() * 6.3, color: pick(roll, GREENS[shape]) });
+  });
   for (const [kind, places] of Object.entries(near)) group.add(plants(kind, places));
   for (const [kind, places] of Object.entries(far)) if (places.length) {
     const m = copies(FAR[kind](), farLeaf(), places, { cast: false });
@@ -305,4 +310,4 @@ export function surroundings(land, climate) {
 }
 
 let leaf = null;
-const farLeaf = () => (leaf ??= new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true }));
+const farLeaf = () => (leaf ??= ducking(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true })));

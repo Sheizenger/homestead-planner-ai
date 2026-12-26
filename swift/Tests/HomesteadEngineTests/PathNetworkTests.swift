@@ -79,6 +79,16 @@ struct PathNetworkTests {
         }
     }
 
+    /// Straight in at the gate and into the garage, however full the plot: a
+    /// shed in front of it used to send the car round the house.
+    @Test func nothingStandsBetweenTheRoadAndTheGarage() throws {
+        for item in Self.cases {
+            guard let garage = item.layout.objects.first(where: { $0.typeId == "garage" }) else { continue }
+            let gate = try #require(PathsAndFences.gate(objects: item.layout.objects, plot: item.plot))
+            #expect(PathsAndFences.isGateOpposite(garage, gate: gate), Comment(rawValue: item.name))
+        }
+    }
+
     @Test func everythingThatNeedsAPathHasOneThatArrives() {
         for item in Self.cases {
             for object in item.layout.objects where ObjectLibrary[object.typeId]?.needsAccess == true && !object.isRoofMounted {
@@ -106,7 +116,10 @@ struct PathNetworkTests {
                     zip(other.points, other.points.dropFirst()).contains { distance(Polygon.project(start, onto: $0, $1), start) < 0.05 }
                 }
                 let atTheGate = distance(start, item.layout.paths[0].points[0]) < 0.05
-                #expect(atADoor || onAPath || atTheGate, Comment(rawValue: "\(item.name): \(path.id) starts nowhere, at \(start)"))
+                // The front door's own gate, joined to the drive by a step across.
+                let atItsOwn = path.id == "path-entrance" && PathsAndFences.entrances(objects: item.layout.objects, plot: item.plot)?.walk == start
+                    && item.layout.paths.contains { $0.id == "path-link" }
+                #expect(atADoor || onAPath || atTheGate || atItsOwn, Comment(rawValue: "\(item.name): \(path.id) starts nowhere, at \(start)"))
             }
         }
     }

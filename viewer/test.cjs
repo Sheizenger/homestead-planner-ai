@@ -48,9 +48,9 @@ async function run(browser, file) {
 
   // Two surfaces in one plane flicker through each other. Undersides do not
   // count, nor do scraps too small to see.
-  const shared = await tell(() => {
-    const { THREE, pieces } = homestead.probe, found = [];
-    for (const group of pieces.values()) {
+  const sharing = () => tell(() => {
+    const { THREE, pieces, scene } = homestead.probe, found = [];
+    for (const group of [...pieces.values(), scene.getObjectByName('fences')]) {
       const planes = new Map(), areas = new Map();
       group.children.filter((m) => m.isMesh && !m.isInstancedMesh).forEach((mesh) => {
         const p = mesh.geometry.attributes.position, index = mesh.geometry.index;
@@ -81,11 +81,38 @@ async function run(browser, file) {
         }
       }
       const worst = Math.max(0, ...areas.values());
-      if (worst > 0.2) found.push(`${group.userData.object.type} ${worst.toFixed(2)} m²`);
+      if (worst > 0.2) found.push(`${group.userData.object?.type ?? 'fences'} ${worst.toFixed(2)} m²`);
     }
     return found;
   });
+  const shared = await sharing();
   check(`${tag}: no two surfaces share a plane`, !shared.length, shared.join(', '));
+
+  // Whatever the boundary is made of: drawn, with a way in through it at the
+  // gate and at the front door, and nothing flickering.
+  if (plan.wicket) {
+    for (const style of ['rails', 'picket', 'boards', 'metal', 'mesh', 'hedge', 'stone']) {
+      const blocked = await tell(([plan, style]) => {
+        const p = structuredClone(plan);
+        for (const f of p.fences) if (f.type === 'perimeter') f.style = style;
+        homestead.setPlan(p); homestead.freeze(true);
+        const { THREE, land, scene } = homestead.probe, fences = scene.getObjectByName('fences'), from = new THREE.Vector3(), found = [];
+        for (const way of ['gate', 'wicket']) {
+          const inwards = plan.paths.find((q) => q.id === (way === 'gate' ? 'path-driveway' : 'path-entrance')).points[1], at = plan[way];
+          const l = Math.hypot(inwards.x - at.x, inwards.y - at.y), dir = new THREE.Vector3((inwards.x - at.x) / l, 0, (inwards.y - at.y) / l);
+          for (const aside of [-0.35, 0, 0.35]) {
+            from.set(at.x - land.cx - dir.x * 1.2 - dir.z * aside, land.height(at.x, at.y) + 0.8, at.y - land.cz - dir.z * 1.2 + dir.x * aside);
+            if (new THREE.Raycaster(from, dir, 0, 2).intersectObject(fences, true).length) found.push(way);
+          }
+        }
+        if (!fences.children.length) found.push('nothing drawn');
+        return found;
+      }, [plan, style]);
+      const both = await sharing();
+      check(`${tag}: ${style} round the plot, open at the gates`, !blocked.length && !both.length, [...blocked, ...both].join(', '));
+    }
+    await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); homestead.freeze(true); }, plan);
+  }
 
   const movable = plan.objects.find((o) => o.type === 'shed') ?? plan.objects.find((o) => !o.roofOf && o.type !== 'house');
   let at = await spot(movable.id);

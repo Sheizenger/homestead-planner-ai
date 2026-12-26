@@ -467,8 +467,8 @@ struct MaterialsPanel: View {
         if let list = workspace.model.materialsTakeoff(for: variant.id) {
             VStack(alignment: .leading, spacing: 22) {
                 Card(title: L("Fencing")) {
-                    ForEach(list.fences, id: \.fenceType) { fence in
-                        row(MaterialNames.fence(fence.fenceType), Format.metres(fence.lengthM))
+                    ForEach(list.fences) { fence in
+                        row(MaterialNames.fence(fence), Format.metres(fence.lengthM))
                     }
                 }
                 Card(title: L("Paths")) {
@@ -497,9 +497,22 @@ struct MaterialsPanel: View {
 }
 
 enum MaterialNames {
-    static func fence(_ type: FenceType) -> String {
-        switch type {
-        case .perimeter: return L("Boundary fence")
+    static func style(_ style: FenceStyle) -> String {
+        switch style {
+        case .rails: return L("Post and rail")
+        case .picket: return L("Picket fence")
+        case .boards: return L("Solid boards")
+        case .metal: return L("Corrugated steel")
+        case .mesh: return L("Wire mesh")
+        case .hedge: return L("Hedge")
+        case .stone: return L("Stone wall")
+        case .none: return L("No fence")
+        }
+    }
+
+    static func fence(_ fence: FenceQuantity) -> String {
+        switch fence.fenceType {
+        case .perimeter: return fence.style.map(style) ?? L("Boundary fence")
         case .paddock: return L("Paddock fence")
         case .garden: return L("Garden fence")
         case .decorative: return L("Pool fence")

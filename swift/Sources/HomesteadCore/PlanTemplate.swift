@@ -40,6 +40,7 @@ public enum PlanTemplate: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .family:
             document = .blank(name: name, widthM: 50, heightM: 40)
+            document.plot.enclosure = Enclosure(style: .boards, street: .hedge)
             document.brief.structuredInputs = StructuredInputs(
                 householdSize: 4,
                 animals: [AnimalRequest(type: "poultry", count: 8)],
@@ -56,6 +57,7 @@ public enum PlanTemplate: String, CaseIterable, Identifiable, Sendable {
                 infrastructure: ["garage", "well", "septic", "dock", "banya", "gazebo", "woodshed", "solar"]
             )
             document.brief.structuredInputs.houseShape = .lshape
+            document.plot.enclosure = Enclosure(style: .picket)
         case .farm:
             document = .blank(name: name, widthM: 105, heightM: 80)
             document.brief.structuredInputs = StructuredInputs(

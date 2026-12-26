@@ -19,7 +19,7 @@ export const plotLow = { value: 0 };
 /// A tree between the eye and the plot ducks: it is drawn only as tall as it
 /// can be without hiding anything inside the fence. Turn the view, and it
 /// stands up again.
-function ducking(material) {
+export function ducking(material) {
   if (material.userData.ducks) return material;
   material.userData.ducks = true;
   const before = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '';
@@ -305,12 +305,60 @@ const SPECIES = {
     crown: (i) => crown('bush' + i, [{ x: 0, y: 0.5, z: 0, r: 0.46 }, { x: 0.3, y: 0.4, z: 0.12, r: 0.33 }, { x: -0.28, y: 0.4, z: -0.1, r: 0.33 }], 90, 0.42),
     colors: [0x6f9a45, 0x79a24b, 0x648f42],
   },
+  climber: {
+    variants: 2,
+    crown: (i) => crown('climber' + i, [{ x: 0, y: 0.5, z: 0, r: 0.4 }, { x: 0.12, y: 0.3, z: 0.08, r: 0.28 }, { x: -0.1, y: 0.7, z: -0.06, r: 0.28 }], 120, 0.2),
+    colors: [0x5f8f40, 0x6b9a46, 0x578539],
+  },
   leafy: {
     variants: 2,
     crown: (i) => crown('leafy' + i, [{ x: 0, y: 0.42, z: 0, r: 0.42 }], 22, 0.62),
     colors: [0x86b14c, 0x79a848, 0x93ba58],
   },
 };
+
+/// A metre of clipped hedge: leaves on the faces of a box with its shoulders
+/// taken off, dark at the foot where the light does not get.
+function clipped(seed) {
+  const roll = dice(seed);
+  const position = [], normal = [], uv = [], color = [], index = [];
+  const wide = 0.36, tall = 1.42;
+  const facing = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3(), soft = new THREE.Vector3();
+  const leaf = (x, y, z, nx, ny, nz) => {
+    facing.set(nx + (roll() - 0.5) * 0.9, ny + (roll() - 0.5) * 0.9, nz + (roll() - 0.5) * 0.9).normalize();
+    right.crossVectors(facing, new THREE.Vector3(0.01, 1, 0.02)).normalize();
+    up.crossVectors(right, facing).applyAxisAngle(facing, roll() * TAU);
+    right.crossVectors(up, facing);
+    soft.set(nx, ny + 0.25, nz).normalize();
+    const half = between(roll, 0.12, 0.17), light = (0.62 + 0.42 * clamp01(y / tall)) * between(roll, 0.82, 1.12), start = position.length / 3;
+    for (const [u, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      position.push(x + (right.x * u + up.x * w) * half, y + (right.y * u + up.y * w) * half, z + (right.z * u + up.z * w) * half);
+      normal.push(soft.x, soft.y, soft.z); uv.push((u + 1) / 2, (w + 1) / 2); color.push(light, light, light);
+    }
+    index.push(start, start + 1, start + 2, start, start + 2, start + 3);
+  };
+  const jitter = (n, count) => (n + roll()) / count;
+  for (const side of [-1, 1]) for (let row = 0; row < 9; row += 1) for (let n = 0; n < 7; n += 1) {
+    const y = 0.06 + (tall - 0.1) * jitter(row, 9), lean = Math.max(0, y - tall + 0.14) * 0.7;
+    leaf(-0.52 + 1.04 * jitter(n, 7), y, side * (wide - lean + (roll() - 0.5) * 0.05), 0, 0.1, side);
+  }
+  for (let row = 0; row < 5; row += 1) for (let n = 0; n < 8; n += 1) leaf(-0.52 + 1.04 * jitter(n, 8), tall + (roll() - 0.5) * 0.05, (jitter(row, 5) - 0.5) * wide * 1.9, 0, 1, 0);
+  // The ends show only at a gate; everywhere else the next metre covers them.
+  for (const side of [-1, 1]) for (let row = 0; row < 7; row += 1) for (let n = 0; n < 3; n += 1) leaf(side * 0.5, 0.06 + (tall - 0.1) * jitter(row, 7), (jitter(n, 3) - 0.5) * wide * 1.9, side, 0.1, 0);
+  return buffers({ position, normal, uv, color, index });
+}
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+
+/// A clipped hedge, a metre at each of `places`.
+export function hedge(places) {
+  const group = new THREE.Group(), roll = dice('hedge' + places.length);
+  const greens = [0x5f8a3c, 0x68933f, 0x577f38, 0x6f9945];
+  for (let i = 0; i < 3; i += 1) {
+    const own = places.filter((_, n) => n % 3 === i).map((p) => ({ ...p, color: pick(roll, greens) }));
+    if (own.length) group.add(copies(once('hedge' + i, () => clipped('hedge' + i)), ducking(leaves()), own));
+  }
+  return group;
+}
 
 /// Plants of one kind at `places` ({ x, y, z, height, color? }), as a group.
 export function plants(kind, places, options) {

@@ -60,6 +60,68 @@ public enum PathsAndFences {
         return isClear ? ahead : opposite
     }
 
+    /// The ground between the road and the garage, and between the road and
+    /// the front door, to be built on by nothing.
+    static func approaches(objects: [PlanObject], plot: Plot) -> [Rect] {
+        guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }), plot.boundary.count > 2 else { return [] }
+        let gate = findGatePoint(boundary: plot.boundary, houseCenter: house.transform.center, waterfrontBounds: WaterfrontModel.bounds(of: plot))
+        guard let road = side(at: gate, of: plot.boundary) else { return [] }
+        func strip(_ from: Point, _ margin: Double) -> Rect? {
+            let to = Polygon.project(from, onto: road.0, road.1)
+            guard min(abs(to.x - from.x), abs(to.y - from.y)) < 0.01 else { return nil }
+            return Rect(minX: min(from.x, to.x) - margin, minY: min(from.y, to.y) - margin, maxX: max(from.x, to.x) + margin, maxY: max(from.y, to.y) + margin)
+        }
+        let inwards = PathNetwork.inward(at: gate, plot: plot)
+        let door = PathNetwork.doors(of: house).first { $0.out.x * inwards.x + $0.out.y * inwards.y < -0.999 }
+        let garage = objects.first { $0.typeId == "garage" }
+        return [garage.flatMap { strip($0.transform.center, 1.75) }, door.flatMap { strip($0.at, 0.95) }].compactMap { $0 }
+    }
+
+    /// Every way in. The gate for the car goes opposite the garage; when that
+    /// is not where the front door is, the door gets a gate of its own, with
+    /// a straight walk up to it — as long as nothing stands in the way of it,
+    /// or of the step across to the drive.
+    public static func entrances(objects: [PlanObject], plot: Plot) -> Entrances? {
+        guard let drive = gate(objects: objects, plot: plot) else { return nil }
+        var ways = Entrances(drive: drive)
+        guard plot.enclosure?.hasWicket != false,
+              let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }),
+              let garage = objects.first(where: { $0.typeId == "garage" }), isGateOpposite(garage, gate: drive),
+              let road = side(at: drive, of: plot.boundary) else { return ways }
+        let inwards = PathNetwork.inward(at: drive, plot: plot)
+        func facesRoad(_ door: PathNetwork.Door) -> Bool { door.out.x * inwards.x + door.out.y * inwards.y < -0.999 }
+        guard let door = PathNetwork.doors(of: house).first(where: facesRoad),
+              let bay = PathNetwork.doors(of: garage).first(where: facesRoad) else { return ways }
+        let walk = Polygon.project(door.at, onto: road.0, road.1)
+        // How far in from the road something is.
+        func depth(_ p: Point) -> Double { (p.x - drive.x) * inwards.x + (p.y - drive.y) * inwards.y }
+        // Square to the door, clear of the corners, and not a second hole
+        // beside the first.
+        guard abs((walk.x - door.at.x) * inwards.y - (walk.y - door.at.y) * inwards.x) < 0.01, depth(door.at) > 1.2,
+              distance(walk, drive) > 4.4, distance(walk, road.0) > 1.4, distance(walk, road.1) > 1.4 else { return ways }
+
+        let others = objects.filter { $0.id != house.id && $0.id != garage.id && !$0.isRoofMounted }.map(\.transform.aabb)
+        func isClear(_ a: Point, _ b: Point, _ margin: Double, with more: [Rect] = []) -> Bool {
+            let strip = Rect(minX: min(a.x, b.x), minY: min(a.y, b.y), maxX: max(a.x, b.x), maxY: max(a.y, b.y))
+            return (others + more).allSatisfy { !strip.overlaps($0, margin: margin) }
+        }
+        guard isClear(walk, door.at, 0.9, with: [garage.transform.aabb]) else { return ways }
+
+        // As close under the walls as leaves room to walk past them.
+        let front = min(depth(door.at), depth(bay.at))
+        for back in [1.6, 2.4, 3.2, 1.2, front / 2] where front - back > 0.8 {
+            let d = front - back
+            let from = Point(x: walk.x + inwards.x * d, y: walk.y + inwards.y * d), to = Point(x: drive.x + inwards.x * d, y: drive.y + inwards.y * d)
+            if isClear(from, to, 0.6) {
+                ways.walk = walk
+                ways.door = door
+                ways.link = [from, to]
+                break
+            }
+        }
+        return ways
+    }
+
     /// Whether the gate was put where it is for this garage's sake.
     static func isGateOpposite(_ garage: PlanObject, gate: Point) -> Bool {
         min(abs(garage.transform.x - gate.x), abs(garage.transform.y - gate.y)) < 0.01
@@ -227,6 +289,40 @@ public enum PathsAndFences {
         }
     }
 
+    /// The boundary in what it is to be made of. Where the road side is to be
+    /// different, the run is cut at that side's corners.
+    static func dressed(_ fences: [Fence], objects: [PlanObject], plot: Plot) -> [Fence] {
+        guard let enclosure = plot.enclosure else { return fences }
+        let style = enclosure.style, street = enclosure.street ?? style
+        func made(_ fence: Fence, _ style: FenceStyle) -> Fence { var fence = fence; fence.style = style; return fence }
+        guard street != style, let gate = gate(objects: objects, plot: plot), let road = side(at: gate, of: plot.boundary) else {
+            return style == .none ? [] : fences.map { made($0, style) }
+        }
+        func isOnRoad(_ a: Point, _ b: Point) -> Bool {
+            [a, b].allSatisfy { distance(Polygon.project($0, onto: road.0, road.1), $0) < 1e-6 }
+        }
+        var parts: [(points: [Point], isRoad: Bool)] = []
+        for fence in fences {
+            let points = fence.open == true ? fence.points : fence.points + fence.points.prefix(1)
+            let first = parts.count
+            for (a, b) in zip(points, points.dropFirst()) {
+                let isRoad = isOnRoad(a, b)
+                if parts.count > first, parts[parts.count - 1].isRoad == isRoad { parts[parts.count - 1].points.append(b) } else { parts.append(([a, b], isRoad)) }
+            }
+            // A closed boundary may have started half-way along one of them.
+            if fence.open != true, parts.count > first + 1, parts[first].isRoad == parts[parts.count - 1].isRoad {
+                parts[first].points = parts.removeLast().points + parts[first].points.dropFirst()
+            }
+        }
+        return parts.enumerated().compactMap { index, part in
+            let style = part.isRoad ? street : style
+            return style == .none ? nil : Fence(
+                id: part.isRoad ? "fence-street" : "fence-perimeter-\(index)", points: part.points, fenceType: .perimeter,
+                gated: part.isRoad, open: true, style: style
+            )
+        }
+    }
+
     /// The parts of a segment outside a rectangle, including its edges.
     private static func dryParts(of a: Point, _ b: Point, water: Rect) -> [(Point, Point)] {
         let dx = b.x - a.x, dy = b.y - a.y
@@ -266,6 +362,7 @@ public enum PathsAndFences {
         policy: Constraints.SeparationPolicy = .corrected
     ) -> [Fence] {
         var fences: [Fence] = perimeter(of: plot, policy: policy)
+        if policy == .corrected { fences = dressed(fences, objects: objects, plot: plot) }
         for object in objects {
             guard let entry = ObjectLibrary[object.typeId], needsFence(object.typeId, policy: policy) else { continue }
             var aabb = object.transform.aabb

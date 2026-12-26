@@ -84,7 +84,7 @@ public final class ProjectModel {
         let inputs = effectiveInputs
         return Statistics.compute(
             objects: variant.objects, paths: variant.paths, plot: document.plot,
-            household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType
+            household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences
         )
     }
 
@@ -119,7 +119,8 @@ public final class ProjectModel {
         guard let variant = variant(variantID) else { return false }
         if variant.generatedFromBrief != document.brief { return true }
         if var plot = variant.generatedFromPlot {
-            // How deep it freezes moves the pipes, not the buildings.
+            // How deep it freezes moves the pipes, and the fence only itself.
+            plot.enclosure = document.plot.enclosure
             plot.site = document.plot.site; plot.frostDepthM = document.plot.frostDepthM; plot.terrain = document.plot.terrain
             return plot != document.plot
         }
@@ -157,6 +158,12 @@ public final class ProjectModel {
         let reading = BriefText.read(text)
         document.brief.freeText = text
         updateStructuredInputs { reading.apply(to: &$0) }
+        if reading.fence != nil || reading.street != nil {
+            var enclosure = document.plot.enclosure ?? Enclosure()
+            if let fence = reading.fence { enclosure.style = fence; enclosure.street = nil }
+            if let street = reading.street { enclosure.street = street }
+            updateEnclosure(enclosure)
+        }
         return reading
     }
 
@@ -183,6 +190,15 @@ public final class ProjectModel {
     public func updateElevation(_ elevation: PlotElevation?) {
         document.plot.elevation = elevation
         touch()
+    }
+
+    /// What the boundary is made of, and whether the front door has a gate of
+    /// its own.
+    public func updateEnclosure(_ enclosure: Enclosure) {
+        var enclosure = enclosure
+        if enclosure.street == enclosure.style { enclosure.street = nil }
+        document.plot.enclosure = enclosure
+        plotChanged()
     }
 
     /// A real plot, with everything found out about the place. The road is at

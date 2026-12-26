@@ -46,7 +46,7 @@ const SHOTS = [
     name: 'shape', plan: 'drawn', seconds: 7, outline: 0.36,
     en: ['Any shape of plot', 'Draw the outline; the plan is fitted to it'],
     ru: ['Участок любой формы', 'Нарисуйте контур — план подстроится'],
-    at: (t) => { const k = Math.min(1, Math.max(0, (t - 0.36) / 0.4)), e = k * k * (3 - 2 * k); return { theta: 0.0001 + e * 0.75, phi: 0.02 + e * 0.95, zoom: 1.12 - e * 0.2, hour: 0.5, grown: (t - 0.36) / 0.5 }; },
+    at: (t) => { const k = Math.min(1, Math.max(0, (t - 0.36) / 0.4)), e = k * k * (3 - 2 * k); return { theta: 0.0001 + e * 0.75, phi: 0.02 + e * 0.95, zoom: 1.24 - e * 0.32, focus: [0, 8 - e * 8], hour: 0.5, grown: (t - 0.36) / 0.5 }; },
   },
   {
     name: 'figures', plan: 'riverside', seconds: 5.5,
@@ -178,11 +178,11 @@ function publish(shots, folder) {
   const size = (file) => fs.statSync(path.join(out, file)).size;
   const list = path.join(folder, 'list.txt');
   fs.writeFileSync(list, shots.map((s) => `file '${path.join(folder, s.name + '.mp4')}'`).join('\n'));
-  ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, 'homestead-demo.mp4'));
+  ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-crf', '28', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, 'homestead-demo.mp4'));
   // GitHub plays no video that lies in the repository, but it does show this.
-  ffmpeg('-i', path.join(out, 'homestead-demo.mp4'), '-vf', 'fps=12,scale=720:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '56', '-compression_level', '6', '-loop', '0', '-an', path.join(out, 'homestead-demo.webp'));
+  ffmpeg('-i', path.join(out, 'homestead-demo.mp4'), '-vf', 'fps=10,scale=640:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '45', '-compression_level', '6', '-loop', '0', '-an', path.join(out, 'homestead-demo.webp'));
   for (const s of shots) {
-    ffmpeg('-i', path.join(folder, s.name + '.mp4'), '-c:v', 'libx264', '-crf', '22', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, `${s.name}.mp4`));
+    ffmpeg('-i', path.join(folder, s.name + '.mp4'), '-c:v', 'libx264', '-crf', '28', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, `${s.name}.mp4`));
     ffmpeg('-ss', String(s.seconds * 0.62), '-i', path.join(folder, s.name + '.mp4'), '-frames:v', '1', '-q:v', '3', path.join(out, `${s.name}.jpg`));
   }
   fs.copyFileSync(path.join(out, 'plan.jpg'), path.join(out, 'poster.jpg'));
