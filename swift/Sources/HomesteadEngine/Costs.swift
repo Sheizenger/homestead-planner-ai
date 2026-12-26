@@ -32,7 +32,7 @@ public enum Costs {
         return length
     }
 
-    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], totalAreaM2: Double, region: CostRegion) -> CostEstimate {
+    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
         let landCostUsd = landAreaM2 * region.landPricePerM2Usd
 
@@ -49,10 +49,13 @@ public enum Costs {
         }
 
         for object in objects {
-            if object.locked { continue } // as-built structures aren't a new expense
+            // What already stands isn't a new expense. The frozen app reads
+            // that off `locked`, which the user also sets to pin something in
+            // place — and pinning the house took it off the bill.
+            if policy == .corrected ? existing.contains(object.id) : object.locked { continue }
             guard let category = object.category.zoneCategory else { continue }
             guard let entry = CostData.objectCostTable[object.typeId] ?? CostData.objectCategoryFallbackCost[object.category] else { continue }
-            let areaM2 = object.transform.width * object.transform.height
+            let areaM2 = object.areaM2(policy)
             let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
             let install = ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.laborIndex
             let annual = ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
@@ -71,7 +74,7 @@ public enum Costs {
         for fence in fences {
             let cost = CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
             guard let first = fence.points.first else { continue }
-            let lengthM = polylineLength(fence.points + [first])
+            let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
             fenceInstall += cost.install * lengthM * region.laborIndex
             fenceAnnual += cost.annual * lengthM * region.maintenanceIndex
         }

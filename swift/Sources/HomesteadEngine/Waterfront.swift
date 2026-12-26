@@ -152,6 +152,13 @@ public enum WaterfrontModel {
         return waterline + landward
     }
 
+    /// Just the waterline: the landward edge of `shoreline`, walked along the
+    /// frontage, without the three sides that are only the property line.
+    public static func waterline(of plot: Plot, samples: Int = 48) -> [Point]? {
+        guard let shore = shoreline(of: plot, samples: samples), shore.count > samples else { return nil }
+        return Array(shore.prefix(samples + 1))
+    }
+
     /// Rough planning thresholds for a small run-of-river or drop-based
     /// micro-hydro setup — not a substitute for a real hydrology assessment.
     public static let minHydroFlowMps: Double = 0.5

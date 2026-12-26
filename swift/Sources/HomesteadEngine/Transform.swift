@@ -161,3 +161,21 @@ public func resizeFromCorner(
         rotationDeg: rotationDeg
     )
 }
+
+extension Transform {
+    /// Where this ends up when the thing it is fixed to goes from one
+    /// transform to another: turned with it, and moved in proportion if it
+    /// was resized.
+    public func carried(from old: Transform, to new: Transform) -> Transform {
+        let back = -old.rotationDeg * .pi / 180, on = new.rotationDeg * .pi / 180
+        let dx = x - old.x, dy = y - old.y
+        let sx = old.width > 0 ? new.width / old.width : 1, sy = old.height > 0 ? new.height / old.height : 1
+        let lx = (dx * cos(back) - dy * sin(back)) * sx, ly = (dx * sin(back) + dy * cos(back)) * sy
+        return Transform(
+            x: new.x + lx * cos(on) - ly * sin(on),
+            y: new.y + lx * sin(on) + ly * cos(on),
+            width: width * min(1, sx), height: height * min(1, sy),
+            rotationDeg: (rotationDeg + new.rotationDeg - old.rotationDeg).truncatingRemainder(dividingBy: 360)
+        )
+    }
+}

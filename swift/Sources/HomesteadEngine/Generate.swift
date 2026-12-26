@@ -12,6 +12,32 @@ public enum Generate {
         .safetyFirst: "Safety-First",
     ]
 
+    /// What a freshly generated plan of this kind is called.
+    public static func label(for mode: PlanningMode) -> String { strategyLabels[mode]! }
+
+    /// How much is wrong with a plan. Lower is better; a missing pool outweighs
+    /// any number of things standing a little close together.
+    public static func faults(in layout: Layout) -> Int {
+        layout.warnings.reduce(0) { sum, warning in
+            switch warning.severity {
+            case .critical: return sum + 100
+            case .caution: return sum + 10
+            case .info: return sum + (warning.objectIds.isEmpty ? 0 : 1)
+            }
+        }
+    }
+
+    /// The best of several. Placement is greedy, so where the house happened
+    /// to land decides whether the last few things fit; trying a handful of
+    /// starts is cheaper than being cleverer about one. Ties go to the
+    /// earliest, so the same seeds always give the same plan.
+    public static func best(of layouts: [Layout]) -> Layout? {
+        layouts.enumerated().min { a, b in
+            let l = faults(in: a.element), r = faults(in: b.element)
+            return l != r ? l < r : a.offset < b.offset
+        }?.element
+    }
+
     /// `measurement` defaults to the corrected `.footprints` reading of every
     /// separation and setback rule. The golden fixtures pass `.centers` to pin
     /// the frozen web app's behaviour — see `Constraints.SeparationPolicy`.
@@ -26,11 +52,18 @@ public enum Generate {
         let extraction = TextParser.parse(brief.freeText)
         let mergedInputs = TextParser.merge(brief.structuredInputs, with: extraction)
         let program = Sizing.buildProgram(mergedInputs, mode: mode)
-        let placed = Placement.placeObjects(plot: plot, program: program, mode: mode, seed: seed, region: region, policy: policy)
-        let paths = PathsAndFences.synthesizePaths(objects: placed.objects, plot: plot)
+        var placed = Placement.placeObjects(plot: plot, program: program, mode: mode, seed: seed, region: region, policy: policy)
+        if policy == .corrected, !placed.unplaced.isEmpty {
+            // Keeping every distance spreads things out. On a small plot that
+            // can cost something its place, and leaving out the gazebo is a
+            // worse answer than standing it a little near the hens.
+            let closer = Placement.placeObjects(plot: plot, program: program, mode: mode, seed: seed, region: region, policy: policy, keepsEveryRule: false)
+            if closer.unplaced.count < placed.unplaced.count { placed = closer }
+        }
+        let paths = PathsAndFences.synthesizePaths(objects: placed.objects, plot: plot, policy: policy)
         let fences = PathsAndFences.synthesizeFences(objects: placed.objects, plot: plot, policy: policy)
-        let zones = FutureExpansionZone.build(plot: plot, objects: placed.objects, mode: mode)
-        let analytics = Analytics.compute(objects: placed.objects, zones: zones, plot: plot)
+        let zones = FutureExpansionZone.build(plot: plot, objects: placed.objects, mode: mode, policy: policy)
+        let analytics = Analytics.compute(objects: placed.objects, zones: zones, plot: plot, policy: policy)
         var warnings = Warnings.compute(
             objects: placed.objects,
             fences: fences,
@@ -52,7 +85,7 @@ public enum Generate {
         // than reproduced: it carries no information, and the golden
         // fixtures were normalized to omit it for exactly that reason.
         for item in placed.unplaced {
-            warnings.insert(
+            warnings.insert(policy == .corrected ? Warnings.unplaced(item.typeId, on: plot) :
                 Warning(
                     id: "warn-unplaced-\(item.typeId)",
                     severity: .critical,

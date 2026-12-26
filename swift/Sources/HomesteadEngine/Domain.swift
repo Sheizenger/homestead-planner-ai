@@ -358,8 +358,12 @@ public struct Fence: Equatable, Codable, Sendable {
     public var points: [Point]
     public var fenceType: FenceType
     public var gated: Bool
+    /// True for a fence whose ends do not meet: a boundary with a river along
+    /// one side. Everything else joins its last point back to its first.
+    public var open: Bool?
 
-    public init(id: String, points: [Point], fenceType: FenceType, gated: Bool) {
+    public init(id: String, points: [Point], fenceType: FenceType, gated: Bool, open: Bool? = nil) {
+        self.open = open
         self.id = id
         self.points = points
         self.fenceType = fenceType

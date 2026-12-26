@@ -4,6 +4,17 @@ import Foundation
 /// fences are derived entirely from where objects already landed, so this can
 /// be verified directly against the 48 golden fixtures' recorded `paths` and
 /// `fences` — no separate isolated fixture needed, unlike `Placement`.
+extension Fence {
+    /// Metres of actual fence. A pen closes on itself; a boundary with a river
+    /// taken out of it does not, and closing it anyway charged for a fence
+    /// along the water.
+    public var lengthM: Double {
+        guard points.count > 1 else { return 0 }
+        let run = zip(points, points.dropFirst()).reduce(0.0) { $0 + distance($1.0, $1.1) }
+        return open != true ? run + distance(points[points.count - 1], points[0]) : run
+    }
+}
+
 public enum PathsAndFences {
     /// The "gate" is where the plot boundary is crossed to reach the house:
     /// the boundary edge with the largest average y (the south/road-facing
@@ -25,6 +36,39 @@ public enum PathsAndFences {
         }
         guard let bestEdge else { return houseCenter }
         return Polygon.project(houseCenter, onto: bestEdge.0, bestEdge.1)
+    }
+
+    /// Where the gate actually goes.
+    ///
+    /// Opposite the garage, when nothing stands between it and the road: you
+    /// drive in at the gate and straight on through the garage door. Otherwise
+    /// opposite the house, which is where it always used to be — with the car
+    /// then having to turn along the front of the house to reach its door.
+    public static func gate(objects: [PlanObject], plot: Plot) -> Point? {
+        guard plot.boundary.count > 2,
+              let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return nil }
+        let water = WaterfrontModel.bounds(of: plot)
+        let opposite = findGatePoint(boundary: plot.boundary, houseCenter: house.transform.center, waterfrontBounds: water)
+        guard let garage = objects.first(where: { $0.typeId == "garage" }), let road = side(at: opposite, of: plot.boundary) else { return opposite }
+        let centre = garage.transform.center
+        let ahead = Polygon.project(centre, onto: road.0, road.1)
+        // Square on to the road, so the car goes straight in.
+        let dx = ahead.x - centre.x, dy = ahead.y - centre.y
+        guard min(abs(dx), abs(dy)) < 0.01, distance(ahead, road.0) > 2.5, distance(ahead, road.1) > 2.5 else { return opposite }
+        let lane = Rect(minX: min(centre.x, ahead.x), minY: min(centre.y, ahead.y), maxX: max(centre.x, ahead.x), maxY: max(centre.y, ahead.y))
+        let isClear = objects.allSatisfy { $0.id == garage.id || $0.isRoofMounted || !lane.overlaps($0.transform.aabb, margin: 1.7) }
+        return isClear ? ahead : opposite
+    }
+
+    /// Whether the gate was put where it is for this garage's sake.
+    static func isGateOpposite(_ garage: PlanObject, gate: Point) -> Bool {
+        min(abs(garage.transform.x - gate.x), abs(garage.transform.y - gate.y)) < 0.01
+    }
+
+    /// The side of the boundary a point lies on.
+    static func side(at point: Point, of boundary: [Point]) -> (Point, Point)? {
+        boundary.indices.map { (boundary[$0], boundary[($0 + 1) % boundary.count]) }
+            .min { distance(Polygon.project(point, onto: $0.0, $0.1), point) < distance(Polygon.project(point, onto: $1.0, $1.1), point) }
     }
 
     /// Both boxes are axis-aligned rects in the same plot coordinate system,
@@ -83,7 +127,12 @@ public enum PathsAndFences {
     /// garage, wide/paved) and entrance walk (gate → house, narrower) are
     /// distinguished from the narrower garden paths to other
     /// frequently-visited zones.
-    public static func synthesizePaths(objects: [PlanObject], plot: Plot) -> [PathEntity] {
+    public static func synthesizePaths(
+        objects: [PlanObject],
+        plot: Plot,
+        policy: Constraints.SeparationPolicy = .corrected
+    ) -> [PathEntity] {
+        if policy == .corrected { return PathNetwork.synthesize(objects: objects, plot: plot) }
         guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return [] }
         let houseCenter = house.transform.center
         let gate = findGatePoint(boundary: plot.boundary, houseCenter: houseCenter, waterfrontBounds: WaterfrontModel.bounds(of: plot))
@@ -141,43 +190,74 @@ public enum PathsAndFences {
     static func perimeter(of plot: Plot, policy: Constraints.SeparationPolicy) -> [Fence] {
         let whole = [Fence(id: "fence-perimeter", points: plot.boundary, fenceType: .perimeter, gated: true)]
         guard policy == .corrected,
-              let water = WaterfrontModel.bounds(of: plot),
+              // Half a metre up the bank: a post at the water's edge is a post
+              // in the water by spring.
+              let water = WaterfrontModel.bounds(of: plot).map({
+                  Rect(minX: $0.minX - 0.5, minY: $0.minY - 0.5, maxX: $0.maxX + 0.5, maxY: $0.maxY + 0.5)
+              }),
               plot.boundary.count > 2
         else { return whole }
 
-        func inWater(_ point: Point) -> Bool {
-            let eps = 1e-6
-            return point.x >= water.minX - eps && point.x <= water.maxX + eps
-                && point.y >= water.minY - eps && point.y <= water.maxY + eps
-        }
-
-        // Walk the closed boundary and keep the runs that stay out of the
-        // water, so a plot with water on one side gets a fence along the other
-        // three and an open shore.
+        // Each side of the boundary, less whatever part of it is in the water:
+        // a side that runs down to the river is fenced as far as the bank.
         var runs: [[Point]] = []
-        var current: [Point] = []
-        let count = plot.boundary.count
-        for step in 0...count {
-            let point = plot.boundary[step % count]
-            if inWater(point) {
-                if current.count > 1 { runs.append(current) }
-                current = []
-            } else {
-                current.append(point)
+        for i in plot.boundary.indices {
+            let a = plot.boundary[i], b = plot.boundary[(i + 1) % plot.boundary.count]
+            for (from, to) in dryParts(of: a, b, water: water) {
+                if let last = runs.last?.last, distance(last, from) < 1e-6 {
+                    runs[runs.count - 1].append(to)
+                } else {
+                    runs.append([from, to])
+                }
             }
         }
-        if current.count > 1 { runs.append(current) }
-        guard !runs.isEmpty else { return [] }
-
+        // The walk started somewhere arbitrary; join its two ends if they meet.
+        if runs.count > 1, let first = runs.first?.first, let last = runs.last?.last, distance(first, last) < 1e-6 {
+            runs[0] = runs.removeLast() + runs[0].dropFirst()
+        }
         return runs.enumerated().map { index, points in
             Fence(
                 id: runs.count == 1 ? "fence-perimeter" : "fence-perimeter-\(index)",
                 points: points,
                 fenceType: .perimeter,
                 // The gate is on one run; the others are plain fence.
-                gated: index == 0
+                gated: index == 0,
+                open: true
             )
         }
+    }
+
+    /// The parts of a segment outside a rectangle, including its edges.
+    private static func dryParts(of a: Point, _ b: Point, water: Rect) -> [(Point, Point)] {
+        let dx = b.x - a.x, dy = b.y - a.y
+        var enter = 0.0, leave = 1.0
+        for (p, d, low, high) in [(a.x, dx, water.minX, water.maxX), (a.y, dy, water.minY, water.maxY)] {
+            if abs(d) < 1e-12 {
+                if p < low - 1e-6 || p > high + 1e-6 { return [(a, b)] }
+            } else {
+                let t0 = (low - p) / d, t1 = (high - p) / d
+                enter = max(enter, min(t0, t1)); leave = min(leave, max(t0, t1))
+            }
+        }
+        let length = distance(a, b)
+        guard leave > enter, (leave - enter) * length > 1e-6 else { return length > 1e-6 ? [(a, b)] : [] }
+        func at(_ t: Double) -> Point { Point(x: a.x + dx * t, y: a.y + dy * t) }
+        var parts: [(Point, Point)] = []
+        if enter * length > 0.5 { parts.append((a, at(enter))) }
+        if (1 - leave) * length > 0.5 { parts.append((at(leave), b)) }
+        return parts
+    }
+
+    /// Whether an object gets a fence of its own.
+    ///
+    /// The catalog says yes to anything with water or animals in it, and the
+    /// frozen app put pickets round a steel tank, a second fence round a hen
+    /// run that is a fence already, and four panels in the river round a water
+    /// wheel. What actually needs one is what something can wander out of or
+    /// a child can fall into; a tank and a well have lids.
+    public static func needsFence(_ typeId: String, policy: Constraints.SeparationPolicy) -> Bool {
+        guard ObjectLibrary[typeId]?.requiresFence == true else { return false }
+        return policy == .frozen || typeId == "goat-paddock" || typeId == "pool"
     }
 
     public static func synthesizeFences(
@@ -187,9 +267,18 @@ public enum PathsAndFences {
     ) -> [Fence] {
         var fences: [Fence] = perimeter(of: plot, policy: policy)
         for object in objects {
-            guard let entry = ObjectLibrary[object.typeId], entry.requiresFence else { continue }
-            let aabb = object.transform.aabb
-            let pad = 0.6
+            guard let entry = ObjectLibrary[object.typeId], needsFence(object.typeId, policy: policy) else { continue }
+            var aabb = object.transform.aabb
+            // A paddock is its fence: what it encloses is what was asked for.
+            let pad = policy == .corrected && object.typeId == "goat-paddock" ? 0 : 0.6
+            if policy == .corrected, let bounds = plot.bounds {
+                // Inside the boundary, not across it.
+                let inset = pad + 0.25
+                aabb = Rect(
+                    minX: max(aabb.minX, bounds.minX + inset), minY: max(aabb.minY, bounds.minY + inset),
+                    maxX: min(aabb.maxX, bounds.maxX - inset), maxY: min(aabb.maxY, bounds.maxY - inset)
+                )
+            }
             let fenceType: FenceType = entry.category == .animal ? .paddock : entry.category == .water ? .decorative : .garden
             fences.append(Fence(
                 id: "fence-\(object.id)",

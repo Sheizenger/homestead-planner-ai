@@ -15,9 +15,8 @@ import SwiftUI
 import HomesteadEngine
 
 enum ObjectSymbols {
-    static func name(for object: PlanObject) -> String {
-        if let specific = byType[object.typeId] { return specific }
-        return byCategory[object.category] ?? "square.dashed"
+    static func name(forType id: String) -> String {
+        byType[id] ?? ObjectLibrary[id].flatMap { byCategory[$0.category] } ?? "square.dashed"
     }
 
     private static let byType: [String: String] = [

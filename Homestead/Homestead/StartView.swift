@@ -1,0 +1,98 @@
+//
+//  StartView.swift
+//  Homestead
+//
+
+import SwiftUI
+import HomesteadCore
+
+/// What a new plan opens on: say it in your own words, or take a ready-made
+/// one and change it.
+struct StartView: View {
+    let workspace: Workspace
+    @State private var text = ""
+    @FocusState private var isWriting: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 28) {
+                VStack(spacing: 8) {
+                    Image(systemName: "house.and.flag.fill")
+                        .font(.system(size: 38))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.bottom, 4)
+                    Text(L("What would you like to build?"))
+                        .font(.system(size: 28, weight: .semibold))
+                    Text(L("Describe the place, or fill in the form on the left."))
+                        .foregroundStyle(.secondary)
+                }
+
+                VStack(alignment: .trailing, spacing: 10) {
+                    TextField(L("A family of 4, a garden and berries, a dozen hens, a sauna and a garage…"), text: $text, axis: .vertical)
+                        .textFieldStyle(.plain)
+                        .font(.title3)
+                        .lineLimit(3...6)
+                        .focused($isWriting)
+                        .onSubmit(begin)
+                    Button(L("Make a plan"), systemImage: "sparkles", action: begin)
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(16)
+                .background(.background.secondary, in: .rect(cornerRadius: 16))
+                .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L("Or start from one of these"))
+                        .font(.headline)
+                    HStack(spacing: 12) {
+                        ForEach(PlanTemplate.allCases) { template in
+                            Button { workspace.start(from: template) } label: { card(template) }
+                                .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: 660)
+            .padding(32)
+            .frame(maxWidth: .infinity)
+            .containerRelativeFrame(.vertical, alignment: .center) { length, _ in length }
+        }
+        .background(.background)
+        .onAppear { isWriting = true }
+    }
+
+    private func card(_ template: PlanTemplate) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: symbol(template))
+                .font(.title2)
+                .foregroundStyle(Theme.accent)
+                .frame(height: 26)
+            Text(L(template.title)).font(.headline)
+            Text(L(template.summary))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
+        .background(.background.secondary, in: .rect(cornerRadius: 14))
+        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
+        .contentShape(.rect(cornerRadius: 14))
+    }
+
+    private func symbol(_ template: PlanTemplate) -> String {
+        switch template {
+        case .family: return "house.fill"
+        case .riverside: return "water.waves"
+        case .farm: return "carrot.fill"
+        }
+    }
+
+    private func begin() {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        workspace.start(from: text)
+    }
+}

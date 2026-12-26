@@ -1,0 +1,107 @@
+// Drives the bundled viewer the way a hand on a trackpad does, in a real
+// browser: what the app shows is this same file.
+//
+//   node test.cjs plan.json [more.json …]
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const page_ = path.resolve(__dirname, '../Homestead/Homestead/SceneViewer.html');
+
+let failed = 0;
+const check = (name, ok, detail = '') => { if (!ok) { failed++; console.log(`✘ ${name} ${detail}`); } else console.log(`✔ ${name}`); };
+
+async function run(browser, file) {
+  const plan = JSON.parse(fs.readFileSync(file)), tag = path.basename(file, '.json');
+  const page = await browser.newPage({ viewport: { width: 640, height: 440 } });
+  const problems = [];
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()));
+  page.on('pageerror', (e) => problems.push(e.message));
+  page.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) problems.push('asked the network for ' + r.url()); });
+  await page.addInitScript(() => { window.sent = []; window.webkit = { messageHandlers: { homestead: { postMessage: (m) => window.sent.push(m) } } }; });
+  await page.goto('file://' + page_);
+  await page.waitForFunction(() => window.homestead?.ready, null, { timeout: 60000 });
+  const tell = (f, a) => page.evaluate(f, a);
+  const last = (type) => tell((type) => window.sent.filter((m) => m.type === type).at(-1), type);
+  // Frozen: drawn when asked, because the software renderer this runs on is
+  // too slow to animate water and be clicked at once.
+  const redraw = () => tell(() => homestead.freeze(true));
+  await tell((plan) => { homestead.freeze(true); homestead.setOptions({ editable: true }); homestead.setPlan(plan); homestead.view(0.5, 0.8); homestead.freeze(true); }, plan);
+
+  // Where on the screen is the middle of an object, at a given height?
+  const spot = (id) => tell((id) => {
+    const { THREE, camera, land, pieces } = homestead.probe, o = pieces.get(id).userData.object;
+    const box = o.roofOf && new THREE.Box3().setFromObject(pieces.get(id)); // up on a roof, not on the ground under it
+    const v = (box ? box.getCenter(new THREE.Vector3()).setY(box.max.y) : new THREE.Vector3(o.x - land.cx, land.grade(o.x, o.y) + 0.3, o.y - land.cz)).project(camera), c = document.getElementById('view');
+    return { x: (v.x + 1) / 2 * c.clientWidth, y: (1 - v.y) / 2 * c.clientHeight };
+  }, id);
+
+  check(`${tag}: says it is ready`, (await last('ready'))?.type === 'ready');
+
+  // Every object can be picked by pointing at it. What stands in front of
+  // another is allowed to win, so ask from straight above, where nothing does.
+  await tell(() => { homestead.view(0, 0.001); homestead.freeze(true); });
+  const missed = [];
+  for (const o of plan.objects) {
+    const at = await spot(o.id), id = await tell((at) => { homestead.probe.aim({ clientX: at.x, clientY: at.y }); return homestead.probe.hit(); }, at);
+    if (id !== o.id && !plan.objects.some((p) => p.roofOf === o.id && p.id === id)) missed.push(`${o.type} → ${id}`);
+  }
+  check(`${tag}: every object answers to a click on it`, !missed.length, missed.join(', '));
+
+  const movable = plan.objects.find((o) => o.type === 'shed') ?? plan.objects.find((o) => !o.roofOf && o.type !== 'house');
+  let at = await spot(movable.id);
+  await page.mouse.click(at.x, at.y);
+  check(`${tag}: a click selects`, (await last('select'))?.id === movable.id, JSON.stringify(await last('select')));
+  check(`${tag}: a click moves nothing`, !(await last('move')));
+
+  await page.mouse.move(at.x, at.y); await page.mouse.down();
+  await page.mouse.move(at.x + 30, at.y + 12, { steps: 4 }); await page.mouse.move(at.x + 45, at.y + 20, { steps: 3 });
+  await page.mouse.up();
+  const moved = await last('move');
+  check(`${tag}: a drag moves the selected object`, moved?.id === movable.id && moved.x > movable.x + 1 && moved.y > movable.y + 0.2, JSON.stringify(moved));
+  check(`${tag}: and lands on the half-metre grid`, moved && [moved.x, moved.y].every((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6), JSON.stringify(moved));
+
+  await page.keyboard.press('Backspace');
+  check(`${tag}: Delete is passed on to the app`, (await last('key'))?.key === 'delete');
+
+  // A pinned object stays where it is.
+  await tell(([plan, id]) => { const p = structuredClone(plan); p.objects.find((o) => o.id === id).locked = true; window.sent = []; homestead.setPlan(p); homestead.select(id); }, [plan, movable.id]);
+  at = await spot(movable.id);
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 50, at.y + 20, { steps: 5 }); await page.mouse.up();
+  check(`${tag}: a locked object does not move`, !(await last('move')));
+
+  // Turning the view is a drag on open ground, and changes no plan.
+  await tell((plan) => { homestead.setPlan(plan); homestead.select(null); homestead.view(0.5, 0.8); window.sent = []; }, plan);
+  const before = await tell(() => homestead.probe.camera.position.toArray());
+  await page.mouse.move(8, 400); await page.mouse.down(); await page.mouse.move(150, 370, { steps: 5 }); await page.mouse.up(); await redraw();
+  const after = await tell(() => homestead.probe.camera.position.toArray());
+  check(`${tag}: dragging the ground turns the view`, Math.hypot(...after.map((v, i) => v - before[i])) > 2);
+  check(`${tag}: and moves nothing`, !(await last('move')));
+  const kept = await tell(() => homestead.probe.camera.position.toArray());
+  await tell((plan) => homestead.setPlan(plan), plan);
+  check(`${tag}: an edit keeps the camera where it is`, (await tell(() => homestead.probe.camera.position.toArray())).every((v, i) => Math.abs(v - kept[i]) < 1e-6));
+
+  await page.click('#names'); await redraw();
+  const labels = await page.$$eval('.label', (all) => all.filter((l) => l.style.visibility !== 'hidden').map((l) => l.textContent));
+  check(`${tag}: names can be shown`, labels.length >= plan.objects.length * 0.3, `${labels.length} of ${plan.objects.length}`);
+  await page.click('#fit'); await page.click('#compass'); await page.click('#top'); await redraw();
+
+  // Something is on the screen, and it is not one flat colour.
+  const picture = await tell(() => homestead.picture(1200));
+  check(`${tag}: makes a picture for export`, picture.startsWith('data:image/png') && picture.length > 300000, String(picture.length));
+
+  // Rebuilding over and over, as editing does, must not pile up.
+  const count = () => tell(() => { const m = homestead.probe.renderer.info.memory; return m.geometries + m.textures; });
+  const settle = async (n) => { for (let i = 0; i < n; i++) await tell((plan) => { homestead.setPlan(plan); homestead.freeze(true); }, plan); return count(); };
+  const first = await settle(2), later = await settle(4);
+  check(`${tag}: rebuilding leaks nothing`, later <= first + 2, `${first} → ${later}`);
+
+  check(`${tag}: no errors, and nothing asked of the network`, !problems.length, problems.slice(0, 3).join(' | '));
+  await page.close();
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  await Promise.all(process.argv.slice(2).map((file) => run(browser, file)));
+  await browser.close();
+  console.log(failed ? `${failed} failed` : 'viewer ok');
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.log(e.stack); process.exit(1); });

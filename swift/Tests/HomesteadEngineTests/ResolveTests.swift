@@ -12,18 +12,28 @@ struct ResolveTests {
         return Brief(structuredInputs: inputs)
     }
 
-    /// A plan with at least one positional warning, so the tests below are
-    /// exercising a real one rather than a constructed toy.
+    /// A generated plan with one thing dragged somewhere it should not be:
+    /// the compost up against the well. (The planner used to do this sort of
+    /// thing by itself often enough to test on; it no longer obliges.)
     private static func plannedCase() -> (plot: Plot, layout: Layout, warning: Warning)? {
         let plot = Plot(boundary: PlotShape.rectangle(width: 80, height: 60))
         for seed in 1...12 {
-            let layout = Generate.variant(plot: plot, brief: brief(), mode: .beautyBalanced, seed: seed)
-            let fixable = layout.warnings.first { warning in
-                warning.objectIds.count >= 1
-                    && (Constraints.all.contains { $0.id == warning.ruleId }
-                        || Constraints.boundarySetbacks.contains { $0.id == warning.ruleId })
+            var layout = Generate.variant(plot: plot, brief: brief(), mode: .beautyBalanced, seed: seed)
+            guard let well = layout.objects.first(where: { $0.typeId == "well" }),
+                  let index = layout.objects.firstIndex(where: { $0.typeId == "compost" }) else { continue }
+            let size = layout.objects[index].transform
+            for dx in [4.0, -4] {
+                var moved = size
+                moved.x = well.transform.x + dx; moved.y = well.transform.y
+                let isFree = layout.objects.allSatisfy { $0.typeId == "compost" || !$0.transform.aabb.overlaps(moved.aabb, margin: 0.3) }
+                guard isFree, Polygon.contains(moved, polygon: plot.boundary) else { continue }
+                layout.objects[index].transform = moved
+                layout.warnings = Warnings.compute(
+                    objects: layout.objects, fences: layout.fences, analytics: layout.analytics, plot: plot,
+                    householdSize: 4, climateZone: .temperate, crops: []
+                )
+                if let warning = layout.warnings.first(where: { $0.ruleId == "well-tank-water-quality" }) { return (plot, layout, warning) }
             }
-            if let fixable { return (plot, layout, fixable) }
         }
         return nil
     }

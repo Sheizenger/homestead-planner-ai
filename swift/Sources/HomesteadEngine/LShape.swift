@@ -13,6 +13,21 @@ import Foundation
 /// measured from it, and the courtyard is the house's own private corner, not
 /// somewhere a shed could go — so nothing in the placer or the frozen
 /// fixtures moves. What changes is the form standing inside it.
+extension PlanObject {
+    /// Ground this actually covers, in square metres. The transform is a
+    /// bounding box; an L-shaped house fills about two thirds of its own.
+    public var footprintAreaM2: Double {
+        typeId == "house-l" ? LShape.area(of: transform) : transform.width * transform.height
+    }
+
+    /// On the ground, rather than on somebody's roof.
+    public var isRoofMounted: Bool { metadata["roofMounted"]?.boolValue == true }
+
+    func areaM2(_ policy: Constraints.SeparationPolicy) -> Double {
+        policy == .corrected ? footprintAreaM2 : transform.width * transform.height
+    }
+}
+
 public enum LShape {
     /// How deep each wing is, as a fraction of the box's shorter side.
     ///

@@ -135,7 +135,8 @@ public enum Placement {
         mode: PlanningMode,
         seed: Int,
         region: RegulatoryRegion = .generic,
-        policy: Constraints.SeparationPolicy = .corrected
+        policy: Constraints.SeparationPolicy = .corrected,
+        keepsEveryRule: Bool = true
     ) -> Result {
         let rand = RandomStream(seed: seed)
         let bounds = plot.bounds ?? Rect(minX: 0, minY: 0, width: 0, height: 0)
@@ -160,13 +161,14 @@ public enum Placement {
         // A stable sort with an explicit tie-break: JavaScript's `sort` is
         // stable and Swift's is not, and the comparator ties whenever two
         // items share a tier and an area — routine among same-type crops.
-        let sorted = program.enumerated().sorted { lhs, rhs in
+        var sorted = program.enumerated().sorted { lhs, rhs in
             let tierDiff = tier(of: lhs.element.typeId) - tier(of: rhs.element.typeId)
             if tierDiff != 0 { return tierDiff < 0 }
             let areaDiff = (rhs.element.size.width * rhs.element.size.height) - (lhs.element.size.width * lhs.element.size.height)
             if areaDiff != 0 { return areaDiff < 0 }
             return lhs.offset < rhs.offset
         }.map(\.element)
+        if policy == .corrected { sorted = anchored(sorted) }
 
         var placed: [PlanObject] = plot.existingObjects.map { existing in
             let category = ObjectLibrary[existing.type]?.category ?? .residential
@@ -301,20 +303,22 @@ public enum Placement {
             let searchBounds = isWaterLoving ? waterfrontBounds! : bounds
             let avoidBounds = isWaterLoving ? nil : waterfrontBounds
 
-            var best = searchBestCandidate(
-                plot: plot, bounds: searchBounds, step: step, width: width, height: height,
-                entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
-                rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
-                policy: policy, gate: gate(houseCenter)
-            )
-            for shrink in [0.8, 0.6, 0.45] {
-                if best != nil { break }
-                best = searchBestCandidate(
-                    plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
-                    entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
-                    rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
-                    policy: policy, gate: gate(houseCenter)
-                )
+            // Every distance the plan will be judged on, if there is anywhere
+            // that keeps them all; then without insisting on what should be
+            // close together; then only what must be kept; then the same again for something smaller. Without the first step the
+            // house stood two metres from the fence and the plan opened with a
+            // warning about it.
+            var best: Candidate?
+            search: for shrink in [1, 0.8, 0.6, 0.45] {
+                for care in policy == .corrected && keepsEveryRule ? [Care.distancesAndTies, .tiesCloseIn, .distances, .hardRules] : [.hardRules] {
+                    best = searchBestCandidate(
+                        plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
+                        entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
+                        rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
+                        policy: policy, gate: gate(houseCenter), care: care
+                    )
+                    if best != nil { break search }
+                }
             }
             guard let chosen = best else {
                 unplaced.append(item)
@@ -353,6 +357,97 @@ public enum Placement {
     /// house's own road-facing bias are what bind, not this.
     private static let garageGatePull = 2.0
 
+    /// The free ground nearest to `point` that takes something of this size.
+    ///
+    /// Tries first for a spot that also keeps every required distance, and
+    /// settles for one that merely overlaps nothing: the user asked for the
+    /// object, and a warning about it is more use than a refusal.
+    public static func freeSpot(
+        for typeId: String, size: Size, near point: Point, objects: [PlanObject], plot: Plot, rotationDeg: Double = 0
+    ) -> Transform? {
+        guard let entry = ObjectLibrary[typeId], let bounds = plot.bounds else { return nil }
+        let water = WaterfrontModel.bounds(of: plot)
+        let afloat = waterLovingTypes.contains(typeId)
+        if afloat, water == nil { return nil }
+        let area = afloat ? water! : bounds
+        let rules = Constraints.all(for: plot.regulatoryRegion ?? .generic, policy: .corrected)
+            .filter { $0.hard && ($0.kind == .separation || $0.kind == .safety) }
+        let ground = objects.filter { !$0.isRoofMounted }
+
+        func keepsDistances(_ transform: Transform) -> Bool {
+            !rules.contains { rule in
+                guard let minimum = rule.minDistance else { return false }
+                return ground.contains { other in
+                    guard let otherEntry = ObjectLibrary[other.typeId] else { return false }
+                    let applies = (Constraints.matches(entry, rule.subjectTypes) && Constraints.matches(otherEntry, rule.relatedTypes))
+                        || (Constraints.matches(entry, rule.relatedTypes) && Constraints.matches(otherEntry, rule.subjectTypes))
+                    return applies && Constraints.separation(transform, other.transform, .corrected) < minimum
+                }
+            }
+        }
+
+        let step = max(0.5, min(area.width, area.height) / 60)
+        var nearest: (distance: Double, transform: Transform)?
+        var compliant: (distance: Double, transform: Transform)?
+        for rotation in size.width == size.height ? [rotationDeg] : [rotationDeg, rotationDeg + 90] {
+            var y = area.minY + step / 2
+            while y < area.maxY {
+                var x = area.minX + step / 2
+                while x < area.maxX {
+                    let away = distance(Point(x: x, y: y), point)
+                    let candidate = Transform(x: x, y: y, width: size.width, height: size.height, rotationDeg: rotation.truncatingRemainder(dividingBy: 360))
+                    x += step
+                    if let compliant, away >= compliant.distance { continue }
+                    let box = candidate.aabb
+                    guard box.minX >= bounds.minX, box.maxX <= bounds.maxX, box.minY >= bounds.minY, box.maxY <= bounds.maxY,
+                          Polygon.contains(candidate, polygon: plot.boundary) else { continue }
+                    if !afloat {
+                        if let water, box.overlaps(water) { continue }
+                        if let clear = Constraints.boundaryClearance(candidate, boundary: plot.boundary, .corrected), clear < boundaryMargin { continue }
+                    }
+                    if ground.contains(where: { box.overlaps($0.transform.aabb, margin: 1.2) }) { continue }
+                    if nearest == nil || away < nearest!.distance { nearest = (away, candidate) }
+                    if keepsDistances(candidate) { compliant = (away, candidate) }
+                }
+                y += step
+            }
+        }
+        return compliant?.transform ?? nearest?.transform
+    }
+
+    /// What belongs beside something is placed straight after it, while there
+    /// is still room there. Largest-first left the pump house looking for a
+    /// place near the well once the orchard had been put round it, and the
+    /// pool wherever the goats were not.
+    private static func anchored(_ items: [Sizing.ProgramItem]) -> [Sizing.ProgramItem] {
+        let beside: [(follower: String, anchors: Set<String>)] = [
+            // Last here is nearest: the garage has first call on the road side.
+            ("pool", ObjectLibrary.houseTypeIDs), ("patio", ObjectLibrary.houseTypeIDs), ("garage", ObjectLibrary.houseTypeIDs),
+            ("inverter-room", ["solar-array"]), ("battery-room", ["solar-array", "micro-hydro"]), ("pump", ["well"]), ("water-tank", ["pump"]),
+        ]
+        var items = items
+        for (follower, anchors) in beside {
+            guard let from = items.firstIndex(where: { $0.typeId == follower }) else { continue }
+            let item = items.remove(at: from)
+            let after = items.lastIndex { anchors.contains($0.typeId) }
+            items.insert(item, at: after.map { $0 + 1 } ?? from)
+        }
+        return items
+    }
+
+    /// How much a place has to satisfy before it is considered at all. What
+    /// is not insisted on still counts for or against it in the score.
+    enum Care {
+        case distancesAndTies
+        /// The same, without the breathing space a roomy plot allows.
+        case tiesCloseIn
+        case distances, hardRules
+        var keepsTies: Bool { self == .distancesAndTies || self == .tiesCloseIn }
+    }
+
+    /// Metres kept clear inside the boundary whatever the regional rules say.
+    static let boundaryMargin = 1.0
+
     private static func searchBestCandidate(
         plot: Plot,
         bounds: Rect,
@@ -368,8 +463,17 @@ public enum Placement {
         avoidBounds: Rect?,
         region: RegulatoryRegion,
         policy: Constraints.SeparationPolicy,
-        gate: Point?
+        gate: Point?,
+        care: Care
     ) -> Candidate? {
+        let rules = Constraints.all(for: region, policy: policy).filter {
+            ($0.hard || care != .hardRules) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
+        }
+        // Near enough, too: the battery room by the panels, the pump by the well.
+        let ties = !care.keepsTies ? [] : Constraints.all(for: region, policy: policy).filter { $0.kind == .adjacency && $0.maxDistance != nil }
+        let margin = care != .hardRules
+            ? Constraints.boundarySetbacks(for: region).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(boundaryMargin, max)
+            : boundaryMargin
         let orientations = width == height ? [0] : [0, 90]
         var best: Candidate?
 
@@ -392,13 +496,17 @@ public enum Placement {
                     let aabb = transform.aabb
                     if let avoidBounds, aabb.overlaps(avoidBounds) { continue }
 
-                    let overlaps = placed.contains { aabb.overlaps($0.transform.aabb, margin: layout.spacingPad) }
+                    let overlaps = placed.contains { aabb.overlaps($0.transform.aabb, margin: care == .tiesCloseIn ? 1.5 : layout.spacingPad) }
                     if overlaps { continue }
 
-                    let hardViolation = Constraints.all(for: region, policy: policy).contains { constraint in
-                        guard constraint.hard,
-                              constraint.kind == .separation || constraint.kind == .safety,
-                              let minDistance = constraint.minDistance
+                    // Eaves, a path round the back, somewhere to stand and
+                    // mend the fence: nothing is built on the property line.
+                    if policy == .corrected, avoidBounds != nil || !waterLovingTypes.contains(entry.id),
+                       let clearance = Constraints.boundaryClearance(transform, boundary: plot.boundary, policy),
+                       clearance < margin { continue }
+
+                    let hardViolation = rules.contains { constraint in
+                        guard let minDistance = constraint.minDistance
                         else { return false }
                         // Checked both ways: a pair like well/septic must not
                         // end up close together regardless of which of the
@@ -410,6 +518,7 @@ public enum Placement {
                         let asRelated = Constraints.matches(entry, constraint.relatedTypes)
                         guard asSubject || asRelated else { return false }
                         return placed.contains { other in
+                            if policy == .corrected, other.isRoofMounted { return false }
                             guard let otherEntry = ObjectLibrary[other.typeId] else { return false }
                             let otherMatches = asSubject
                                 ? Constraints.matches(otherEntry, constraint.relatedTypes)
@@ -419,6 +528,17 @@ public enum Placement {
                         }
                     }
                     if hardViolation { continue }
+
+                    let isTooFar = ties.contains { tie in
+                        let asSubject = Constraints.matches(entry, tie.subjectTypes), asRelated = Constraints.matches(entry, tie.relatedTypes)
+                        guard asSubject || asRelated else { return false }
+                        return placed.contains { other in
+                            guard let otherEntry = ObjectLibrary[other.typeId],
+                                  Constraints.matches(otherEntry, asSubject ? tie.relatedTypes : tie.subjectTypes) else { return false }
+                            return Constraints.separation(transform, other.transform, policy) > tie.maxDistance!
+                        }
+                    }
+                    if isTooFar { continue }
 
                     let candidate = scoreCandidate(
                         transform: transform, entry: entry, placed: placed, houseCenter: houseCenter,

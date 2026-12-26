@@ -2,97 +2,62 @@
 //  HomesteadApp.swift
 //  Homestead
 //
-//  The store lives here rather than in ContentView so the File and Edit
-//  menus can reach it — a plan you can't save or undo isn't a plan you'd
-//  trust with an afternoon's work.
-//
 
 import SwiftUI
-import AppKit
-import UniformTypeIdentifiers
+import HomesteadEngine
 import HomesteadCore
 
 @main
 struct HomesteadApp: App {
-    @State private var store = PlanStore()
+    @State private var workspace = Workspace()
+    @Environment(\.scenePhase) private var phase
+    @AppStorage("costRegion") private var costRegion = CostChoice.regionID
+    @AppStorage("currency") private var currency = CostChoice.currency
 
     var body: some Scene {
-        WindowGroup {
-            ContentView(store: store)
+        Window(L("Homestead"), id: "main") {
+            ContentView(workspace: workspace)
+                .tint(Theme.accent)
         }
-        .defaultSize(width: 1280, height: 840)
+        .defaultSize(width: 1_440, height: 900)
         .windowToolbarStyle(.unified)
-        .commands {
-            CommandGroup(replacing: .newItem) {
-                Button("New Plan") { newPlan() }
-                    .keyboardShortcut("n", modifiers: .command)
-                Button("Open…") { openPlan() }
-                    .keyboardShortcut("o", modifiers: .command)
-            }
-            CommandGroup(replacing: .saveItem) {
-                Button("Save") { savePlan(forcingPrompt: false) }
-                    .keyboardShortcut("s", modifiers: .command)
-                    .disabled(!store.hasUnsavedChanges && store.fileURL != nil)
-                Button("Save As…") { savePlan(forcingPrompt: true) }
-                    .keyboardShortcut("s", modifiers: [.command, .shift])
-            }
-            CommandGroup(replacing: .undoRedo) {
-                Button("Undo") { store.undo() }
-                    .keyboardShortcut("z", modifiers: .command)
-                    .disabled(!store.canUndo)
-                Button("Redo") { store.redo() }
-                    .keyboardShortcut("z", modifiers: [.command, .shift])
-                    .disabled(!store.canRedo)
-            }
+        .onChange(of: phase) { if phase != .active { workspace.store.writeDraft() } }
+        .commands { commands }
+    }
+
+    @CommandsBuilder private var commands: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button(L("New Plan")) { workspace.newPlan() }.keyboardShortcut("n")
+            Button(L("Open…")) { workspace.openPlan() }.keyboardShortcut("o")
         }
-    }
-
-    private func newPlan() {
-        guard confirmDiscardingChanges() else { return }
-        store.reset()
-    }
-
-    private func openPlan() {
-        guard confirmDiscardingChanges() else { return }
-        let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
-        panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try store.open(from: url)
-        } catch {
-            present(error, title: "Couldn’t open that plan")
+        CommandGroup(replacing: .saveItem) {
+            Button(L("Save")) { workspace.savePlan(asking: false) }.keyboardShortcut("s")
+            Button(L("Save As…")) { workspace.savePlan(asking: true) }.keyboardShortcut("s", modifiers: [.command, .shift])
+            Divider()
+            Button(L("Export Picture…")) { workspace.exportPicture() }.keyboardShortcut("e").disabled(workspace.variant == nil)
+            Button(L("Export Report…")) {
+                workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
+            }
+            .keyboardShortcut("p").disabled(workspace.variant == nil)
         }
-    }
-
-    private func savePlan(forcingPrompt: Bool) {
-        if !forcingPrompt, store.fileURL != nil {
-            do { try store.saveToExistingFile() } catch { present(error, title: "Couldn’t save") }
-            return
+        CommandGroup(replacing: .undoRedo) {
+            Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo)
+            Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo)
         }
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "\(store.model.document.name).homestead.json"
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try store.save(to: url) } catch { present(error, title: "Couldn’t save") }
-    }
-
-    /// Unsaved work is the one thing this app can lose irreversibly, so
-    /// discarding it always asks first.
-    private func confirmDiscardingChanges() -> Bool {
-        guard store.hasUnsavedChanges else { return true }
-        let alert = NSAlert()
-        alert.messageText = "Discard unsaved changes?"
-        alert.informativeText = "This plan has changes that haven’t been saved."
-        alert.addButton(withTitle: "Discard")
-        alert.addButton(withTitle: "Cancel")
-        return alert.runModal() == .alertFirstButtonReturn
-    }
-
-    private func present(_ error: Error, title: String) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = error.localizedDescription
-        alert.runModal()
+        CommandMenu(L("Plan")) {
+            Button(L("Generate")) { workspace.generate() }.keyboardShortcut("g").disabled(workspace.isGenerating)
+            Button(L("Add…")) { workspace.showsPalette = true }.keyboardShortcut("a", modifiers: [.command, .shift]).disabled(workspace.variant == nil)
+            Divider()
+            Group {
+                Button(L("Rotate")) { workspace.rotateSelected() }.keyboardShortcut("r")
+                Button(L("Duplicate")) { workspace.duplicateSelected() }.keyboardShortcut("d")
+                Button(L("Lock or Unlock")) { workspace.toggleLock() }.keyboardShortcut("l")
+                Button(L("Delete")) { workspace.deleteSelected() }.keyboardShortcut(.delete)
+            }
+            .disabled(workspace.selectedObject == nil)
+            Divider()
+            Button(L("Fit the plot")) { workspace.scene.fit() }.keyboardShortcut("0").disabled(workspace.variant == nil)
+            Button(L("From above")) { workspace.scene.toggleTop() }.keyboardShortcut("t").disabled(workspace.variant == nil)
+        }
     }
 }

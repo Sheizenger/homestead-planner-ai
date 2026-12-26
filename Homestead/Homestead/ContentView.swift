@@ -2,326 +2,178 @@
 //  ContentView.swift
 //  Homestead
 //
-//  Brief on the left, plan on the right. Everything reads from ProjectModel
-//  — no new logic in the view layer, per AGENTS.md's three-layer split — and
-//  every mutation goes through PlanStore.edit, which is what makes undo
-//  uniform.
-//
-//  Laid out with HSplitView rather than NavigationSplitView: on macOS the
-//  latter's default style floats the sidebar over the detail column, which
-//  put the brief on top of the plan.
+//  What you want on the left, the place itself in the middle, what it adds up
+//  to on the right.
 //
 
 import SwiftUI
 import HomesteadEngine
 import HomesteadCore
 
-enum PlanViewMode: String, CaseIterable, Identifiable {
-    case plan, axonometric
-    var id: String { rawValue }
-
-    var label: String { self == .plan ? "Plan" : "3D" }
-    var symbol: String { self == .plan ? "square.grid.2x2" : "cube" }
-}
-
 struct ContentView: View {
-    @Bindable var store: PlanStore
+    @Bindable var workspace: Workspace
+    @State private var renaming: Variant.ID?
+    @State private var newName = ""
+    @AppStorage("costRegion") private var costRegion = CostChoice.regionID
+    @AppStorage("currency") private var currency = CostChoice.currency
 
-    @State private var mode: PlanningMode = .beautyBalanced
-    @State private var viewMode: PlanViewMode = .plan
-    @State private var showsDimensions = false
-    @State private var selectedVariantID: Variant.ID?
-    @State private var selectedObjectID: String?
-    @State private var selectedWarningID: String?
-    @State private var viewport = Viewport()
+    private var model: ProjectModel { workspace.model }
 
-    private var model: ProjectModel { store.model }
-
-    private var selectedVariant: Variant? {
-        guard let id = selectedVariantID else { return nil }
-        return model.variant(id)
-    }
-
-    private var selectedObject: PlanObject? {
-        guard let id = selectedObjectID else { return nil }
-        return selectedVariant?.objects.first { $0.id == id }
-    }
-
-    /// The objects a selected warning is about. A warning names them by
-    /// label; on a plan of fifteen objects that isn't enough to find them.
-    private func highlightedObjectIDs(in variant: Variant) -> Set<String> {
-        guard let id = selectedWarningID,
-              let warning = model.warnings(for: variant.id).first(where: { $0.id == id })
-        else { return [] }
-        return Set(warning.objectIds)
+    /// Everything the 3D view depends on, so that it is redrawn when one of
+    /// them changes and not otherwise.
+    private struct Shown: Equatable {
+        var plot: Plot
+        var variant: Variant?
     }
 
     var body: some View {
         HSplitView {
-            VStack(spacing: 0) {
-                BriefEditorView(model: model, edit: store.edit)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Divider()
-                generateBar
-            }
-            // `maxHeight: .infinity` is the load-bearing part. Without it the
-            // column sized itself to its content's ideal height and sat
-            // centred in the pane, and the form's ideal height resolved to a
-            // single row — so the whole brief was one "Width" field with a
-            // fifth of the window above and below it, and no scrollbar to
-            // suggest there was more.
-            .frame(minWidth: 290, idealWidth: 340, maxWidth: 460, maxHeight: .infinity)
-
-            detailPane
-                .frame(minWidth: 560, maxHeight: .infinity)
+            SidebarView(workspace: workspace)
+                .frame(minWidth: 300, idealWidth: 330, maxWidth: 420, maxHeight: .infinity)
+            stage
+                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
+                .layoutPriority(1)
         }
-        .frame(minWidth: 960, minHeight: 640)
-        .toolbar {
-            ToolbarItem {
-                Picker("View", selection: $viewMode.animation(.easeInOut(duration: 0.25))) {
-                    ForEach(PlanViewMode.allCases) { mode in
-                        Label(mode.label, systemImage: mode.symbol).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-            }
-            ToolbarItem {
-                Toggle(isOn: $showsDimensions) {
-                    Label("Dimensions", systemImage: "ruler")
-                }
-                .toggleStyle(.button)
-            }
-            if !model.document.variants.isEmpty {
-                ToolbarItem {
-                    Picker("Variant", selection: $selectedVariantID) {
-                        ForEach(model.document.variants) { variant in
-                            Text(variant.strategyLabel).tag(variant.id as Variant.ID?)
-                        }
-                    }
-                    .pickerStyle(.menu)
-                }
-            }
+        .frame(minWidth: 1_060, minHeight: 640)
+        .inspector(isPresented: $workspace.showsInspector) {
+            InspectorView(workspace: workspace)
+                .inspectorColumnWidth(min: 290, ideal: 330, max: 440)
         }
-        .onAppear { selectedVariantID = model.activeVariant?.id }
-        .onChange(of: selectedVariantID) {
-            selectedObjectID = nil
-            selectedWarningID = nil
+        .toolbar { toolbar }
+        .navigationTitle(model.document.name)
+        .navigationSubtitle(subtitle)
+        .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant), initial: true) { _, now in
+            workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
         }
-        // Opening a file swaps the whole document, so the selection that
-        // pointed into the old one has to go with it.
-        .onChange(of: model.document.id) {
-            selectedVariantID = model.activeVariant?.id
-            selectedObjectID = nil
-            selectedWarningID = nil
+        .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
+        .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField(L("Name"), text: $newName)
+            Button(L("Rename")) { if let renaming { workspace.rename(renaming, to: newName) } }
+            Button(L("Cancel"), role: .cancel) {}
         }
     }
 
-    @ViewBuilder
-    private var detailPane: some View {
-        if let variant = selectedVariant {
-            VStack(spacing: 0) {
-                if model.isStale(variant.id) { staleBanner }
-                VSplitView {
-                    ZStack {
-                        switch viewMode {
-                        case .plan:
-                            PlanCanvasView(
-                                plot: model.document.plot,
-                                variant: variant,
-                                viewport: $viewport,
-                                selectedObjectID: $selectedObjectID,
-                                highlightedObjectIDs: highlightedObjectIDs(in: variant),
-                                showsDimensions: showsDimensions,
-                                moveObject: { id, delta, committed in
-                                    drag(id, by: delta, in: variant.id, committed: committed)
-                                }
-                            )
-                            .transition(.opacity)
-                        case .axonometric:
-                            SceneViewContainer(
-                                plot: model.document.plot,
-                                variant: variant,
-                                selectedObjectID: $selectedObjectID,
-                                highlightedObjectIDs: highlightedObjectIDs(in: variant)
-                            )
-                            .transition(.opacity)
-                        }
-                    }
-                    .frame(minHeight: 320)
-
-                    VStack(spacing: 0) {
-                        if let object = selectedObject {
-                            selectionBar(for: object, in: variant)
-                            Divider()
-                        }
-                        WarningsListView(
-                            warnings: model.warnings(for: variant.id),
-                            selectedWarningID: $selectedWarningID,
-                            applyFix: { warning in fix(warning, in: variant.id) }
-                        )
-                    }
-                    .frame(minHeight: 150, idealHeight: 210)
-                }
-            }
-        } else {
-            ContentUnavailableView(
-                "No plan yet",
-                systemImage: "sparkles",
-                description: Text("Describe the homestead on the left, then press Generate.")
-            )
-        }
+    private var subtitle: String {
+        L("%@ m²", Format.number(Polygon.area(model.document.plot.boundary)))
     }
 
-    /// One undo step per fix, labelled with what it did — a plan that moved
-    /// on its own is exactly the kind of change you want to be able to take
-    /// back in one keystroke.
-    private func fix(_ warning: Warning, in variantID: Variant.ID) -> Resolve.Fix? {
-        var applied: Resolve.Fix?
-        store.edit(warning.suggestedFix?.label ?? "Fix Warning") {
-            applied = model.applyFix(for: warning, in: variantID)
-        }
-        return applied
+    private var warnedIDs: [String] {
+        guard let variant = workspace.variant else { return [] }
+        let warnings = model.warnings(for: variant.id)
+        if let id = workspace.selectedWarningID, let warning = warnings.first(where: { $0.id == id }) { return warning.objectIds }
+        return Array(Set(warnings.filter { $0.severity == .critical }.flatMap(\.objectIds))).sorted()
     }
 
-    /// Live movement applies straight to the model; the undo step is opened
-    /// once at the start of the gesture and closed once at its end, so a drag
-    /// undoes as one action rather than as sixty.
-    private func drag(_ objectID: String, by delta: Point, in variantID: Variant.ID, committed: Bool) {
-        if committed {
-            store.endInteractiveEdit("Move Object")
-            return
-        }
-        store.beginInteractiveEdit()
-        guard let object = model.variant(variantID)?.objects.first(where: { $0.id == objectID }) else { return }
-        var transform = object.transform
-        transform.x += delta.x
-        transform.y += delta.y
-        model.moveObject(objectID, in: variantID, to: transform)
+    private func viewerPlan(plot: Plot, variant: Variant) -> ViewerPlan {
+        var plan = ViewerPlan(plot: plot, variant: variant)
+        for index in plan.objects.indices { plan.objects[index].label = L(plan.objects[index].label) }
+        for index in plan.zones.indices { plan.zones[index].label = L(plan.zones[index].label) }
+        return plan
     }
 
-    private var generateBar: some View {
-        VStack(spacing: 8) {
-            Picker("Mode", selection: $mode) {
-                ForEach(PlanningMode.allCases, id: \.self) { mode in
-                    Text(label(for: mode)).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
+    // MARK: - The middle
 
-            Button {
-                generate()
-            } label: {
-                Label("Generate", systemImage: "sparkles").frame(maxWidth: .infinity)
+    private var stage: some View {
+        ZStack {
+            SceneView(controller: workspace.scene)
+                .opacity(workspace.variant == nil ? 0 : 1)
+            if workspace.variant == nil {
+                StartView(workspace: workspace)
+                    .transition(.opacity)
             }
-            .keyboardShortcut("g", modifiers: .command)
-            .controlSize(.large)
+            if let failure = workspace.scene.failure {
+                ContentUnavailableView(L("No 3D view"), systemImage: "cube.transparent", description: Text(failure))
+                    .background(.background)
+            }
         }
-        .padding(12)
-        .background(.bar)
+        .animation(.easeOut(duration: 0.3), value: workspace.variant == nil)
+        .overlay(alignment: .top) {
+            if let variant = workspace.variant, model.isStale(variant.id) { staleBanner }
+        }
+        .overlay(alignment: .bottom) {
+            if let notice = workspace.notice {
+                Label(notice.text, systemImage: notice.symbol)
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.regularMaterial, in: .capsule)
+                    .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+                    .padding(.bottom, 70)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .overlay {
+            if workspace.isGenerating {
+                ProgressView(L("Laying out the plan…"))
+                    .padding(22)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 16))
+            }
+        }
     }
 
     private var staleBanner: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            Text("The brief changed since this plan was generated.")
-            Spacer()
-            Button("Regenerate") { generate() }
+        HStack(spacing: 10) {
+            Text(L("You’ve changed what you want since this plan was made."))
+            Button(L("New plan")) { workspace.generate() }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
         }
         .font(.callout)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.orange.opacity(0.12))
+        .padding(.leading, 14).padding(.trailing, 7).padding(.vertical, 6)
+        .background(.regularMaterial, in: .capsule)
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .padding(.top, 14)
     }
 
-    private func generate() {
-        var newID: Variant.ID?
-        store.edit("Generate Plan") {
-            let id = model.generateVariant(mode: mode, seed: Int.random(in: 0..<1_000_000))
-            model.setActiveVariant(id)
-            newID = id
-        }
-        if let newID {
-            selectedVariantID = newID
-            selectedObjectID = nil
-        }
-    }
+    // MARK: - Toolbar
 
-    @ViewBuilder
-    private func selectionBar(for object: PlanObject, in variant: Variant) -> some View {
-        HStack(spacing: 14) {
-            Label(object.label, systemImage: ObjectSymbols.name(for: object))
-                .font(.headline)
-
-            HStack(spacing: 4) {
-                Text("W").font(.caption).foregroundStyle(.secondary)
-                Stepper(value: dimension(of: object, in: variant, axis: .width), in: 1...120, step: 0.5) {
-                    Text("\(object.transform.width, specifier: "%.1f") m").monospacedDigit()
+    @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        if let current = workspace.variant {
+            ToolbarItem(placement: .navigation) {
+                Menu {
+                    ForEach(model.document.variants) { variant in
+                        Button { workspace.show(variant.id) } label: {
+                            if variant.id == current.id {
+                                Label(workspace.title(of: variant), systemImage: "checkmark")
+                            } else {
+                                Text(workspace.title(of: variant))
+                            }
+                        }
+                    }
+                    Divider()
+                    Button(L("Rename…")) { newName = workspace.title(of: current); renaming = current.id }
+                    Button(L("Delete this plan"), role: .destructive) { workspace.deleteVariant(current.id) }
+                } label: {
+                    Label(workspace.title(of: current), systemImage: current.mode.symbol).labelStyle(.titleAndIcon)
                 }
-                Text("D").font(.caption).foregroundStyle(.secondary)
-                Stepper(value: dimension(of: object, in: variant, axis: .height), in: 1...120, step: 0.5) {
-                    Text("\(object.transform.height, specifier: "%.1f") m").monospacedDigit()
-                }
+                .help(L("Plans made so far"))
             }
-            .font(.callout)
-
-            Spacer()
-
-            Button {
-                store.edit("Rotate Object") { model.rotateObject90(object.id, in: variant.id) }
+        }
+        ToolbarItemGroup {
+            Button { workspace.store.undo() } label: { Label(L("Undo"), systemImage: "arrow.uturn.backward") }
+                .help(L("Undo")).disabled(!workspace.store.canUndo)
+            Button { workspace.store.redo() } label: { Label(L("Redo"), systemImage: "arrow.uturn.forward") }
+                .help(L("Redo")).disabled(!workspace.store.canRedo)
+        }
+        ToolbarItem {
+            Button { workspace.showsPalette = true } label: { Label(L("Add"), systemImage: "plus") }
+                .help(L("Add something to the plan"))
+                .disabled(workspace.variant == nil)
+                .popover(isPresented: $workspace.showsPalette, arrowEdge: .bottom) { PaletteView(workspace: workspace) }
+        }
+        ToolbarItem {
+            Menu {
+                Button(L("Picture…")) { workspace.exportPicture() }
+                Button(L("Report with figures…")) {
+                    workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
+                }
             } label: {
-                Label("Rotate", systemImage: "rotate.right")
+                Label(L("Export"), systemImage: "square.and.arrow.up")
             }
-            Button {
-                store.edit(object.locked ? "Unlock Object" : "Lock Object") {
-                    model.toggleLock(object.id, in: variant.id)
-                }
-            } label: {
-                Label(object.locked ? "Unlock" : "Lock", systemImage: object.locked ? "lock.open" : "lock")
-            }
-            Button(role: .destructive) {
-                store.edit("Delete Object") { _ = model.deleteObjects([object.id], in: variant.id) }
-                selectedObjectID = nil
-            } label: {
-                Label("Delete", systemImage: "trash")
-            }
+            .help(L("Export"))
+            .disabled(workspace.variant == nil || workspace.isExporting)
         }
-        .labelStyle(.titleAndIcon)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
-
-    private enum Axis { case width, height }
-
-    /// Resizing goes through ProjectModel.resizeObject like every other edit,
-    /// clamped to the catalog's own minimum for that type so a stepper can't
-    /// shrink a well below the size the engine considers buildable.
-    private func dimension(of object: PlanObject, in variant: Variant, axis: Axis) -> Binding<Double> {
-        Binding(
-            get: { axis == .width ? object.transform.width : object.transform.height },
-            set: { newValue in
-                let minimum = ObjectLibrary[object.typeId]?.minimumSize
-                let floorValue = axis == .width ? (minimum?.width ?? 1) : (minimum?.height ?? 1)
-                let clamped = max(floorValue, newValue)
-                var transform = object.transform
-                if axis == .width { transform.width = clamped } else { transform.height = clamped }
-                store.edit("Resize Object") {
-                    model.resizeObject(object.id, in: variant.id, to: transform)
-                }
-            }
-        )
-    }
-
-    private func label(for mode: PlanningMode) -> String {
-        switch mode {
-        case .productionMax: return "Production"
-        case .minimumMaintenance: return "Low-upkeep"
-        case .beautyBalanced: return "Balanced"
-        case .safetyFirst: return "Safety"
+        ToolbarItem {
+            Button { workspace.showsInspector.toggle() } label: { Label(L("Figures"), systemImage: "sidebar.trailing") }
+                .help(L("Show or hide the figures"))
         }
     }
-}
-
-#Preview {
-    ContentView(store: PlanStore())
 }

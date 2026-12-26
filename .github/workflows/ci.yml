@@ -44,6 +44,23 @@ jobs:
         working-directory: swift
         run: swift test
 
+  # The 3D view: that the committed bundle is what its source builds, and that
+  # it answers to a mouse and a keyboard in a real browser.
+  viewer:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: viewer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: node build.mjs --check
+      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      - run: node test.cjs plans/riverside.json
+
   # The app itself. Nothing on Linux can compile SwiftUI, so until this job
   # existed the first machine to type-check the app layer was the user's.
   app:
@@ -61,3 +78,30 @@ jobs:
       - name: Errors
         if: failure()
         run: grep -E "error:" build.log | sort -u | head -40 | while read -r line; do echo "::error::$line"; done
+
+      # What it actually looks like, on a real Mac: the one thing no other
+      # check here can say.
+      - name: Screenshots
+        run: |
+          mkdir -p shots
+          app=build/xcode/Build/Products/Release/Homestead.app/Contents/MacOS/Homestead
+          shot() {
+            local name="$1"; shift
+            "$app" "$@" > "shots/$name.log" 2>&1 &
+            local pid=$!
+            sleep 14
+            osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $pid) to true" || true
+            sleep 1
+            screencapture -x "shots/$name.png"
+            kill -0 $pid || { echo "::error::the app stopped while showing $name"; exit 1; }
+            kill $pid; wait $pid || true
+          }
+          shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot riverside-ru -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot farm-en-costs -demo YES -template farm -panel costs -AppleLanguages '(en)' -ApplePersistenceIgnoreState YES
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: shots
+          if-no-files-found: ignore

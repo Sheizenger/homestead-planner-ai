@@ -1,0 +1,322 @@
+//
+//  Workspace.swift
+//  Homestead
+//
+//  What the window is doing: which object is selected, which panel is open,
+//  and every action a button, a menu or the 3D view can ask for. Views and
+//  menus call these; nothing else changes the plan.
+//
+
+import SwiftUI
+import AppKit
+import UniformTypeIdentifiers
+import HomesteadEngine
+import HomesteadCore
+
+@Observable
+final class Workspace {
+    enum Panel: String, CaseIterable, Identifiable {
+        case overview, issues, costs, materials
+        var id: String { rawValue }
+    }
+
+    struct Notice: Equatable {
+        var text: String
+        var symbol = "info.circle"
+        let id = UUID()
+    }
+
+    let store: PlanStore
+    let scene = SceneController()
+
+    var selectedObjectID: String? { didSet { if selectedObjectID != oldValue { scene.select(selectedObjectID) } } }
+    var selectedWarningID: String?
+    var mode: PlanningMode = .beautyBalanced
+    var panel: Panel = .overview
+    var showsInspector = true
+    var showsPalette = false
+    private(set) var isGenerating = false
+    private(set) var isExporting = false
+    private(set) var notice: Notice?
+
+    var model: ProjectModel { store.model }
+    var variant: Variant? { model.activeVariant }
+    var selectedObject: PlanObject? { variant?.objects.first { $0.id == selectedObjectID } }
+
+    init() {
+        let isDemo = UserDefaults.standard.bool(forKey: "demo")
+        store = PlanStore(keepsDraft: !isDemo)
+        scene.onSelect = { [weak self] id in self?.selectedObjectID = id; self?.selectedWarningID = nil }
+        scene.onMove = { [weak self] id, point in self?.move(id, to: point) }
+        scene.onKey = { [weak self] key in self?.press(key) }
+        if isDemo {
+            let name = UserDefaults.standard.string(forKey: "template") ?? ""
+            start(from: PlanTemplate(rawValue: name) ?? .riverside)
+            if let panel = UserDefaults.standard.string(forKey: "panel").flatMap(Panel.init) { self.panel = panel }
+        }
+    }
+
+    func say(_ text: String, symbol: String = "info.circle") {
+        let next = Notice(text: text, symbol: symbol)
+        withAnimation(.snappy) { notice = next }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard self?.notice == next else { return }
+            withAnimation(.snappy) { self?.notice = nil }
+        }
+    }
+
+    // MARK: - Plans
+
+    /// Several starts, and the best of them: placement is greedy, so where the
+    /// house lands decides whether the last few things fit.
+    func generate(seeds: [Int]? = nil) {
+        guard !isGenerating else { return }
+        isGenerating = true
+        let plot = model.document.plot, brief = model.document.brief, mode = mode
+        let seeds = seeds ?? (0..<6).map { _ in Int.random(in: 0..<1_000_000) }
+        Task {
+            let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds)
+            isGenerating = false
+            guard let layout else { return }
+            store.edit(L("Generate plan")) {
+                model.setActiveVariant(model.append(layout, plot: plot, brief: brief))
+            }
+            selectedObjectID = nil
+            selectedWarningID = nil
+        }
+    }
+
+    private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int]) async -> Layout? {
+        await withTaskGroup(of: (Int, Layout).self) { group in
+            for (index, seed) in seeds.enumerated() {
+                group.addTask(priority: .userInitiated) { (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)) }
+            }
+            var layouts: [(Int, Layout)] = []
+            for await result in group { layouts.append(result) }
+            return Generate.best(of: layouts.sorted { $0.0 < $1.0 }.map(\.1))
+        }
+    }
+
+    func start(from template: PlanTemplate) {
+        store.replace(with: template.document(named: L(template.title)))
+        mode = template.mode
+        generate(seeds: [template.seed])
+    }
+
+    func start(from description: String) {
+        store.replace(with: PlanStore.blank())
+        fillIn(from: description)
+        generate()
+    }
+
+    /// Reads a description into the form, and says so if there was nothing in
+    /// it to go on.
+    func fillIn(from description: String) {
+        var reading = BriefText.Reading()
+        store.edit(L("Describe")) { reading = model.fillIn(from: description) }
+        if let wanted = reading.mode { mode = wanted }
+        if reading.isEmpty { say(L("Nothing in that was recognised. Name what you want: a greenhouse, goats, a sauna…"), symbol: "questionmark.circle") }
+    }
+
+    /// Two plans of the same kind are told apart by number.
+    func title(of variant: Variant) -> String {
+        let custom = !PlanningMode.allCases.contains { Generate.label(for: $0) == variant.strategyLabel }
+        if custom { return variant.strategyLabel }
+        let same = model.document.variants.filter { $0.mode == variant.mode && $0.strategyLabel == variant.strategyLabel }
+        guard same.count > 1, let index = same.firstIndex(where: { $0.id == variant.id }) else { return variant.mode.title }
+        return "\(variant.mode.title) \(index + 1)"
+    }
+
+    func show(_ id: Variant.ID) {
+        model.setActiveVariant(id)
+        selectedObjectID = nil
+        selectedWarningID = nil
+    }
+
+    func deleteVariant(_ id: Variant.ID) {
+        store.edit(L("Delete plan")) { model.deleteVariant(id) }
+        selectedObjectID = nil
+    }
+
+    func rename(_ id: Variant.ID, to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        store.edit(L("Rename plan")) { model.renameVariant(id, to: trimmed) }
+    }
+
+    // MARK: - Objects
+
+    private func press(_ key: String) {
+        switch key {
+        case "delete": deleteSelected()
+        case "rotate": rotateSelected()
+        case "lock": toggleLock()
+        case "escape": selectedObjectID = nil
+        default: break
+        }
+    }
+
+    private func move(_ id: String, to point: Point) {
+        guard let variant, let object = variant.objects.first(where: { $0.id == id }) else { return }
+        var transform = object.transform
+        transform.x = point.x
+        transform.y = point.y
+        store.edit(L("Move")) { model.moveObject(id, in: variant.id, to: transform) }
+        // A locked or impossible move leaves the plan as it was, and the view
+        // has already drawn it moved.
+        if model.variant(variant.id)?.objects.first(where: { $0.id == id })?.transform != transform { scene.redraw() }
+    }
+
+    func resizeSelected(width: Double? = nil, depth: Double? = nil) {
+        guard let variant, let object = selectedObject else { return }
+        let least = ObjectLibrary[object.typeId]?.minimumSize
+        var transform = object.transform
+        if let width { transform.width = min(200, max(least?.width ?? 1, width)) }
+        if let depth { transform.height = min(200, max(least?.height ?? 1, depth)) }
+        store.edit(L("Resize")) { model.resizeObject(object.id, in: variant.id, to: transform) }
+    }
+
+    func rotateSelected() {
+        guard let variant, let object = selectedObject else { return }
+        if object.locked { return say(L("Unlock it first."), symbol: "lock") }
+        store.edit(L("Rotate")) { model.rotateObject90(object.id, in: variant.id) }
+    }
+
+    func toggleLock() {
+        guard let variant, let object = selectedObject else { return }
+        store.edit(object.locked ? L("Unlock") : L("Lock")) { model.toggleLock(object.id, in: variant.id) }
+    }
+
+    func duplicateSelected() {
+        guard let variant, let object = selectedObject else { return }
+        var made: [String] = []
+        store.edit(L("Duplicate")) { made = model.duplicateObjects([object.id], in: variant.id) }
+        if let id = made.first { selectedObjectID = id }
+    }
+
+    func deleteSelected() {
+        guard let variant, let object = selectedObject else { return }
+        if object.locked { return say(L("Unlock it first."), symbol: "lock") }
+        store.edit(L("Delete")) { _ = model.deleteObjects([object.id], in: variant.id) }
+        selectedObjectID = nil
+    }
+
+    func add(_ typeId: String) {
+        guard let variant else { return }
+        let near = selectedObject?.transform.center
+        var id: String?
+        store.edit(L("Add")) { id = model.addObject(typeId: typeId, near: near, in: variant.id) }
+        guard let id else {
+            let isDry = Placement.waterLovingTypes.contains(typeId) && model.document.plot.waterfront == nil
+            return say(isDry ? L("That needs a waterfront. Set one under Water.") : L("There is no free ground left for that."), symbol: "exclamationmark.triangle")
+        }
+        showsPalette = false
+        selectedObjectID = id
+    }
+
+    // MARK: - Issues
+
+    func look(at warning: Warning) {
+        selectedWarningID = warning.id
+        guard let id = warning.objectIds.first else { return }
+        selectedObjectID = id
+        scene.focus(id)
+    }
+
+    func fix(_ warning: Warning) {
+        guard let variant else { return }
+        var fix: Resolve.Fix?
+        store.edit(L("Fix")) { fix = model.applyFix(for: warning, in: variant.id) }
+        if let fix {
+            selectedObjectID = fix.objectId
+        } else {
+            say(L("No small move fixes that. Try another plan, or a bigger plot."), symbol: "arrow.trianglehead.2.clockwise")
+        }
+    }
+
+    // MARK: - Files
+
+    func newPlan() {
+        guard confirmDiscarding() else { return }
+        store.replace(with: PlanStore.blank())
+        selectedObjectID = nil
+    }
+
+    func openPlan() {
+        guard confirmDiscarding() else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try store.open(from: url)
+            selectedObjectID = nil
+        } catch {
+            alert(L("Couldn’t open that plan"), L("It may not be a homestead plan, or it was made by a newer version."))
+        }
+    }
+
+    func savePlan(asking: Bool) {
+        var destination = asking ? nil : store.fileURL
+        if destination == nil { destination = chooseFile(named: model.document.name + ".homestead.json", type: .json) }
+        guard let destination else { return }
+        do { try store.save(to: destination) } catch { alert(L("Couldn’t save"), error.localizedDescription) }
+    }
+
+    func exportPicture() {
+        guard variant != nil, let url = chooseFile(named: model.document.name + ".png", type: .png) else { return }
+        isExporting = true
+        Task {
+            defer { isExporting = false }
+            guard let data = await scene.picture(width: 3_200) else { return alert(L("Couldn’t export"), L("The 3D view isn’t ready yet.")) }
+            write(data, to: url)
+        }
+    }
+
+    func exportReport(region: CostRegion, currency: CurrencyCode) {
+        guard let variant, let url = chooseFile(named: model.document.name + ".pdf", type: .pdf) else { return }
+        isExporting = true
+        Task {
+            defer { isExporting = false }
+            let picture = await scene.picture(width: 2_000).flatMap(NSImage.init(data:))
+            guard let facts = Report.Facts(model: model, variant: variant, title: title(of: variant), region: region, currency: currency, picture: picture),
+                  let data = Report.pdf(facts) else { return alert(L("Couldn’t export"), "") }
+            write(data, to: url)
+        }
+    }
+
+    private func write(_ data: Data, to url: URL) {
+        do {
+            try data.write(to: url, options: .atomic)
+            say(L("Saved %@", url.lastPathComponent), symbol: "checkmark.circle")
+        } catch {
+            alert(L("Couldn’t save"), error.localizedDescription)
+        }
+    }
+
+    private func chooseFile(named name: String, type: UTType) -> URL? {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [type]
+        panel.nameFieldStringValue = name
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    /// Discarding is the one thing here that cannot be taken back, so it
+    /// always asks.
+    private func confirmDiscarding() -> Bool {
+        guard store.hasUnsavedChanges else { return true }
+        let alert = NSAlert()
+        alert.messageText = L("Discard the plan you’re working on?")
+        alert.informativeText = L("It has changes that haven’t been saved to a file.")
+        alert.addButton(withTitle: L("Discard"))
+        alert.addButton(withTitle: L("Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func alert(_ title: String, _ detail: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = detail
+        alert.runModal()
+    }
+}

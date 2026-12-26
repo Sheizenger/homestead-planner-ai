@@ -18,18 +18,29 @@ final class PlanStore {
     let model: ProjectModel
     private(set) var fileURL: URL?
     private(set) var savedDocument: PlanDocument
+    /// Bumped with every change to the stacks, which UndoManager itself does
+    /// not announce to SwiftUI.
+    private var undoRevision = 0
 
     @ObservationIgnored private let undoManager = UndoManager()
+    @ObservationIgnored private var draftTask: Task<Void, Never>?
+    /// Off for the example shown by `-demo YES`, which must not replace what
+    /// someone was working on.
+    @ObservationIgnored let keepsDraft: Bool
 
-    init(document: PlanDocument = .blank(name: "My Homestead", widthM: 60, heightM: 45)) {
+    init(keepsDraft: Bool = true) {
+        self.keepsDraft = keepsDraft
+        let document = (keepsDraft ? Self.readDraft() : nil) ?? Self.blank()
         model = ProjectModel(document: document)
-        savedDocument = document
+        savedDocument = document.variants.isEmpty ? document : Self.blank()
     }
 
-    var hasUnsavedChanges: Bool { model.document != savedDocument }
+    static func blank() -> PlanDocument { .blank(name: L("My homestead"), widthM: 60, heightM: 45) }
 
-    var canUndo: Bool { undoManager.canUndo }
-    var canRedo: Bool { undoManager.canRedo }
+    var hasUnsavedChanges: Bool { !model.document.variants.isEmpty && model.document != savedDocument }
+
+    var canUndo: Bool { undoRevision >= 0 && undoManager.canUndo }
+    var canRedo: Bool { undoRevision >= 0 && undoManager.canRedo }
 
     /// Runs `edit`, having first recorded the document as it was. Every
     /// mutating action in the UI goes through here, which is what makes undo
@@ -40,61 +51,39 @@ final class PlanStore {
         edit()
         guard model.document != before else { return }
         register(name: name, restoring: before)
-    }
-
-    /// A drag produces a mutation per frame, which would otherwise fill the
-    /// undo stack with dozens of one-pixel steps. The snapshot is taken once
-    /// when the gesture starts and registered once when it ends, so the whole
-    /// drag undoes as the single action it looks like.
-    private(set) var isInteracting = false
-    @ObservationIgnored private var interactiveSnapshot: PlanDocument?
-
-    func beginInteractiveEdit() {
-        guard !isInteracting else { return }
-        isInteracting = true
-        interactiveSnapshot = model.document
-    }
-
-    func endInteractiveEdit(_ name: String) {
-        defer {
-            isInteracting = false
-            interactiveSnapshot = nil
-        }
-        guard let before = interactiveSnapshot, model.document != before else { return }
-        register(name: name, restoring: before)
+        keepDraft()
     }
 
     private func register(name: String, restoring snapshot: PlanDocument) {
-        undoManager.setActionName(name)
         undoManager.registerUndo(withTarget: self) { store in
             let redoSnapshot = store.model.document
             store.model.restore(snapshot)
             store.register(name: name, restoring: redoSnapshot)
+            store.keepDraft()
         }
+        undoManager.setActionName(name)
+        undoRevision += 1
     }
 
-    func undo() { undoManager.undo() }
-    func redo() { undoManager.redo() }
+    func undo() { undoManager.undo(); undoRevision += 1 }
+    func redo() { undoManager.redo(); undoRevision += 1 }
 
-    /// Starts over. Deliberately not undoable: the confirmation prompt is the
-    /// safeguard, and an undo stack pointing into a discarded document would
-    /// be a way to half-resurrect it.
-    func reset() {
-        let fresh = PlanDocument.blank(name: "My Homestead", widthM: 60, heightM: 45)
-        model.restore(fresh)
-        savedDocument = fresh
-        fileURL = nil
+    /// Starts over with `document`. Deliberately not undoable: the
+    /// confirmation prompt is the safeguard, and an undo stack pointing into a
+    /// discarded document would be a way to half-resurrect it.
+    func replace(with document: PlanDocument, savedAt url: URL? = nil) {
+        model.restore(document)
+        savedDocument = document
+        fileURL = url
         undoManager.removeAllActions()
+        undoRevision += 1
+        keepDraft()
     }
 
     // MARK: - Files
 
     func open(from url: URL) throws {
-        let document = try PlanDocumentCodec.decode(Data(contentsOf: url))
-        model.restore(document)
-        savedDocument = document
-        fileURL = url
-        undoManager.removeAllActions()
+        replace(with: try PlanDocumentCodec.decode(Data(contentsOf: url)), savedAt: url)
     }
 
     func save(to url: URL) throws {
@@ -104,8 +93,33 @@ final class PlanStore {
         fileURL = url
     }
 
-    func saveToExistingFile() throws {
-        guard let fileURL else { return }
-        try save(to: fileURL)
+    // MARK: - The draft
+
+    /// Work in progress is written down as it happens, so that quitting — or
+    /// a crash — costs nothing. It is not the user's file: saving is still
+    /// theirs to do.
+    private static var draftURL: URL? {
+        guard let folder = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
+        return folder.appendingPathComponent("Draft.homestead.json")
+    }
+
+    private static func readDraft() -> PlanDocument? {
+        guard let url = draftURL, let data = try? Data(contentsOf: url) else { return nil }
+        return try? PlanDocumentCodec.decode(data)
+    }
+
+    private func keepDraft() {
+        guard keepsDraft else { return }
+        draftTask?.cancel()
+        draftTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.8))
+            guard !Task.isCancelled else { return }
+            self?.writeDraft()
+        }
+    }
+
+    func writeDraft() {
+        guard keepsDraft, let url = Self.draftURL else { return }
+        try? PlanDocumentCodec.encode(model.document).write(to: url, options: .atomic)
     }
 }

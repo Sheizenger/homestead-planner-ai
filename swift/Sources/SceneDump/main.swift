@@ -1,38 +1,30 @@
-//  Dumps a generated plan's 3D scene as JSON.
+//  Generates a plan and prints the JSON the app hands its 3D renderer.
 //
-//  The app target cannot be built on Linux, so the only way to see whether a
-//  scene is right is to build it here and rasterise it here. This hands the
-//  scene to `scripts/preview_scene.py`, which reads the same OBJ files the
-//  renderer will and draws them through the same camera.
+//  The app target cannot be built on Linux, but the renderer is a web page and
+//  runs anywhere: open Homestead/Homestead/SceneViewer.html in a browser and
+//  call `homestead.setPlan(…)` with this.
 //
-//      swift run scene-dump > scene.json
+//      swift run scene-dump 60 45 --water lake --edge west > plan.json
 
 import Foundation
 import HomesteadEngine
 import HomesteadCore
 
-func encode(_ value: Any) -> String {
-    switch value {
-    case let number as Double:
-        return number.isFinite ? String(format: "%.5f", number) : "0"
-    case let number as Int:
-        return String(number)
-    case let text as String:
-        return "\"" + text.replacingOccurrences(of: "\"", with: "\\\"") + "\""
-    // An array of pairs is also an array of Any, so it has to be tried first
-    // or every object encodes as a list of nulls.
-    case let object as [(String, Any)]:
-        return "{" + object.map { "\"\($0.0)\":" + encode($0.1) }.joined(separator: ",") + "}"
-    case let list as [Any]:
-        return "[" + list.map(encode).joined(separator: ",") + "]"
-    case Optional<Any>.none:
-        return "null"
-    default:
-        return "null"
-    }
+var arguments = CommandLine.arguments
+@MainActor func option(_ name: String) -> String? {
+    guard let index = arguments.firstIndex(of: "--" + name), index + 1 < arguments.count else { return nil }
+    let value = arguments[index + 1]
+    arguments.removeSubrange(index...(index + 1))
+    return value
 }
-
-let arguments = CommandLine.arguments
+let seed = Int(option("seed") ?? "") ?? 7
+let mode = PlanningMode(rawValue: option("mode") ?? "") ?? .beautyBalanced
+let waterName = option("water") ?? "river"
+let edgeName = option("edge") ?? "north"
+let slopeDrop = Double(option("slope") ?? "")
+let isLHouse = option("house") == "lshape"
+let size = option("brief") ?? "full"
+arguments.removeAll { $0.hasPrefix("--") }
 let width = Double(arguments.dropFirst().first ?? "") ?? 52
 let depth = Double(arguments.dropFirst(2).first ?? "") ?? 40
 
@@ -45,52 +37,29 @@ inputs.infrastructure = [
     "garage", "barn", "pool", "gazebo", "apiary", "banya", "smokehouse", "workshop",
 ]
 
+if size == "small" {
+    inputs.householdSize = 2
+    inputs.crops = ["vegetable", "berries", "greenhouse"]
+    inputs.animals = [AnimalRequest(type: "poultry", count: 6)]
+    inputs.infrastructure = ["garage", "well", "septic", "solar", "gazebo"]
+} else if size == "waterside" {
+    inputs.infrastructure += ["dock", "micro-hydro", "generator", "rainwater-cistern"]
+    inputs.crops.append("hydroponic")
+}
+if isLHouse { inputs.houseShape = .lshape }
+
 let plot = Plot(
     boundary: [
         Point(x: 0, y: 0), Point(x: width, y: 0),
         Point(x: width, y: depth), Point(x: 0, y: depth),
     ],
-    waterfront: Waterfront(type: .river, edge: .north, widthM: 11)
+    waterfront: WaterfrontType(rawValue: waterName).map {
+        Waterfront(type: $0, edge: PlotEdge(rawValue: edgeName) ?? .north, widthM: 11, flowSpeedMps: 1.2)
+    },
+    elevation: slopeDrop.map { PlotElevation(highEdge: .south, dropM: $0) }
 )
 let brief = Brief(structuredInputs: inputs)
-let layout = Generate.variant(plot: plot, brief: brief, mode: .beautyBalanced, seed: 7)
+let layout = Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)
 let variant = Variant(generated: layout, plot: plot, brief: brief)
 
-let scene = SceneBuilder.build(plot: plot, variant: variant)
-
-let meshes: [Any] = scene.meshes.map { node in
-    [
-        ("id", node.id), ("model", node.model),
-        ("p", [node.position.x, node.position.y, node.position.z] as [Any]),
-        ("s", [node.scale.x, node.scale.y, node.scale.z] as [Any]),
-        ("yaw", node.yaw), ("pitch", node.pitch),
-        ("tint", node.tint ?? -1),
-        ("object", node.objectId ?? ""),
-    ] as [(String, Any)]
-}
-let slabs: [Any] = scene.slabs.map { slab in
-    [
-        ("id", slab.id),
-        ("polygon", slab.polygon.flatMap { [$0.x, $0.y] } as [Any]),
-        ("top", slab.top), ("thickness", slab.thickness), ("colour", slab.colour),
-    ] as [(String, Any)]
-}
-let objects: [Any] = variant.objects.map { object in
-    [
-        ("id", object.id), ("type", object.typeId),
-        ("x", object.transform.x), ("y", object.transform.y),
-        ("w", object.transform.width), ("d", object.transform.height),
-        ("rot", object.transform.rotationDeg),
-    ] as [(String, Any)]
-}
-let solids: [Any] = scene.solids.map { solid in
-    [
-        ("id", solid.id),
-        ("polygon", solid.polygon.flatMap { [$0.x, $0.y] } as [Any]),
-        ("base", solid.base), ("wall", solid.wallHeight), ("ridge", solid.ridgeRise),
-        ("colour", solid.colour), ("opacity", solid.opacity),
-    ] as [(String, Any)]
-}
-print(encode([
-    ("meshes", meshes), ("slabs", slabs), ("solids", solids), ("objects", objects),
-] as [(String, Any)]))
+print(try ViewerPlan(plot: plot, variant: variant).json())

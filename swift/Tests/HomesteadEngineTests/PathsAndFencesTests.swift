@@ -11,7 +11,7 @@ import Testing
         let fixture = try Fixtures.golden(entry.file)
         let comment = Comment(rawValue: entry.file)
 
-        let paths = PathsAndFences.synthesizePaths(objects: fixture.output.objects, plot: fixture.input.plot)
+        let paths = PathsAndFences.synthesizePaths(objects: fixture.output.objects, plot: fixture.input.plot, policy: .frozen)
         #expect(paths == fixture.output.paths, comment)
 
         // `.frozen`: the fixtures record the boundary polygon fenced the whole

@@ -1,0 +1,205 @@
+import Foundation
+import HomesteadEngine
+
+/// Everything the 3D renderer is told about a plan, as one JSON value.
+///
+/// The renderer (`viewer/`, bundled into the app as `SceneViewer.html`) draws
+/// what it is given and decides nothing about the plan: which way a building
+/// faces, where the gate is and where the water starts are answered here,
+/// under test, and only *how a barn looks* is answered there.
+///
+/// Coordinates are the engine's own — metres, x east, y south — and the
+/// renderer lifts them into its Y-up space in exactly one function.
+public struct ViewerPlan: Codable, Equatable, Sendable {
+    public struct Object: Codable, Equatable, Sendable {
+        public var id: String
+        public var type: String
+        public var category: String
+        public var label: String
+        public var x: Double
+        public var y: Double
+        /// Footprint before rotation.
+        public var w: Double
+        public var d: Double
+        public var rot: Double
+        public var locked: Bool
+        /// Which of the footprint's own sides the front is on.
+        public var front: Side
+        /// Animals kept here, when the object keeps any.
+        public var animals: Int?
+        /// The building whose roof this stands on, if it is not on the ground.
+        public var roofOf: String?
+        /// True when a path actually arrives at the front.
+        public var reached: Bool
+    }
+
+    /// A side of a footprint, in the object's own unrotated frame.
+    public enum Side: String, Codable, Sendable, CaseIterable {
+        case north = "n", east = "e", south = "s", west = "w"
+
+        /// Outward, in the object's own frame.
+        var direction: Point {
+            switch self {
+            case .north: return Point(x: 0, y: -1)
+            case .east: return Point(x: 1, y: 0)
+            case .south: return Point(x: 0, y: 1)
+            case .west: return Point(x: -1, y: 0)
+            }
+        }
+    }
+
+    public struct Path: Codable, Equatable, Sendable {
+        public var id: String
+        public var points: [Point]
+        public var width: Double
+        public var surface: String
+        public var service: Bool
+    }
+
+    public struct Fence: Codable, Equatable, Sendable {
+        public var id: String
+        public var points: [Point]
+        public var type: String
+        /// Whether the last point joins back to the first.
+        public var closed: Bool
+    }
+
+    public struct Water: Codable, Equatable, Sendable {
+        public var type: String
+        public var edge: String
+        public var width: Double
+        /// The waterline, walked along the frontage.
+        public var bank: [Point]
+        public var flow: Double
+    }
+
+    public struct Slope: Codable, Equatable, Sendable {
+        public var highEdge: String
+        public var drop: Double
+    }
+
+    public struct Zone: Codable, Equatable, Sendable {
+        public var label: String
+        public var points: [Point]
+    }
+
+    /// Changes only when the camera should be re-framed: another plan, or the
+    /// same plan on a different piece of land.
+    public var frameKey: String
+    public var boundary: [Point]
+    public var gate: Point?
+    public var objects: [Object]
+    public var paths: [Path]
+    public var fences: [Fence]
+    public var zones: [Zone]
+    public var water: Water?
+    public var slope: Slope?
+    public var climate: String
+    public var northDeg: Double
+
+    public init(plot: Plot, variant: Variant) {
+        let bounds = plot.bounds ?? Rect(minX: 0, minY: 0, maxX: 0, maxY: 0)
+        frameKey = "\(variant.id.uuidString)|\(bounds.minX),\(bounds.minY),\(bounds.maxX),\(bounds.maxY)"
+        boundary = plot.boundary
+        climate = plot.climateZone.rawValue
+        northDeg = plot.northAngleDeg
+
+        let house = variant.objects.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        let gate = PathsAndFences.gate(objects: variant.objects, plot: plot)
+        self.gate = gate
+
+        objects = variant.objects.map { object in
+            let arrival = Self.arrival(at: object, paths: variant.paths, isHouse: object.id == house?.id)
+            let target = arrival ?? (object.id == house?.id ? gate : house?.transform.center) ?? gate
+            return Object(
+                id: object.id,
+                type: object.typeId,
+                category: object.category.rawValue,
+                label: object.label,
+                x: object.transform.x,
+                y: object.transform.y,
+                w: object.transform.width,
+                d: object.transform.height,
+                rot: object.transform.rotationDeg,
+                locked: object.locked,
+                front: Self.front(of: object.transform, towards: target),
+                animals: object.metadata["animalCount"]?.doubleValue.map { Int($0) },
+                roofOf: object.metadata["roofMounted"]?.boolValue == true
+                    ? Self.host(of: object, among: variant.objects)?.id : nil,
+                reached: arrival != nil
+            )
+        }
+
+        paths = variant.paths.map {
+            Path(id: $0.id, points: $0.points, width: $0.widthM, surface: $0.surfaceType.rawValue, service: $0.category == .service)
+        }
+        fences = variant.fences.map { fence in
+            Fence(
+                id: fence.id,
+                points: fence.points,
+                type: fence.fenceType.rawValue,
+                closed: fence.open != true
+            )
+        }
+        zones = variant.zones.map { Zone(label: $0.label, points: $0.boundary) }
+
+        if let waterfront = plot.waterfront, let bank = WaterfrontModel.waterline(of: plot) {
+            water = Water(
+                type: waterfront.type.rawValue,
+                edge: waterfront.edge.rawValue,
+                width: waterfront.widthM,
+                bank: bank,
+                flow: waterfront.flowSpeedMps ?? 0
+            )
+        }
+        if let elevation = plot.elevation {
+            slope = Slope(highEdge: elevation.highEdge.rawValue, drop: elevation.dropM)
+        }
+    }
+
+    public func json() throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return String(decoding: try encoder.encode(self), as: UTF8.self)
+    }
+
+    // MARK: - Decisions
+
+    /// Where the path that serves this object reaches it, if one does.
+    static func arrival(at object: PlanObject, paths: [PathEntity], isHouse: Bool) -> Point? {
+        let id: String
+        if isHouse {
+            id = "path-entrance"
+        } else if object.typeId == "garage" {
+            id = "path-driveway"
+        } else {
+            id = "path-\(object.id)"
+        }
+        return paths.first { $0.id == id }?.points.last
+    }
+
+    /// The side of the footprint a point is on. A door goes where the path
+    /// arrives; a garage door goes where the drive does.
+    static func front(of transform: Transform, towards target: Point?) -> Side {
+        guard let target else { return .south }
+        let radians = -transform.rotationDeg * .pi / 180
+        let dx = target.x - transform.x
+        let dy = target.y - transform.y
+        let local = Point(x: dx * cos(radians) - dy * sin(radians), y: dx * sin(radians) + dy * cos(radians))
+        // Measured against the half-extents, so a point off the long side of a
+        // long building is off its long side.
+        let across = local.x / max(transform.width / 2, 1e-9)
+        let along = local.y / max(transform.height / 2, 1e-9)
+        if abs(across) > abs(along) { return across > 0 ? .east : .west }
+        return along >= 0 ? .south : .north
+    }
+
+    static func host(of object: PlanObject, among objects: [PlanObject]) -> PlanObject? {
+        let centre = object.transform.center
+        return objects.first {
+            guard $0.id != object.id, ObjectLibrary.houseTypeIDs.contains($0.typeId) else { return false }
+            let box = $0.transform.aabb
+            return centre.x >= box.minX && centre.x <= box.maxX && centre.y >= box.minY && centre.y <= box.maxY
+        }
+    }
+}

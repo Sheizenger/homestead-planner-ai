@@ -56,21 +56,41 @@ public final class ProjectModel {
 
     public func warnings(for variantID: Variant.ID) -> [Warning] {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return [] }
-        return Warnings.compute(
+        let inputs = effectiveInputs
+        let present = Set(variant.objects.map(\.typeId))
+        // Adding the thing by hand answers the complaint.
+        let missing = (variant.unplaced ?? []).filter { !present.contains($0) }
+            .map { Warnings.unplaced($0, on: document.plot) }
+        return missing + Warnings.compute(
             objects: variant.objects,
             fences: variant.fences,
             analytics: analytics,
             plot: document.plot,
-            householdSize: document.brief.structuredInputs.householdSize,
-            climateZone: document.brief.structuredInputs.climateZone,
-            crops: document.brief.structuredInputs.crops,
+            householdSize: inputs.householdSize,
+            climateZone: inputs.climateZone,
+            crops: inputs.crops,
             region: document.plot.regulatoryRegion ?? .generic
+        )
+    }
+
+    /// The brief as the generator reads it: the form, plus whatever the free
+    /// text adds to it.
+    public var effectiveInputs: StructuredInputs {
+        TextParser.merge(document.brief.structuredInputs, with: TextParser.parse(document.brief.freeText))
+    }
+
+    public func statistics(for variantID: Variant.ID) -> PlanStatistics? {
+        guard let variant = variant(variantID) else { return nil }
+        let inputs = effectiveInputs
+        return Statistics.compute(
+            objects: variant.objects, paths: variant.paths, plot: document.plot,
+            household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType
         )
     }
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
-        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, totalAreaM2: analytics.totalAreaM2, region: region)
+        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, totalAreaM2: analytics.totalAreaM2, region: region, existing: Set(document.plot.existingObjects.map(\.id)))
     }
 
     public func materialsTakeoff(for variantID: Variant.ID) -> MaterialsTakeoff? {
@@ -84,7 +104,9 @@ public final class ProjectModel {
     /// stale; there's nothing to prompt about.
     public func isStale(_ variantID: Variant.ID) -> Bool {
         guard let variant = variant(variantID) else { return false }
-        return variant.generatedFromBrief != document.brief || variant.generatedFromPlotBoundary != document.plot.boundary
+        if variant.generatedFromBrief != document.brief { return true }
+        if let plot = variant.generatedFromPlot { return plot != document.plot }
+        return variant.generatedFromPlotBoundary != document.plot.boundary
     }
 
     // MARK: - Whole-document replacement
@@ -110,19 +132,35 @@ public final class ProjectModel {
         touch()
     }
 
+    /// Fills the form in from a description in the user's own words, and says
+    /// what it understood. The text is an instruction here — "a family of
+    /// five" sets five — unlike at generation, where it only ever adds.
+    @discardableResult
+    public func fillIn(from text: String) -> BriefText.Reading {
+        let reading = BriefText.read(text)
+        document.brief.freeText = text
+        updateStructuredInputs { reading.apply(to: &$0) }
+        return reading
+    }
+
     public func updateStructuredInputs(_ mutate: (inout StructuredInputs) -> Void) {
         mutate(&document.brief.structuredInputs)
+        // Asked once, under Site, and read in two places.
+        let inputs = document.brief.structuredInputs
+        document.plot.climateZone = inputs.climateZone
+        document.plot.soilType = inputs.soilType
+        document.plot.terrainSlope = inputs.terrainSlope
         touch()
     }
 
     public func updatePlotBoundary(_ boundary: [Point]) {
         document.plot.boundary = boundary
-        touch()
+        plotChanged()
     }
 
     public func updateWaterfront(_ waterfront: Waterfront?) {
         document.plot.waterfront = waterfront
-        touch()
+        plotChanged()
     }
 
     public func updateElevation(_ elevation: PlotElevation?) {
@@ -147,8 +185,15 @@ public final class ProjectModel {
     /// including a re-roll of the same mode.
     @discardableResult
     public func generateVariant(mode: PlanningMode, seed: Int) -> Variant.ID {
-        let layout = Generate.variant(plot: document.plot, brief: document.brief, mode: mode, seed: seed)
-        let variant = Variant(generated: layout, plot: document.plot, brief: document.brief)
+        append(Generate.variant(plot: document.plot, brief: document.brief, mode: mode, seed: seed), plot: document.plot, brief: document.brief)
+    }
+
+    /// The second half of `generateVariant`, for a caller that ran the
+    /// generator somewhere other than the main thread. `plot` and `brief` are
+    /// what it was given, which by now may not be what the document holds.
+    @discardableResult
+    public func append(_ layout: Layout, plot: Plot, brief: Brief) -> Variant.ID {
+        let variant = Variant(generated: layout, plot: plot, brief: brief)
         document.variants.append(variant)
         if document.activeVariantID == nil { document.activeVariantID = variant.id }
         touch()
@@ -179,11 +224,11 @@ public final class ProjectModel {
     /// surfacing that refusal instead of it vanishing the way the web app's
     /// delete-while-locked does (see BACKLOG.md).
     public func moveObject(_ objectID: String, in variantID: Variant.ID, to transform: Transform) {
-        mutateObject(objectID, in: variantID) { $0.transform = transform }
+        reshape(objectID, in: variantID) { $0 = transform }
     }
 
     public func resizeObject(_ objectID: String, in variantID: Variant.ID, to transform: Transform) {
-        mutateObject(objectID, in: variantID) { $0.transform = transform }
+        reshape(objectID, in: variantID) { $0 = transform }
     }
 
     /// Applies the smallest move that clears `warning`, and returns what it
@@ -227,15 +272,8 @@ public final class ProjectModel {
                 }
             }
             variant.objects = kept
-            variant.fences.removeAll { fence in removed.contains { fence.id == "fence-\($0)" } }
-            variant.paths.removeAll { path in removed.contains { path.id == "path-\($0)" } }
-            let remainingObjectIDs = Set(variant.objects.map(\.id))
-            variant.utilityNodes = variant.utilityNodes.filter { remainingObjectIDs.contains($0.objectId) }
-            let remainingNodeIDs = Set(variant.utilityNodes.map(\.id))
-            for index in variant.utilityNodes.indices {
-                variant.utilityNodes[index].connections = variant.utilityNodes[index].connections.filter(remainingNodeIDs.contains)
-            }
         }
+        if !removed.isEmpty { refreshDerived(variantID) }
         return removed
     }
 
@@ -247,34 +285,72 @@ public final class ProjectModel {
         let id = "obj-\(typeId)-\(UUID().uuidString.prefix(8))"
         let object = PlanObject(
             id: id, typeId: typeId, category: entry.category, transform: transform,
-            label: entry.label, locked: false, layerId: entry.category
+            label: entry.label, locked: false, layerId: entry.category,
+            metadata: startingMetadata(for: typeId)
         )
         withVariant(variantID) { $0.objects.append(object) }
+        refreshDerived(variantID)
         return id
+    }
+
+    /// Adds `typeId` at its usual size on the nearest free ground to `point`
+    /// — or to the middle of the plot — keeping the required distances where
+    /// anywhere does. `nil` when there is no room left at all.
+    @discardableResult
+    public func addObject(typeId: String, near point: Point? = nil, in variantID: Variant.ID) -> String? {
+        guard let variant = variant(variantID), let entry = ObjectLibrary[typeId], let bounds = document.plot.bounds else { return nil }
+        guard let spot = Placement.freeSpot(
+            for: typeId, size: entry.defaultSize, near: point ?? Point(x: bounds.midX, y: bounds.midY),
+            objects: variant.objects, plot: document.plot
+        ) else { return nil }
+        return addObject(typeId: typeId, transform: spot, in: variantID)
+    }
+
+    /// An empty paddock is a fence round some grass. It starts with as many
+    /// animals as the brief keeps, or a few.
+    private func startingMetadata(for typeId: String) -> [String: JSONValue] {
+        let kinds = ["goat-paddock": ("goats", 4), "poultry-coop": ("poultry", 8)]
+        guard let (kind, usual) = kinds[typeId] else { return [:] }
+        let asked = effectiveInputs.animals.first { $0.type == kind }?.count ?? 0
+        return ["animalCount": .number(Double(asked > 0 ? asked : usual)), "animalType": .string(kind)]
     }
 
     @discardableResult
     public func duplicateObjects(_ objectIDs: Set<String>, in variantID: Variant.ID, offset: Point = Point(x: 2, y: 2)) -> [String] {
         var newIDs: [String] = []
+        // Read before the document is opened for writing, not from inside it.
+        let plot = document.plot
         withVariant(variantID) { variant in
             for object in variant.objects where objectIDs.contains(object.id) {
                 let newID = "obj-\(object.typeId)-\(UUID().uuidString.prefix(8))"
                 var clone = object
                 clone.id = newID
                 clone.locked = false
-                clone.transform.x += offset.x
-                clone.transform.y += offset.y
+                // Beside the original where there is room, rather than on it.
+                let spot = Placement.freeSpot(
+                    for: object.typeId, size: Size(width: object.transform.width, height: object.transform.height),
+                    near: object.transform.center, objects: variant.objects, plot: plot,
+                    rotationDeg: object.transform.rotationDeg
+                )
+                clone.transform = spot ?? {
+                    var moved = object.transform
+                    moved.x += offset.x
+                    moved.y += offset.y
+                    return moved
+                }()
+                clone.metadata["roofMounted"] = nil
                 variant.objects.append(clone)
                 newIDs.append(newID)
             }
         }
+        if !newIDs.isEmpty { refreshDerived(variantID) }
         return newIDs
     }
 
     // MARK: - Quick-edit text commands
 
     public func rotateObject90(_ objectID: String, in variantID: Variant.ID) {
-        mutateObject(objectID, in: variantID) { $0.transform.rotationDeg = ($0.transform.rotationDeg + 90).truncatingRemainder(dividingBy: 360) }
+        reshape(objectID, in: variantID) { $0.rotationDeg = ($0.rotationDeg + 90).truncatingRemainder(dividingBy: 360) }
     }
 
     /// Parses and applies a quick-edit command ("move the greenhouse near
@@ -354,10 +430,41 @@ public final class ProjectModel {
         touch()
     }
 
-    private func mutateObject(_ objectID: String, in variantID: Variant.ID, _ mutate: (inout PlanObject) -> Void) {
+    /// The outline or the water moved under every plan drawn on it. Their
+    /// objects stay where the user has them; the fence follows the boundary.
+    private func plotChanged() {
+        for variant in document.variants { refreshDerived(variant.id) }
+        touch()
+    }
+
+    /// Paths, fences, wiring and the reserved corner all follow from where the
+    /// objects are, so they are laid again whenever one of those moves.
+    private func refreshDerived(_ id: Variant.ID) {
+        guard let index = document.variants.firstIndex(where: { $0.id == id }) else { return }
+        let variant = document.variants[index]
+        let derived = Derived(objects: variant.objects, plot: document.plot, mode: variant.mode)
+        document.variants[index].paths = derived.paths
+        document.variants[index].fences = derived.fences
+        document.variants[index].utilityNodes = derived.utilityNodes
+        document.variants[index].zones = derived.zones
+    }
+
+    private func reshape(_ objectID: String, in variantID: Variant.ID, _ mutate: (inout Transform) -> Void) {
+        guard let object = variant(variantID)?.objects.first(where: { $0.id == objectID }), !object.locked else { return }
+        let before = object.transform
+        var after = before
+        mutate(&after)
+        guard after != before else { return }
         withVariant(variantID) { variant in
-            guard let index = variant.objects.firstIndex(where: { $0.id == objectID }), !variant.objects[index].locked else { return }
-            mutate(&variant.objects[index])
+            for index in variant.objects.indices {
+                if variant.objects[index].id == objectID {
+                    variant.objects[index].transform = after
+                } else if ObjectLibrary.houseTypeIDs.contains(object.typeId), variant.objects[index].isRoofMounted {
+                    // What is on the roof goes with the house.
+                    variant.objects[index].transform = variant.objects[index].transform.carried(from: before, to: after)
+                }
+            }
         }
+        refreshDerived(variantID)
     }
 }

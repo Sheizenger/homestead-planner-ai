@@ -10,7 +10,7 @@ public enum Analytics {
         .storage: 0.5, .leisure: 0.5, .access: 0.2, .futureExpansion: 0,
     ]
 
-    public static func compute(objects: [PlanObject], zones: [Zone], plot: Plot) -> AnalyticsSnapshot {
+    public static func compute(objects: [PlanObject], zones: [Zone], plot: Plot, policy: Constraints.SeparationPolicy = .corrected) -> AnalyticsSnapshot {
         let totalAreaM2 = Polygon.area(plot.boundary)
 
         // A plain JavaScript Map accumulates by category in first-insertion
@@ -28,7 +28,7 @@ public enum Analytics {
         for object in objects {
             guard let category = ZoneCategory(rawValue: object.category.rawValue) else { continue }
             if object.metadata["roofMounted"]?.boolValue == true { continue } // shares the house's footprint
-            add(category, object.transform.width * object.transform.height)
+            add(category, object.areaM2(policy))
         }
         for zone in zones {
             add(zone.category, Polygon.area(zone.boundary))

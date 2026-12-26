@@ -1,0 +1,127 @@
+import Foundation
+import HomesteadEngine
+
+/// Reads a description of a homestead — English or Russian — into the form.
+///
+/// Built on the engine's own bounded vocabulary rather than on a model: the
+/// same words always mean the same thing, it works offline, and what was not
+/// understood can be shown instead of guessed at.
+public enum BriefText {
+    public struct Reading: Equatable, Sendable {
+        public var crops: [String] = []
+        /// Count is nil where the text named the animal and no number.
+        public var animals: [(type: String, count: Int?)] = []
+        public var infrastructure: [String] = []
+        /// What the text asks to do without.
+        public var excluded: Set<String> = []
+        public var householdSize: Int?
+        public var aestheticDelta = 0.0
+        public var mode: PlanningMode?
+
+        public var isEmpty: Bool {
+            crops.isEmpty && animals.isEmpty && infrastructure.isEmpty && excluded.isEmpty && householdSize == nil && mode == nil && aestheticDelta == 0
+        }
+
+        public static func == (a: Reading, b: Reading) -> Bool {
+            a.crops == b.crops && a.infrastructure == b.infrastructure && a.excluded == b.excluded && a.householdSize == b.householdSize
+                && a.aestheticDelta == b.aestheticDelta && a.mode == b.mode
+                && a.animals.map(\.type) == b.animals.map(\.type) && a.animals.map(\.count) == b.animals.map(\.count)
+        }
+
+        func apply(to inputs: inout StructuredInputs) {
+            if let householdSize { inputs.householdSize = min(20, max(1, householdSize)) }
+            for crop in crops where !inputs.crops.contains(crop) { inputs.crops.append(crop) }
+            for item in infrastructure where !inputs.infrastructure.contains(item) { inputs.infrastructure.append(item) }
+            for (type, count) in animals {
+                let kept = inputs.animals.first { $0.type == type }?.count ?? 0
+                inputs.animals.removeAll { $0.type == type }
+                inputs.animals.append(AnimalRequest(type: type, count: min(200, count ?? (kept > 0 ? kept : type == "poultry" ? 10 : 3))))
+            }
+            inputs.crops.removeAll(where: excluded.contains)
+            inputs.infrastructure.removeAll(where: excluded.contains)
+            inputs.animals.removeAll { excluded.contains($0.type) }
+            inputs.aestheticPreference = min(100, max(0, inputs.aestheticPreference + aestheticDelta))
+        }
+    }
+
+    /// Beginnings of words, because Russian changes their ends.
+    static let russian: [(stem: String, key: String)] = [
+        ("картоф", "potato"), ("картошк", "potato"), ("зерн", "grain"), ("пшениц", "grain"), ("рожь", "grain"), ("ячмен", "grain"),
+        ("овощ", "vegetable"), ("огород", "vegetable"), ("ягод", "berries"), ("малин", "berries"), ("смородин", "berries"),
+        ("клубник", "berries"), ("фруктов", "orchard"), ("яблон", "orchard"), ("сад", "orchard"), ("виноград", "vineyard"),
+        ("теплиц", "greenhouse"), ("парник", "greenhouse"), ("гидропон", "hydroponic"), ("грядк", "raised-beds"), ("грядок", "raised-beds"),
+        ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"),
+        ("солнечн", "solar"), ("колод", "well"), ("скважин", "well"), ("септик", "septic"), ("канализац", "septic"),
+        ("бак", "water-tank"), ("генератор", "generator"), ("компост", "compost"), ("погреб", "cellar"), ("дровник", "woodshed"),
+        ("дров", "woodshed"), ("гараж", "garage"), ("амбар", "barn"), ("сара", "barn"), ("бассейн", "pool"), ("беседк", "gazebo"),
+        ("пасек", "apiary"), ("ульи", "apiary"), ("ульев", "apiary"), ("пчел", "apiary"), ("пчёл", "apiary"), ("бан", "banya"),
+        ("саун", "banya"), ("коптильн", "smokehouse"), ("мастерск", "workshop"), ("цистерн", "rainwater-cistern"),
+        ("дождев", "rainwater-cistern"), ("причал", "dock"), ("пирс", "dock"), ("пристан", "dock"), ("гидротурбин", "micro-hydro"),
+        ("микрогэс", "micro-hydro"),
+    ]
+
+    private static let russianModes: [(stem: String, mode: PlanningMode, delta: Double)] = [
+        ("красив", .beautyBalanced, 20), ("декоративн", .beautyBalanced, 20), ("урожа", .productionMax, 0), ("максимум", .productionMax, 0),
+        ("безопасн", .safetyFirst, 0), ("неприхотлив", .minimumMaintenance, -10), ("практичн", .minimumMaintenance, -15),
+    ]
+
+    private static let denials: Set<String> = ["no", "without", "not", "без", "не", "нет"]
+    private static let animals: Set<String> = Set(Sizing.animalVocabulary.map(\.key))
+    private static let crops: Set<String> = Set(Sizing.cropVocabulary.map(\.key))
+
+    public static func read(_ text: String) -> Reading {
+        var reading = Reading()
+        let lower = text.lowercased()
+
+        // Clause by clause, so that "no goats" is about goats only.
+        for clause in lower.split(whereSeparator: { ",.;:!?\n".contains($0) }).flatMap({ String($0).components(separatedBy: " but ") }).flatMap({ $0.components(separatedBy: " но ") }) {
+            let words = clause.split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "-" }).map(String.init)
+            let english = TextParser.parse(clause)
+            var named = english.crops + english.animals + english.infrastructure
+            for word in words {
+                if let hit = russian.first(where: { word.hasPrefix($0.stem) }), !named.contains(hit.key) { named.append(hit.key) }
+                if let hit = russianModes.first(where: { word.hasPrefix($0.stem) }) {
+                    reading.mode = reading.mode ?? hit.mode
+                    reading.aestheticDelta += hit.delta
+                }
+            }
+            reading.mode = reading.mode ?? english.suggestedModes.first
+            reading.aestheticDelta += english.aestheticDelta
+            if let size = english.householdSize ?? household(in: clause) { reading.householdSize = size }
+
+            if words.contains(where: denials.contains) {
+                reading.excluded.formUnion(named)
+                continue
+            }
+            for key in named {
+                if animals.contains(key) {
+                    if !reading.animals.contains(where: { $0.type == key }) { reading.animals.append((key, count(of: key, in: words))) }
+                } else if crops.contains(key) {
+                    if !reading.crops.contains(key) { reading.crops.append(key) }
+                } else if !reading.infrastructure.contains(key) {
+                    reading.infrastructure.append(key)
+                }
+            }
+        }
+        return reading
+    }
+
+    /// The number right before the animal, if there is one.
+    private static func count(of animal: String, in words: [String]) -> Int? {
+        for (before, word) in zip(words, words.dropFirst()) {
+            guard let number = Int(before), number > 0 else { continue }
+            if russian.contains(where: { $0.key == animal && word.hasPrefix($0.stem) }) || TextParser.parse(word).animals.contains(animal) { return number }
+        }
+        return nil
+    }
+
+    private static func household(in clause: String) -> Int? {
+        for pattern in [#"семь[яюеи] из (\d+)"#, #"(\d+)\s*(?:человек|чел\b|люд|взросл)"#, #"нас (\d+)"#] {
+            guard let regex = try? NSRegularExpression(pattern: pattern),
+                  let match = regex.firstMatch(in: clause, range: NSRange(clause.startIndex..., in: clause)),
+                  let range = Range(match.range(at: 1), in: clause) else { continue }
+            return Int(clause[range])
+        }
+        return nil
+    }
+}

@@ -7,7 +7,9 @@ import Foundation
 /// space after greedy placement is often a narrow strip rather than
 /// plot-shaped.
 public enum FutureExpansionZone {
-    public static func build(plot: Plot, objects: [PlanObject], mode: PlanningMode) -> [Zone] {
+    public static func build(plot: Plot, objects: [PlanObject], mode: PlanningMode, policy: Constraints.SeparationPolicy = .corrected) -> [Zone] {
+        // Nobody expands into the river.
+        let water = policy == .corrected ? WaterfrontModel.bounds(of: plot) : nil
         guard mode != .productionMax else { return [] }
         guard let bounds = plot.bounds else { return [] }
         let plotArea = Polygon.area(plot.boundary)
@@ -52,6 +54,7 @@ public enum FutureExpansionZone {
                     guard Polygon.contains(transform, polygon: plot.boundary) else { continue }
                     let overlaps = objects.contains { aabb.overlaps($0.transform.aabb, margin: 1) }
                     if overlaps { continue }
+                    if let water, aabb.overlaps(water) { continue }
                     return [
                         Zone(
                             id: "zone-future-expansion",

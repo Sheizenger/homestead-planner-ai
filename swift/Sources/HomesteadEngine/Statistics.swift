@@ -1,0 +1,350 @@
+import Foundation
+
+/// What a plan would actually yield, use and ask of the people living on it.
+///
+/// These replace the two scores the frozen app shows — food production as
+/// "share of plot × 220" and upkeep as "weighted share × 12" — which are
+/// numbers without a unit and cannot be wrong or right. Everything here is in
+/// kilograms, kilocalories, cubic metres, kilowatt-hours and hours, from
+/// typical published figures named beside each one. They are planning
+/// averages: a real year lands within perhaps a third of them either way.
+public struct PlanStatistics: Equatable, Sendable {
+    public struct Crop: Equatable, Sendable, Identifiable {
+        public var id: String { typeId }
+        public let typeId: String
+        public let label: String
+        /// Kilograms (litres of milk count as kilograms) a year, once mature.
+        public let kilograms: Double
+        public let kilocalories: Double
+    }
+
+    public struct Flow: Equatable, Sendable, Identifiable {
+        public var id: String { key }
+        public let key: String
+        public let label: String
+        public let amount: Double
+    }
+
+    public struct Food: Equatable, Sendable {
+        public let crops: [Crop]
+        public let kilocalories: Double
+        public let neededKilocalories: Double
+        /// 1 means a year's calories for everyone; more is a surplus.
+        public var coverage: Double { neededKilocalories > 0 ? kilocalories / neededKilocalories : 0 }
+        /// Hay for goats and grain for hens, bought or grown elsewhere.
+        public let feedKilograms: Double
+    }
+
+    /// Cubic metres a year.
+    public struct Water: Equatable, Sendable {
+        public let uses: [Flow]
+        public let demand: Double
+        /// What lands on the roofs and could be kept, and whether anything
+        /// on the plan keeps it.
+        public let roofCatch: Double
+        public let isRoofCatchStored: Bool
+        /// The driest-season daily draw a pump has to keep up with, m³/day.
+        public let peakDay: Double
+    }
+
+    /// Kilowatt-hours a year.
+    public struct Energy: Equatable, Sendable {
+        public let sources: [Flow]
+        public let uses: [Flow]
+        public let produced: Double
+        public let used: Double
+        public let peakKilowatts: Double
+        /// Days the house runs off a full battery with nothing coming in.
+        public let batteryDays: Double
+        public var coverage: Double { used > 0 ? produced / used : 0 }
+    }
+
+    /// Hours a week, averaged over the year.
+    public struct Labour: Equatable, Sendable {
+        public let tasks: [Flow]
+        public let hoursPerWeek: Double
+    }
+
+    /// Square metres, each counted once.
+    public struct Land: Equatable, Sendable {
+        public let total: Double
+        public let buildings: Double
+        public let growing: Double
+        public let animals: Double
+        public let paved: Double
+        public let water: Double
+        public let open: Double
+        public var builtShare: Double { total > 0 ? buildings / total : 0 }
+    }
+
+    public let food: Food
+    public let water: Water
+    public let energy: Energy
+    public let labour: Labour
+    public let land: Land
+}
+
+public enum Statistics {
+    // MARK: - Reference figures
+
+    /// A mixed household's average need. FAO/WHO/UNU energy requirements put a
+    /// moderately active adult at 2,200–2,800 and children well under.
+    static let kilocaloriesPerPersonPerDay = 2_250.0
+
+    struct CropFigures {
+        /// Share of the footprint that is bed rather than path between beds.
+        let bedShare: Double
+        /// kg per m² of bed per year. FAOSTAT world and European averages for
+        /// field crops; extension-service home-garden figures for the rest.
+        let yield: Double
+        /// Edible kcal per harvested kg, after peel and waste (USDA FoodData
+        /// Central, mixed for mixed plots).
+        let kilocalories: Double
+        /// How dependent it is on irrigation: 1 is thirsty vegetables.
+        let thirst: Double
+        /// Hours per m² per year, hand tools and a rototiller.
+        let hours: Double
+        /// Under glass the weather outside matters far less, and no rain falls.
+        var covered = false
+    }
+
+    static let crops: [String: CropFigures] = [
+        "potato-area": CropFigures(bedShare: 0.9, yield: 2.5, kilocalories: 650, thirst: 0.7, hours: 0.25),
+        "grain-field": CropFigures(bedShare: 0.95, yield: 0.38, kilocalories: 3_200, thirst: 0.25, hours: 0.04),
+        "vegetable-area": CropFigures(bedShare: 0.7, yield: 3, kilocalories: 230, thirst: 1, hours: 0.7),
+        "raised-beds": CropFigures(bedShare: 0.5, yield: 4, kilocalories: 220, thirst: 1.1, hours: 0.8),
+        "berry-rows": CropFigures(bedShare: 0.7, yield: 1, kilocalories: 480, thirst: 0.7, hours: 0.35),
+        "orchard-trees": CropFigures(bedShare: 0.85, yield: 1.8, kilocalories: 470, thirst: 0.4, hours: 0.1),
+        "vineyard": CropFigures(bedShare: 0.85, yield: 0.8, kilocalories: 650, thirst: 0.3, hours: 0.25),
+        "greenhouse": CropFigures(bedShare: 0.6, yield: 10, kilocalories: 170, thirst: 1.6, hours: 1.6, covered: true),
+        "hydroponic-tower": CropFigures(bedShare: 0.8, yield: 22, kilocalories: 150, thirst: 0.8, hours: 5, covered: true),
+    ]
+
+    struct Climate {
+        /// Outdoor yield against a good temperate season.
+        let growth: Double
+        /// Net irrigation for thirsty crops, mm a season (FAO-56 crop water
+        /// need less effective rain).
+        let irrigation: Double
+        /// mm a year.
+        let rain: Double
+        /// kWh a year per installed kWp, tilted south (Global Solar Atlas).
+        let sun: Double
+        /// Weeks a year anything needs tending outdoors.
+        let season: Double
+    }
+
+    static func climate(_ zone: ClimateZone) -> Climate {
+        switch zone {
+        case .temperate: return Climate(growth: 1, irrigation: 200, rain: 750, sun: 1_050, season: 32)
+        case .continental: return Climate(growth: 0.9, irrigation: 280, rain: 550, sun: 1_150, season: 26)
+        case .mediterranean: return Climate(growth: 1, irrigation: 500, rain: 550, sun: 1_500, season: 42)
+        case .arid: return Climate(growth: 0.7, irrigation: 900, rain: 200, sun: 1_750, season: 44)
+        case .subtropical: return Climate(growth: 1.05, irrigation: 250, rain: 1_300, sun: 1_350, season: 48)
+        case .cold: return Climate(growth: 0.6, irrigation: 120, rain: 500, sun: 900, season: 18)
+        }
+    }
+
+    static func soil(_ type: SoilType) -> Double {
+        switch type {
+        case .loam: return 1
+        case .clay: return 0.9
+        case .sandy: return 0.8
+        case .rocky: return 0.6
+        case .unknown: return 0.9
+        }
+    }
+
+    /// Hours a year that go into a thing whatever its size, and per m².
+    static let upkeep: [String: (fixed: Double, perM2: Double)] = [
+        "house": (60, 0.2), "house-l": (60, 0.2), "garage": (6, 0), "barn": (24, 0), "shed": (4, 0), "workshop": (8, 0),
+        "cellar": (10, 0), "woodshed": (30, 0), "banya": (20, 0), "smokehouse": (12, 0), "patio": (3, 0.1), "gazebo": (4, 0),
+        "pool": (45, 0), "compost": (15, 0), "well": (3, 0), "pump": (4, 0), "water-tank": (3, 0), "rainwater-cistern": (4, 0),
+        "septic": (3, 0), "solar-array": (4, 0), "battery-room": (4, 0), "inverter-room": (1, 0), "generator": (6, 0),
+        "micro-hydro": (24, 0), "dock": (8, 0),
+    ]
+
+    /// The roofed buildings, whose roofs shed rain.
+    static let roofed: Set<String> = [
+        "house", "house-l", "garage", "barn", "shed", "workshop", "woodshed", "banya", "smokehouse", "goat-shelter", "gazebo", "battery-room",
+    ]
+    static let buildings: Set<String> = roofed.union(["cellar", "greenhouse", "inverter-room", "pump", "generator", "micro-hydro", "poultry-coop"])
+    static let hard: Set<String> = ["patio", "pool", "septic", "well", "water-tank", "rainwater-cistern", "compost"]
+
+    /// Of a goat herd kept for milk, the share in milk at any time, and what a
+    /// good family milker gives over a lactation.
+    static let milkingShare = 0.65, litresPerMilker = 550.0, kilocaloriesPerLitre = 690.0
+    static let kilogramsOfEggsPerHen = 14.0, kilocaloriesPerKilogramOfEggs = 1_400.0
+    static let kilogramsOfHoneyPerHive = 18.0, kilocaloriesPerKilogramOfHoney = 3_040.0
+
+    /// One hive needs a stand and room to work behind it.
+    public static func hives(in object: PlanObject) -> Int { max(2, Int(object.footprintAreaM2 / 3)) }
+
+    /// kWp on an array: 0.21 kWp per m² of module. On a roof the footprint is
+    /// module; on the ground half of it is the gap that keeps one row's shadow
+    /// off the next.
+    public static func peakKilowatts(of object: PlanObject) -> Double {
+        object.footprintAreaM2 * 0.21 * (object.isRoofMounted ? 0.95 : 0.5)
+    }
+
+    /// Continuous watts from a small turbine: the stream's own push on a
+    /// one-square-metre wheel, plus 20 l/s falling whatever head there is.
+    public static func hydroWatts(_ waterfront: Waterfront) -> Double {
+        let speed = waterfront.flowSpeedMps ?? 0, head = waterfront.elevationDropM ?? 0
+        return min(5_000, 0.5 * 1_000 * speed * speed * speed * 0.3 + 9.81 * 20 * head * 0.6)
+    }
+
+    // MARK: -
+
+    public static func compute(
+        objects: [PlanObject], paths: [PathEntity], plot: Plot,
+        household: Int, climate zone: ClimateZone, soil soilType: SoilType
+    ) -> PlanStatistics {
+        let weather = climate(zone), ground = soil(soilType)
+        let people = Double(max(1, household))
+        func label(_ id: String) -> String { ObjectLibrary[id]?.label ?? id }
+        func animals(_ object: PlanObject) -> Double { object.metadata["animalCount"]?.doubleValue ?? 0 }
+
+        var harvest = Tally(), calories = Tally(), uses = Tally(), sources = Tally(), power = Tally(), tasks = Tally()
+        var feed = 0.0, thirstyDaily = 0.0, roofs = 0.0, peak = 0.0, batteries = 0.0
+
+        for object in objects {
+            let area = object.footprintAreaM2, id = object.typeId
+            if let crop = crops[id] {
+                let bed = area * crop.bedShare
+                // Glass takes most of the edge off a bad climate, not all.
+                let growth = crop.covered ? 0.7 + 0.3 * weather.growth : weather.growth * ground
+                let kilograms = bed * crop.yield * growth
+                harvest.add(id, kilograms)
+                calories.add(id, kilograms * crop.kilocalories)
+                let depth = crop.covered ? 450 + weather.irrigation * 0.5 : weather.irrigation
+                let irrigation = bed * depth / 1_000 * crop.thirst
+                uses.add("irrigation", irrigation)
+                // Irrigation lands in a quarter of the year.
+                thirstyDaily += irrigation / 90
+                tasks.add(id, area * crop.hours)
+                if id == "hydroponic-tower" { power.add(id, area * 180) }
+                if id == "greenhouse" { power.add(id, area * 6) }
+            }
+            if let time = upkeep[id] { tasks.add(id, time.fixed + time.perM2 * area) }
+            if roofed.contains(id) { roofs += area }
+
+            switch id {
+            case "goat-paddock":
+                let head = animals(object), milk = head * milkingShare * litresPerMilker
+                harvest.add(id, milk); calories.add(id, milk * kilocaloriesPerLitre)
+                uses.add("animals", head * 8 * 365 / 1_000); thirstyDaily += head * 0.012
+                // Two kilos of hay a day each; grazing a small paddock saves little.
+                feed += head * 2 * 365
+                tasks.add(id, head > 0 ? 180 + head * 25 : 0)
+            case "poultry-coop":
+                let hens = animals(object), eggs = hens * kilogramsOfEggsPerHen
+                harvest.add(id, eggs); calories.add(id, eggs * kilocaloriesPerKilogramOfEggs)
+                uses.add("animals", hens * 0.3 * 365 / 1_000); thirstyDaily += hens * 0.0005
+                feed += hens * 0.12 * 365
+                tasks.add(id, hens > 0 ? 75 + hens * 1.5 : 0)
+            case "apiary":
+                let count = Double(hives(in: object)), honey = count * kilogramsOfHoneyPerHive * min(1, weather.growth)
+                harvest.add(id, honey); calories.add(id, honey * kilocaloriesPerKilogramOfHoney)
+                tasks.add(id, count * 14)
+            case "pool":
+                // Evaporation and splash over a season, plus a yearly top-up.
+                uses.add("pool", area * 1.1); thirstyDaily += area * 0.006
+                power.add(id, 1_100)
+            case "solar-array":
+                let kw = peakKilowatts(of: object)
+                peak += kw
+                sources.add(id, kw * weather.sun)
+            case "micro-hydro":
+                // Ice, floods, leaves in the screen: six tenths of the year.
+                if let water = plot.waterfront { sources.add(id, hydroWatts(water) / 1_000 * 8_760 * 0.6) }
+            case "battery-room": batteries += 10
+            case "workshop": power.add(id, 350)
+            case "garage": power.add(id, 60)
+            case "barn": power.add(id, 150)
+            case "banya": uses.add("household", 8)
+            default: break
+            }
+        }
+
+        let hasHouse = objects.contains { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        if hasHouse {
+            // 120 l a day each, and electricity without electric heating:
+            // about 1,300 kWh for a house and 900 more for each person in it.
+            uses.add("household", people * 120 * 365 / 1_000)
+            thirstyDaily += people * 0.12
+            power.add("household", 1_300 + 900 * people)
+        }
+        let demand = uses.total
+        if objects.contains(where: { $0.typeId == "pump" }) { power.add("pump", demand * 0.6) }
+
+        // Land, each square metre once.
+        let plotArea = Polygon.area(plot.boundary)
+        let standing = objects.filter { !$0.isRoofMounted }
+        func area(where test: (PlanObject) -> Bool) -> Double { standing.filter(test).reduce(0) { $0 + $1.footprintAreaM2 } }
+        let wet = WaterfrontModel.shoreline(of: plot).map { min(plotArea, Polygon.area($0)) } ?? 0
+        let built = area { buildings.contains($0.typeId) && !Placement.waterLovingTypes.contains($0.typeId) }
+        let growing = area { crops[$0.typeId] != nil && !buildings.contains($0.typeId) }
+        let grazing = area { $0.typeId == "goat-paddock" || $0.typeId == "apiary" }
+        let laid = paths.reduce(0.0) { sum, path in
+            sum + zip(path.points, path.points.dropFirst()).reduce(0.0) { $0 + distance($1.0, $1.1) } * path.widthM
+        }
+        let paved = laid + area { hard.contains($0.typeId) || ($0.typeId == "solar-array") }
+        let open = max(0, plotArea - wet - built - growing - grazing - paved)
+        // Grass gets cut, by something with an engine, as often as it grows.
+        tasks.add("grass", open * 0.0011 * weather.season * 0.5)
+
+        let everyday = power.total / 365
+        return PlanStatistics(
+            food: .init(
+                crops: harvest.order.filter { harvest[$0] > 0 }.map {
+                    .init(typeId: $0, label: Self.produce[$0] ?? label($0), kilograms: harvest[$0], kilocalories: calories[$0])
+                }.sorted { $0.kilocalories > $1.kilocalories },
+                kilocalories: calories.total,
+                neededKilocalories: people * kilocaloriesPerPersonPerDay * 365,
+                feedKilograms: feed
+            ),
+            water: .init(
+                uses: uses.flows { Self.waterUse[$0] ?? $0 },
+                demand: demand,
+                roofCatch: roofs * weather.rain / 1_000 * 0.8,
+                isRoofCatchStored: objects.contains { $0.typeId == "rainwater-cistern" },
+                peakDay: thirstyDaily
+            ),
+            energy: .init(
+                sources: sources.flows(label), uses: power.flows { $0 == "household" ? "Household" : label($0) },
+                produced: sources.total, used: power.total, peakKilowatts: peak,
+                batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0
+            ),
+            labour: .init(
+                tasks: tasks.flows { $0 == "grass" ? "Mowing" : label($0) }.sorted { $0.amount > $1.amount },
+                hoursPerWeek: tasks.total / 52
+            ),
+            land: .init(total: plotArea, buildings: built, growing: growing, animals: grazing, paved: paved, water: wet, open: open)
+        )
+    }
+
+    static let produce: [String: String] = [
+        "potato-area": "Potatoes", "grain-field": "Grain", "vegetable-area": "Vegetables", "raised-beds": "Salads & herbs",
+        "berry-rows": "Berries", "orchard-trees": "Fruit", "vineyard": "Grapes", "greenhouse": "Tomatoes & cucumbers",
+        "hydroponic-tower": "Leafy greens", "goat-paddock": "Goat milk", "poultry-coop": "Eggs", "apiary": "Honey",
+    ]
+    static let waterUse: [String: String] = [
+        "irrigation": "Irrigation", "household": "Household", "animals": "Animals", "pool": "Pool",
+    ]
+
+    private struct Tally {
+        private(set) var order: [String] = []
+        private var amounts: [String: Double] = [:]
+        subscript(_ key: String) -> Double { amounts[key] ?? 0 }
+        var total: Double { order.reduce(0) { $0 + amounts[$1]! } }
+        mutating func add(_ key: String, _ amount: Double) {
+            guard amount > 0 else { return }
+            if amounts[key] == nil { order.append(key) }
+            amounts[key, default: 0] += amount
+        }
+        func flows(_ label: (String) -> String) -> [PlanStatistics.Flow] {
+            order.map { .init(key: $0, label: label($0), amount: amounts[$0]!) }
+        }
+    }
+}

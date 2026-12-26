@@ -101,6 +101,24 @@ public enum Warnings {
         return warnings
     }
 
+    /// Something the brief asked for that is not on the plan, and the real
+    /// reason: a dock is not missing because the plot is small.
+    public static func unplaced(_ typeId: String, on plot: Plot) -> Warning {
+        let label = ObjectLibrary[typeId]?.label ?? typeId
+        let dry = Placement.waterLovingTypes.contains(typeId) && plot.waterfront == nil
+        return Warning(
+            id: "warn-unplaced-\(typeId)",
+            severity: .critical,
+            message: dry
+                ? "\(label) needs a waterfront, and this plot has none. Set one under Plot, or leave it out."
+                : "\(label) didn’t fit: there is no spot left that keeps the required distances. Try a larger plot, or ask for less.",
+            messageKey: dry ? "warning.unplacedDry" : "warning.unplaced",
+            messageParams: ["itemType": .string(typeId)],
+            ruleId: "capacity-overflow",
+            objectIds: []
+        )
+    }
+
     public static func compute(
         objects: [PlanObject],
         fences: [Fence],
@@ -179,7 +197,7 @@ public enum Warnings {
         }
 
         for object in objects {
-            guard let entry = ObjectLibrary[object.typeId], entry.requiresFence else { continue }
+            guard PathsAndFences.needsFence(object.typeId, policy: policy) else { continue }
             let hasFence = fences.contains { $0.id == "fence-\(object.id)" }
             if !hasFence {
                 warnings.append(Warning(

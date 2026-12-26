@@ -1,0 +1,241 @@
+//
+//  SidebarView.swift
+//  Homestead
+//
+//  The brief: the land, the people, and what they want on it. Every list of
+//  terms comes from the engine's published vocabulary — it silently ignores a
+//  word it doesn't know, so a copy kept here could offer things that do
+//  nothing.
+//
+
+import SwiftUI
+import HomesteadEngine
+import HomesteadCore
+
+struct SidebarView: View {
+    @Bindable var workspace: Workspace
+    @State private var text = ""
+    @AppStorage("showsSiteDetails") private var showsDetails = false
+
+    private var model: ProjectModel { workspace.model }
+    private var inputs: StructuredInputs { model.document.brief.structuredInputs }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                if workspace.variant != nil { describe }
+                PlotSection(workspace: workspace)
+                WaterSection(workspace: workspace)
+                household
+                picker(L("Garden and crops"), Sizing.cropVocabulary, \.crops)
+                animals
+                picker(L("Buildings and systems"), Sizing.infrastructureVocabulary, \.infrastructure, footer: needsWaterfront
+                    ? L("A dock or a turbine needs water. Choose a waterfront above, or they’ll be left out.") : nil)
+                details
+            }
+            .formStyle(.grouped)
+            Divider()
+            footer
+        }
+    }
+
+    // MARK: - Sections
+
+    private var describe: some View {
+        Section(L("In your own words")) {
+            TextField(L("Add goats and a sauna, no pool…"), text: $text, axis: .vertical)
+                .labelsHidden()
+                .lineLimit(1...4)
+                .onSubmit(apply)
+            if !text.isEmpty { Button(L("Fill in the form"), action: apply) }
+        }
+    }
+
+    private func apply() {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        workspace.fillIn(from: text)
+        text = ""
+    }
+
+    private var household: some View {
+        Section(L("Household")) {
+            Stepper(value: binding(\.householdSize), in: 1...20) {
+                LabeledContent(L("People")) { Text(inputs.householdSize, format: .number) }
+            }
+            Picker(L("House"), selection: binding(\.houseSizePreset)) {
+                Text(L("Small")).tag(HouseSizePreset.small)
+                Text(L("Medium")).tag(HouseSizePreset.medium)
+                Text(L("Large")).tag(HouseSizePreset.large)
+            }
+            Picker(L("Shape"), selection: binding(\.houseShape)) {
+                Text(L("Straight")).tag(HouseShape.rect)
+                Text(L("L-shaped, with a courtyard")).tag(HouseShape.lshape)
+            }
+        }
+    }
+
+    private var animals: some View {
+        Section(L("Animals")) {
+            ForEach(Sizing.animalVocabulary) { term in
+                Stepper(value: count(of: term.key), in: 0...200, step: term.key == "poultry" ? 2 : 1) {
+                    LabeledContent(term.key == "poultry" ? L("Hens") : L("Goats")) { Text(count(of: term.key).wrappedValue, format: .number) }
+                }
+            }
+        }
+    }
+
+    private func picker(_ title: String, _ terms: [Sizing.VocabularyTerm], _ list: WritableKeyPath<StructuredInputs, [String]>, footer: String? = nil) -> some View {
+        let chosen = Set(inputs[keyPath: list])
+        let isFull = terms.allSatisfy { chosen.contains($0.key) }
+        return Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 124), spacing: 6)], alignment: .leading, spacing: 6) {
+                ForEach(terms) { term in
+                    Chip(title: L(term.label), symbol: ObjectSymbols.name(forType: term.typeIds.first ?? ""), isOn: chosen.contains(term.key)) {
+                        toggle(term.key, in: list)
+                    }
+                }
+            }
+            .padding(.vertical, 2)
+        } header: {
+            HStack {
+                Text(title)
+                Spacer()
+                Button(isFull ? L("None") : L("All")) { setAll(terms, in: list, on: !isFull) }
+                    .buttonStyle(.link)
+                    .font(.callout)
+            }
+        } footer: {
+            if let footer { Label(footer, systemImage: "exclamationmark.triangle").foregroundStyle(.orange) }
+        }
+    }
+
+    private var details: some View {
+        Section(isExpanded: $showsDetails) {
+            Picker(L("Climate"), selection: binding(\.climateZone)) {
+                ForEach(ClimateZone.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag($0) }
+            }
+            Picker(L("Soil"), selection: binding(\.soilType)) {
+                ForEach(SoilType.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag($0) }
+            }
+            SlopeRows(workspace: workspace)
+            Picker(L("Building rules"), selection: Binding(
+                get: { model.document.plot.regulatoryRegion ?? .generic },
+                set: { region in workspace.store.edit(L("Change rules")) { model.updateRegulatoryRegion(region) } }
+            )) {
+                Text(L("General")).tag(RegulatoryRegion.generic)
+                Text(L("Russia (SanPiN, SP)")).tag(RegulatoryRegion.ruSanPiN)
+                Text(L("Germany")).tag(RegulatoryRegion.deGeneric)
+                Text(L("Spain")).tag(RegulatoryRegion.esGeneric)
+            }
+            LabeledContent(L("Look")) {
+                Slider(value: binding(\.aestheticPreference), in: 0...100, step: 5) { EmptyView() } minimumValueLabel: { Text(L("Plain")) } maximumValueLabel: { Text(L("Decorative")) }
+                    .font(.caption)
+            }
+        } header: {
+            Text(L("Climate, slope and rules"))
+        }
+    }
+
+    private var footer: some View {
+        VStack(spacing: 10) {
+            HStack {
+                Text(L("Aim for")).foregroundStyle(.secondary)
+                Spacer()
+                Picker(L("Aim for"), selection: $workspace.mode) {
+                    ForEach(PlanningMode.allCases, id: \.self) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            Button { workspace.generate() } label: {
+                Label(workspace.variant == nil ? L("Make a plan") : L("Make another plan"), systemImage: "sparkles")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(workspace.isGenerating)
+        }
+        .padding(14)
+    }
+
+    // MARK: - Reading and writing the brief
+
+    private func binding<T>(_ path: WritableKeyPath<StructuredInputs, T>) -> Binding<T> {
+        Binding(
+            get: { model.document.brief.structuredInputs[keyPath: path] },
+            set: { value in workspace.store.edit(L("Change the brief")) { model.updateStructuredInputs { $0[keyPath: path] = value } } }
+        )
+    }
+
+    private func toggle(_ key: String, in list: WritableKeyPath<StructuredInputs, [String]>) {
+        workspace.store.edit(L("Change the brief")) {
+            model.updateStructuredInputs { inputs in
+                if inputs[keyPath: list].contains(key) { inputs[keyPath: list].removeAll { $0 == key } } else { inputs[keyPath: list].append(key) }
+            }
+        }
+    }
+
+    /// One undo step for the whole list: it is a single decision.
+    private func setAll(_ terms: [Sizing.VocabularyTerm], in list: WritableKeyPath<StructuredInputs, [String]>, on: Bool) {
+        workspace.store.edit(L("Change the brief")) {
+            model.updateStructuredInputs { inputs in
+                let keys = terms.map(\.key)
+                inputs[keyPath: list].removeAll(where: keys.contains)
+                if on { inputs[keyPath: list] += keys }
+            }
+        }
+    }
+
+    private func count(of animal: String) -> Binding<Int> {
+        Binding(
+            get: { model.document.brief.structuredInputs.animals.first { $0.type == animal }?.count ?? 0 },
+            set: { count in
+                workspace.store.edit(L("Change the brief")) {
+                    model.updateStructuredInputs { inputs in
+                        inputs.animals.removeAll { $0.type == animal }
+                        if count > 0 { inputs.animals.append(AnimalRequest(type: animal, count: count)) }
+                    }
+                }
+            }
+        )
+    }
+
+    private var needsWaterfront: Bool {
+        guard model.document.plot.waterfront == nil else { return false }
+        return Sizing.infrastructureVocabulary.contains { term in
+            inputs.infrastructure.contains(term.key) && term.typeIds.contains(where: Placement.waterLovingTypes.contains)
+        }
+    }
+}
+
+/// Something that is wanted or not, in one click anywhere on it.
+struct Chip: View {
+    let title: String
+    let symbol: String
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol)
+                    .frame(width: 18)
+                    .foregroundStyle(isOn ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.secondary))
+                Text(title)
+                    .font(.callout)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .minimumScaleFactor(0.85)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .background(isOn ? Theme.accent.opacity(0.16) : Color.primary.opacity(0.05), in: .rect(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(isOn ? Theme.accent.opacity(0.7) : .clear) }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}

@@ -39,6 +39,18 @@ public struct Variant: Codable, Identifiable, Equatable, Sendable {
     public var generatedFromBrief: Brief
     public var generatedFromPlotBoundary: [Point]
 
+    /// The whole plot, not only its outline: a river added since, or a
+    /// stricter region chosen, dates a plan just as a new fence line does.
+    /// Absent in files saved before it existed, where only the outline is
+    /// compared.
+    public var generatedFromPlot: Plot?
+
+    /// Catalog types the brief asked for that found no place. Kept because it
+    /// cannot be worked out again from what *is* on the plan — and without it
+    /// the one warning that explains a missing pool vanished the moment the
+    /// plan was shown.
+    public var unplaced: [String]?
+
     /// A point-in-time snapshot, written only so an exported file reads
     /// standalone in something that isn't this app. Never read back: the
     /// running app always recomputes from `objects`/`zones` and the
@@ -62,6 +74,8 @@ public struct Variant: Codable, Identifiable, Equatable, Sendable {
         manuallyEdited: Bool = false,
         generatedFromBrief: Brief,
         generatedFromPlotBoundary: [Point],
+        generatedFromPlot: Plot? = nil,
+        unplaced: [String]? = nil,
         analyticsSnapshot: AnalyticsSnapshot,
         warningsSnapshot: [Warning]
     ) {
@@ -78,6 +92,8 @@ public struct Variant: Codable, Identifiable, Equatable, Sendable {
         self.manuallyEdited = manuallyEdited
         self.generatedFromBrief = generatedFromBrief
         self.generatedFromPlotBoundary = generatedFromPlotBoundary
+        self.generatedFromPlot = generatedFromPlot
+        self.unplaced = unplaced
         self.analyticsSnapshot = analyticsSnapshot
         self.warningsSnapshot = warningsSnapshot
     }
@@ -97,6 +113,9 @@ public struct Variant: Codable, Identifiable, Equatable, Sendable {
             utilityNodes: layout.utilityNodes,
             generatedFromBrief: brief,
             generatedFromPlotBoundary: plot.boundary,
+            generatedFromPlot: plot,
+            unplaced: layout.warnings.filter { $0.ruleId == "capacity-overflow" }
+                .compactMap { $0.messageParams?["itemType"]?.stringValue },
             analyticsSnapshot: layout.analytics,
             warningsSnapshot: layout.warnings
         )

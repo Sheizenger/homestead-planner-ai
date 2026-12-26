@@ -11,9 +11,8 @@ let package = Package(
     products: [
         .library(name: "HomesteadEngine", targets: ["HomesteadEngine"]),
         .library(name: "HomesteadCore", targets: ["HomesteadCore"]),
-        // Dumps a built scene as JSON so it can be rasterised and *looked at*
-        // on Linux, where the app target cannot be compiled. See
-        // `scripts/preview_scene.py`.
+        // Prints a generated plan as the 3D renderer receives it, so it can be
+        // drawn and *looked at* on Linux, where the app cannot be compiled.
         .executable(name: "scene-dump", targets: ["SceneDump"]),
     ],
     targets: [

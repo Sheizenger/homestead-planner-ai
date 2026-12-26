@@ -1,0 +1,175 @@
+//
+//  SceneController.swift
+//  Homestead
+//
+//  The 3D view. The drawing is done by SceneViewer.html — a self-contained
+//  page built from `viewer/`, which asks nothing of the network — in a web
+//  view. This class is the whole of the conversation between the two: a plan
+//  goes in as JSON, and what was clicked or dragged comes back.
+//
+
+import SwiftUI
+import WebKit
+import HomesteadEngine
+import HomesteadCore
+
+@Observable
+final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    private(set) var isReady = false
+    private(set) var failure: String?
+
+    @ObservationIgnored let webView: WKWebView
+    @ObservationIgnored var onSelect: (String?) -> Void = { _ in }
+    @ObservationIgnored var onMove: (String, Point) -> Void = { _, _ in }
+    @ObservationIgnored var onKey: (String) -> Void = { _ in }
+
+    @ObservationIgnored private var shown: ViewerPlan?
+    @ObservationIgnored private var selected: String?
+    @ObservationIgnored private var warned: [String] = []
+    @ObservationIgnored private var restarts = 0
+
+    override init() {
+        let configuration = WKWebViewConfiguration()
+        configuration.suppressesIncrementalRendering = true
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        super.init()
+        configuration.userContentController.add(self, name: "homestead")
+        webView.navigationDelegate = self
+        webView.allowsMagnification = false
+        webView.allowsBackForwardNavigationGestures = false
+        #if DEBUG
+        webView.isInspectable = true
+        #endif
+        load()
+    }
+
+    private func load() {
+        isReady = false
+        guard let page = Bundle.main.url(forResource: "SceneViewer", withExtension: "html") else {
+            failure = L("The 3D view is missing from the app. Build it again from a clean copy.")
+            return
+        }
+        webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+    }
+
+    // MARK: - Telling it things
+
+    func show(_ plan: ViewerPlan?) {
+        guard plan != shown else { return }
+        shown = plan
+        sendPlan()
+    }
+
+    /// Draws the plan again as the document has it — for when the view moved
+    /// something and the document would not have it.
+    func redraw() { sendPlan() }
+
+    func select(_ id: String?) {
+        guard id != selected else { return }
+        selected = id
+        run("homestead.select(\(literal(id)))")
+    }
+
+    func warn(_ ids: [String]) {
+        guard ids != warned else { return }
+        warned = ids
+        run("homestead.setWarnings(\(literal(ids)))")
+    }
+
+    func focus(_ id: String) { run("homestead.focus(\(literal(id)))") }
+    func fit() { run("homestead.fit()") }
+    func toggleTop() { run("homestead.top()") }
+
+    /// What is on screen, as a PNG, without the controls over it.
+    func picture(width: Int) async -> Data? {
+        guard isReady else { return nil }
+        let value = try? await webView.callAsyncJavaScript(
+            "return homestead.picture(width)", arguments: ["width": width], in: nil, contentWorld: .page
+        )
+        guard let url = value as? String, let comma = url.firstIndex(of: ",") else { return nil }
+        return Data(base64Encoded: String(url[url.index(after: comma)...]))
+    }
+
+    private func sendPlan() {
+        guard let shown else { return run("homestead.setPlan(null)") }
+        guard let json = try? shown.json() else { return }
+        run("homestead.setPlan(\(json)); homestead.select(\(literal(selected)))")
+    }
+
+    private func run(_ script: String) {
+        // Before the page is up there is nobody to tell; `greet` catches up.
+        guard isReady else { return }
+        webView.evaluateJavaScript(script + "; null") { [weak self] _, error in
+            guard let error = error as NSError? else { return }
+            let detail = error.userInfo["WKJavaScriptExceptionMessage"] as? String ?? error.localizedDescription
+            MainActor.assumeIsolated { self?.note(detail) }
+        }
+    }
+
+    private func literal(_ value: some Encodable) -> String {
+        (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
+    }
+
+    private func greet() {
+        isReady = true
+        failure = nil
+        let words: [String: String] = [
+            "north": L("Turn north up"), "fit": L("Fit the plot"), "top": L("From above"), "names": L("Names"),
+            "locked": L("Locked"), "drag": L("Drag to move"),
+        ]
+        run("homestead.setOptions({ editable: true, strings: \(literal(words)) })")
+        sendPlan()
+        run("homestead.setWarnings(\(literal(warned)))")
+    }
+
+    private func note(_ detail: String) {
+        NSLog("3D view: %@", detail)
+        if !isReady { failure = L("The 3D view couldn’t start.") + "\n" + detail }
+    }
+
+    // MARK: - Hearing back
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        switch type {
+        case "ready":
+            greet()
+        case "select":
+            selected = body["id"] as? String
+            onSelect(selected)
+        case "move":
+            if let id = body["id"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double {
+                onMove(id, Point(x: x, y: y))
+            }
+        case "key":
+            if let key = body["key"] as? String { onKey(key) }
+        case "error":
+            note(body["message"] as? String ?? "")
+        default:
+            break
+        }
+    }
+
+    /// The page runs in a process of its own, which the system may end when
+    /// memory is short. The plan is safe here; start the page again.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        restarts += 1
+        if restarts > 3 {
+            isReady = false
+            failure = L("The 3D view keeps stopping. Close other apps and open the plan again.")
+        } else {
+            load()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        note(error.localizedDescription)
+    }
+}
+
+struct SceneView: NSViewRepresentable {
+    let controller: SceneController
+
+    func makeNSView(context: Context) -> WKWebView { controller.webView }
+    func updateNSView(_ view: WKWebView, context: Context) {}
+}

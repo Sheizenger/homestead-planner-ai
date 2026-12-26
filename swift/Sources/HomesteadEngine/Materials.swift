@@ -45,7 +45,7 @@ public enum Materials {
         return length
     }
 
-    public static func takeoff(objects: [PlanObject], paths: [PathEntity], fences: [Fence]) -> MaterialsTakeoff {
+    public static func takeoff(objects: [PlanObject], paths: [PathEntity], fences: [Fence], policy: Constraints.SeparationPolicy = .corrected) -> MaterialsTakeoff {
         // Both maps accumulate in first-insertion order (the order fences/
         // paths appear in their arrays) and sum floating lengths as they go
         // — same insertion-order sensitivity as Analytics' category totals,
@@ -55,7 +55,7 @@ public enum Materials {
         var fenceLengths: [FenceType: Double] = [:]
         for fence in fences {
             guard let first = fence.points.first else { continue }
-            let lengthM = polylineLength(fence.points + [first])
+            let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
             if fenceLengths[fence.fenceType] == nil { fenceOrder.append(fence.fenceType) }
             fenceLengths[fence.fenceType, default: 0] += lengthM
         }
@@ -85,14 +85,14 @@ public enum Materials {
         // JavaScript's sort is stable; Swift's is not, and two structures
         // sharing an area — a common coincidence among same-type crops or
         // outbuildings — would otherwise reorder. Explicit index tie-break.
-        let structures = objects.enumerated()
+        let structures = objects.filter { policy == .frozen || !$0.isRoofMounted }.enumerated()
             .map { offset, object -> (Int, StructureQuantity) in
                 (offset, StructureQuantity(
                     typeId: object.typeId,
                     label: ObjectLibrary[object.typeId]?.label ?? object.typeId,
                     widthM: object.transform.width,
                     heightM: object.transform.height,
-                    areaM2: object.transform.width * object.transform.height
+                    areaM2: object.areaM2(policy)
                 ))
             }
             .sorted { lhs, rhs in

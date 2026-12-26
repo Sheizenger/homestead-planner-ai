@@ -7,6 +7,7 @@
 #   ./build_app.sh --install --run  build, copy to /Applications, launch it
 #   ./build_app.sh --self-check     run the engine test suite, then build
 #   ./build_app.sh --clean          delete build output first
+#   ./build_app.sh --debug          a debug build (slower to run)
 #
 # Requires macOS with Xcode installed. The engine/core test suite (--self-check)
 # also runs on Linux, where the app itself cannot be built at all.
@@ -16,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT="$ROOT/Homestead/Homestead.xcodeproj"
 TARGET="Homestead"
-CONFIGURATION="Debug"
+CONFIGURATION="Release"
 BUILD_DIR="$ROOT/build/xcode"
 APP_PATH="$BUILD_DIR/Build/Products/$CONFIGURATION/$TARGET.app"
 
@@ -31,8 +32,8 @@ for arg in "$@"; do
         --install) DO_INSTALL=1 ;;
         --self-check) DO_SELF_CHECK=1 ;;
         --clean) DO_CLEAN=1 ;;
-        --release) CONFIGURATION="Release"; APP_PATH="$BUILD_DIR/Build/Products/Release/$TARGET.app" ;;
-        -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --debug) CONFIGURATION="Debug"; APP_PATH="$BUILD_DIR/Build/Products/Debug/$TARGET.app" ;;
+        -h|--help) sed -n '2,13p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown option: $arg (try --help)" >&2; exit 2 ;;
     esac
 done
@@ -58,24 +59,12 @@ if [ "$DO_SELF_CHECK" = 1 ]; then
     step "App-layer static checks"
     python3 "$ROOT/scripts/check_type_ids.py"
 
-    # The 3D meshes: all present, and measured into a table that matches them.
-    step "Models"
-    python3 "$ROOT/scripts/vendor_models.py" --check
-    python3 "$ROOT/scripts/build_model_metrics.py" --check
-
-    # A whole generated plan, built into a scene and rasterised from the real
-    # meshes. Writes scene.png; the questions it answers — is the shed the
-    # size of a shed, is the tractor on the ground, does the river appear —
-    # are the ones that have actually gone wrong.
-    step "Scene preview"
-    python3 "$ROOT/scripts/preview_scene.py"
-
-    # Meshes that pass through each other, and surfaces that fight for depth.
-    # No unit test sees this: every object is correctly placed on its own
-    # terms and two of them happen to occupy the same cubic metre. It is the
-    # first thing anyone looking at the result notices.
-    step "Scene overlaps"
-    python3 "$ROOT/scripts/check_scene.py"
+    # The 3D view is bundled into one HTML file, which is committed so that
+    # building the app needs no Node. This fails if it is behind its source.
+    if command -v node >/dev/null 2>&1; then
+        step "3D view is up to date"
+        (cd "$ROOT/viewer" && npm ci --silent && node build.mjs --check)
+    fi
 fi
 
 command -v xcodebuild >/dev/null 2>&1 || fail "xcodebuild not found — this part needs macOS with Xcode"
@@ -108,5 +97,7 @@ fi
 
 if [ "$DO_RUN" = 1 ]; then
     step "Launching"
+    # `open` would only bring an older copy to the front.
+    pkill -x "$TARGET" 2>/dev/null && sleep 1
     open "$APP_PATH"
 fi

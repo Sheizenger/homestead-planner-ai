@@ -97,7 +97,8 @@ private struct MaterialsFixture: Decodable {
             paths: golden.output.paths,
             fences: golden.output.fences,
             totalAreaM2: golden.output.analytics.totalAreaM2,
-            region: fixture.region
+            region: fixture.region,
+            existing: [], policy: .frozen
         )
         expectApproximatelyEqual(actual, fixture.output, Comment(rawValue: "\(fixture.fixture) / \(fixture.regionId)"))
     }
@@ -110,7 +111,7 @@ private struct MaterialsFixture: Decodable {
 
     for fixture in fixtures {
         let golden = try Fixtures.golden(fixture.fixture)
-        let actual = Materials.takeoff(objects: golden.output.objects, paths: golden.output.paths, fences: golden.output.fences)
+        let actual = Materials.takeoff(objects: golden.output.objects, paths: golden.output.paths, fences: golden.output.fences, policy: .frozen)
         expectApproximatelyEqual(actual, fixture.output, Comment(rawValue: fixture.fixture))
     }
 }

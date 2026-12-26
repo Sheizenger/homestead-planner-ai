@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; --glass: rgba(250,250,248,.78); --ink: #23281f; --soft: rgba(35,40,31,.6); --line: rgba(0,0,0,.09); --accent: #2f8f5b; }
+@media (prefers-color-scheme: dark) { :root { --glass: rgba(38,41,38,.76); --ink: #f1f3ee; --soft: rgba(241,243,238,.62); --line: rgba(255,255,255,.12); --accent: #5cc98d; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dbe4; font: 13px/1.35 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; cursor: default; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+[hidden] { display: none !important; }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.label { position: absolute; left: 0; top: 0; padding: 3px 8px; border-radius: 8px; background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: .5px solid var(--line); font-size: 11px; font-weight: 550; white-space: nowrap; will-change: transform; }
+.label.warn { color: #fff; background: rgba(205,92,36,.92); }
+#card, #tools, #sun { position: fixed; background: var(--glass); backdrop-filter: blur(24px) saturate(1.5); -webkit-backdrop-filter: blur(24px) saturate(1.5); border: .5px solid var(--line); box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+#card { left: 0; top: 0; padding: 8px 12px; border-radius: 12px; pointer-events: none; }
+#card b { display: block; font-size: 13px; font-weight: 620; }
+#card span { color: var(--soft); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+#tools { right: 14px; top: 14px; border-radius: 13px; padding: 4px; display: flex; flex-direction: column; gap: 2px; }
+#tools button { width: 34px; height: 34px; border: 0; border-radius: 9px; background: none; color: inherit; display: grid; place-items: center; padding: 0; }
+#tools button:hover { background: rgba(128,128,128,.16); }
+#tools button:active { background: rgba(128,128,128,.28); }
+#tools button[aria-pressed=true] { color: var(--accent); background: rgba(80,170,120,.18); }
+#tools button:focus-visible { outline: 2px solid var(--accent); }
+#tools svg, #sun svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#compass svg { width: 28px; height: 28px; stroke: none; }
+#sun { left: 50%; bottom: 14px; transform: translateX(-50%); border-radius: 13px; padding: 7px 12px; display: flex; align-items: center; gap: 10px; color: var(--soft); max-width: calc(100vw - 24px); }
+#sun input { width: min(230px, 34vw); accent-color: #e9a23b; }
+#clock { font-variant-numeric: tabular-nums; min-width: 38px; color: var(--ink); font-weight: 550; }
+#month { border: 0; background: none; color: var(--ink); font: inherit; font-weight: 550; outline: none; }
+#empty { position: fixed; inset: 0; display: grid; place-items: center; color: var(--soft); font-size: 15px; pointer-events: none; }
+#empty:empty { display: none; }

@@ -12,7 +12,7 @@ struct ProjectModelTests {
     }
 
     private func crowdedModel() -> ProjectModel {
-        var doc = PlanDocument.blank(name: "Crowded", widthM: 80, heightM: 60)
+        var doc = PlanDocument.blank(name: "Crowded", widthM: 52, heightM: 40)
         doc.brief.structuredInputs.householdSize = 4
         doc.brief.structuredInputs.animals = [AnimalRequest(type: "goats", count: 6), AnimalRequest(type: "poultry", count: 20)]
         doc.brief.structuredInputs.infrastructure = ["pool", "well", "septic", "workshop", "sauna", "compost"]
@@ -193,15 +193,17 @@ struct ProjectModelTests {
 
     @Test func deletingAnObjectCleansUpItsFenceAndUtilityReferences() {
         var doc = PlanDocument.blank(name: "Water", widthM: 50, heightM: 42)
-        doc.brief.structuredInputs.infrastructure = ["well"]
+        doc.brief.structuredInputs.infrastructure = ["well", "pool"]
         let m = ProjectModel(document: doc)
         let id = m.generateVariant(mode: .beautyBalanced, seed: 42)
         let well = m.variant(id)!.objects.first { $0.typeId == "well" }!
-        #expect(m.variant(id)!.fences.contains { $0.id == "fence-\(well.id)" })
+        let pool = m.variant(id)!.objects.first { $0.typeId == "pool" }!
+        #expect(m.variant(id)!.fences.contains { $0.id == "fence-\(pool.id)" })
         #expect(m.variant(id)!.utilityNodes.contains { $0.objectId == well.id })
 
-        _ = m.deleteObjects([well.id], in: id)
-        #expect(!m.variant(id)!.fences.contains { $0.id == "fence-\(well.id)" })
+        _ = m.deleteObjects([well.id, pool.id], in: id)
+        #expect(!m.variant(id)!.fences.contains { $0.id == "fence-\(pool.id)" })
+        #expect(!m.variant(id)!.paths.contains { $0.id == "path-\(pool.id)" })
         #expect(!m.variant(id)!.utilityNodes.contains { $0.objectId == well.id })
     }
 
@@ -219,7 +221,9 @@ struct ProjectModelTests {
         #expect(m.addObject(typeId: "not-a-real-type", transform: Transform(x: 0, y: 0, width: 1, height: 1), in: id) == nil)
     }
 
-    @Test func duplicateObjectsOffsetsAndUnlocksTheCopy() {
+    /// The copy used to land two metres off the original, which for anything
+    /// bigger than a bench is on top of it.
+    @Test func aDuplicateStandsOnFreeGroundAndIsUnlocked() {
         let m = model()
         let id = m.generateVariant(mode: .beautyBalanced, seed: 42)
         let original = m.variant(id)!.objects[0]
@@ -229,8 +233,10 @@ struct ProjectModelTests {
         #expect(newIDs.count == 1)
         let clone = m.variant(id)!.objects.first { $0.id == newIDs[0] }!
         #expect(!clone.locked)
-        #expect(clone.transform.x == original.transform.x + 2)
-        #expect(clone.transform.y == original.transform.y + 2)
+        #expect(min(clone.transform.width, clone.transform.height) == min(original.transform.width, original.transform.height))
+        for other in m.variant(id)!.objects where other.id != clone.id && !other.isRoofMounted {
+            #expect(!clone.transform.aabb.overlaps(other.transform.aabb), Comment(rawValue: other.label))
+        }
     }
 
     /// `restore` is what undo and "open a saved plan" are both built on, so
