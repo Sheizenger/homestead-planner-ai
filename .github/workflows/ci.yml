@@ -53,6 +53,11 @@ jobs:
   # it answers to a mouse and a keyboard in a real browser.
   viewer:
     runs-on: ubuntu-latest
+    # Drawn without a graphics card, so each plan gets a machine to itself.
+    strategy:
+      fail-fast: false
+      matrix:
+        plan: [riverside, alps, forest, drawn]
     defaults:
       run:
         working-directory: viewer
@@ -65,7 +70,7 @@ jobs:
       - run: node build.mjs --check
       # The runner's own Chrome: Playwright has no build for every image.
       - run: npm install --no-save playwright@1.56.1
-      - run: node test.cjs plans/riverside.json plans/alps.json
+      - run: node test.cjs plans/${{ matrix.plan }}.json
         env:
           BROWSER_CHANNEL: chrome
 

@@ -27,7 +27,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #c9dbe4; fon
 #empty:empty { display: none; }
 .mark { position: absolute; left: 0; top: 0; color: #fff; font-size: 11px; font-weight: 600; text-shadow: 0 0 3px rgba(0,0,0,.9), 0 1px 2px rgba(0,0,0,.8); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mark.frost { padding: 2px 8px; border-radius: 8px; background: rgba(120,175,225,.9); color: #0d2740; text-shadow: none; }
-#pipes { left: 50%; bottom: 14px; transform: translateX(-50%); border-radius: 15px; padding: 9px 12px; display: grid; justify-items: center; gap: 7px; max-width: calc(100vw - 24px); }
+#pipes { left: 50%; bottom: 14px; transform: translateX(-50%); border-radius: 15px; padding: 9px 12px; display: grid; justify-items: center; gap: 7px; width: max-content; max-width: calc(100vw - 24px); }
 #kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
 .kind { display: flex; align-items: center; gap: 6px; border: .5px solid var(--line); border-radius: 9px; background: none; color: var(--ink); font: inherit; font-weight: 550; padding: 5px 9px; }
 .kind i { width: 10px; height: 10px; border-radius: 50%; }
