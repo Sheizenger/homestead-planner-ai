@@ -93,6 +93,7 @@ jobs:
         run: |
           mkdir -p shots
           stopped=0
+          defaults write com.apple.CrashReporter DialogType none
           app=build/xcode/Build/Products/Release/Homestead.app/Contents/MacOS/Homestead
           shot() {
             local name="$1"; shift
@@ -105,7 +106,14 @@ jobs:
             if ! kill -0 $pid; then echo "::error::the app stopped while showing $name"; python3 scripts/why_it_stopped.py || true; stopped=1; return; fi
             kill $pid; wait $pid || true
           }
+          # First on the small screen this machine starts with, then on a large one.
+          shot small-start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot small-riverside-ru -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot small-plain-start-ru -layout plain -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot small-plain-riverside-ru -layout plain -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          swift scripts/widest_screen.swift || true
           shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot plain-riverside-ru -layout plain -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot riverside-ru -demo YES -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot under-ru -demo YES -template riverside -underground YES -panel utilities -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot paper-ru -demo YES -template family -sheet paper -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES

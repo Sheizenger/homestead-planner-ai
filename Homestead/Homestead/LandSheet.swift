@@ -28,17 +28,17 @@ struct LandSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HSplitView {
+            HStack(spacing: 0) {
                 ground
-                    .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                    .layoutPriority(1)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider()
                 panel
-                    .frame(minWidth: 290, idealWidth: 310, maxWidth: 380, maxHeight: .infinity)
+                    .frame(width: 320)
             }
             Divider()
             footer
         }
-        .frame(minWidth: 900, idealWidth: 1_080, minHeight: 600, idealHeight: 720)
+        .frame(minWidth: 760, idealWidth: 1_000, minHeight: 500, idealHeight: 640)
         .onAppear { isTyping = editor.ground == .map && editor.origin == nil }
         .onDisappear { survey?.cancel() }
     }

@@ -28,30 +28,48 @@ struct ContentView: View {
     }
 
     var body: some View {
-        HSplitView {
-            SidebarView(workspace: workspace)
-                .frame(minWidth: 300, idealWidth: 330, maxWidth: 420, maxHeight: .infinity)
-            stage
-                .frame(minWidth: 460, maxWidth: .infinity, maxHeight: .infinity)
-                .layoutPriority(1)
-        }
-        .frame(minWidth: 1_060, minHeight: 640)
-        .inspector(isPresented: $workspace.showsInspector) {
-            InspectorView(workspace: workspace)
-                .inspectorColumnWidth(min: 290, ideal: 330, max: 440)
-        }
-        .toolbar { toolbar }
-        .navigationTitle(model.document.name)
-        .navigationSubtitle(subtitle)
-        .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant, surroundings: model.document.surroundings?.id), initial: true) { _, now in
-            workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
-        }
-        .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
-        .sheet(item: $workspace.landGround) { LandSheet(workspace: workspace, ground: $0) }
-        .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField(L("Name"), text: $newName)
-            Button(L("Rename")) { if let renaming { workspace.rename(renaming, to: newName) } }
-            Button(L("Cancel"), role: .cancel) {}
+        columns
+            .toolbar { toolbar }
+            .navigationTitle(model.document.name)
+            .navigationSubtitle(subtitle)
+            .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant, surroundings: model.document.surroundings?.id), initial: true) { _, now in
+                workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
+            }
+            .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
+            .sheet(item: $workspace.landGround) { LandSheet(workspace: workspace, ground: $0) }
+            .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+                TextField(L("Name"), text: $newName)
+                Button(L("Rename")) { if let renaming { workspace.rename(renaming, to: newName) } }
+                Button(L("Cancel"), role: .cancel) {}
+            }
+    }
+
+    /// Together they fit the smallest screen a Mac has. Asking for more than
+    /// the screen sets the window arguing with it until the app is stopped.
+    @ViewBuilder private var columns: some View {
+        if UserDefaults.standard.string(forKey: "layout") == "plain" {
+            HStack(spacing: 0) {
+                SidebarView(workspace: workspace).frame(width: 310)
+                Divider()
+                stage.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+                if workspace.showsInspector {
+                    Divider()
+                    InspectorView(workspace: workspace).frame(width: 310)
+                }
+            }
+            .frame(minHeight: 520)
+        } else {
+            NavigationSplitView {
+                SidebarView(workspace: workspace)
+                    .navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 400)
+            } detail: {
+                stage
+                    .frame(minWidth: 380, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
+                    .inspector(isPresented: $workspace.showsInspector) {
+                        InspectorView(workspace: workspace)
+                            .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
+                    }
+            }
         }
     }
 

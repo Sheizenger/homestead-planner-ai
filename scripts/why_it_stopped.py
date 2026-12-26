@@ -6,6 +6,7 @@ macOS writes the report a few seconds after the crash, so this waits for it.
 import glob
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -26,8 +27,21 @@ print(report.get("exception"), report.get("termination"), report.get("asi"), sep
 images = report["usedImages"]
 thread = report["threads"][report.get("faultingThread", 0)]
 frames = thread["frames"]
+
+
+def show(frames):
+    for frame in frames[:70]:
+        print(f"  {images[frame['imageIndex']].get('name', '?'):28} {frame.get('symbol', hex(frame['imageOffset']))} + {frame.get('symbolLocation', 0)}")
+
+
+if report.get("lastExceptionBacktrace"):
+    print("the exception was thrown from")
+    show(report["lastExceptionBacktrace"])
 print(f"thread {thread.get('queue') or thread.get('name')}, {len(frames)} frames")
-for frame in frames[:70]:
-    print(f"  {images[frame['imageIndex']].get('name', '?'):28} {frame.get('symbol', hex(frame['imageOffset']))} + {frame.get('symbolLocation', 0)}"
-          + (f"  {frame.get('sourceFile')}:{frame.get('sourceLine')}" if frame.get("sourceFile") else ""))
+show(frames)
 os.remove(newest)
+# What the system itself had to say about it.
+said = subprocess.run(["log", "show", "--last", "2m", "--style", "compact", "--predicate",
+                       'process == "Homestead" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS "xception" OR eventMessage CONTAINS "onstraint")'], capture_output=True, text=True)
+for line in said.stdout.splitlines()[-25:]:
+    print("  log", line[:600])
