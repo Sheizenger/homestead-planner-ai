@@ -12,6 +12,7 @@ public struct ContourLine: Equatable, Sendable {
 /// survey, not GIS-grade terrain — see AGENTS.md.
 public enum ElevationModel {
     public static func elevation(on plot: Plot, at point: Point) -> Double {
+        if let terrain = plot.terrain { return terrain.height(at: point) }
         guard let el = plot.elevation, el.dropM > 0, let b = plot.bounds else { return 0 }
         let spanY = max(1e-6, b.height)
         let spanX = max(1e-6, b.width)
@@ -21,6 +22,34 @@ public enum ElevationModel {
         case .west: return el.dropM * ((b.maxX - point.x) / spanX)
         case .east: return el.dropM * ((point.x - b.minX) / spanX)
         }
+    }
+
+    /// The slope, in the engine's terms, that comes nearest to real ground:
+    /// the side it rises towards most, and by how much from side to side.
+    /// Nothing under half a metre, which nobody would call a slope.
+    public static func plane(of terrain: Terrain, over boundary: [Point]) -> PlotElevation? {
+        guard let b = Rect(bounding: boundary), b.width > 0, b.height > 0 else { return nil }
+        var points: [(x: Double, y: Double, h: Double)] = []
+        for i in 0...10 {
+            for j in 0...10 {
+                let p = Point(x: b.minX + b.width * Double(i) / 10, y: b.minY + b.height * Double(j) / 10)
+                if Polygon.contains(p, polygon: boundary) { points.append((p.x - b.midX, p.y - b.midY, terrain.height(at: p))) }
+            }
+        }
+        guard points.count > 3 else { return nil }
+        let n = Double(points.count)
+        let mx = points.reduce(0) { $0 + $1.x } / n, my = points.reduce(0) { $0 + $1.y } / n, mh = points.reduce(0) { $0 + $1.h } / n
+        var xx = 0.0, xy = 0.0, yy = 0.0, xh = 0.0, yh = 0.0
+        for p in points {
+            let x = p.x - mx, y = p.y - my, h = p.h - mh
+            xx += x * x; xy += x * y; yy += y * y; xh += x * h; yh += y * h
+        }
+        let det = xx * yy - xy * xy
+        guard det > 1e-6 else { return nil }
+        let east = (xh * yy - yh * xy) / det * b.width, south = (yh * xx - xh * xy) / det * b.height
+        let edge: PlotEdge = abs(east) > abs(south) ? (east > 0 ? .east : .west) : (south > 0 ? .south : .north)
+        let drop = (max(abs(east), abs(south)) * 10).rounded() / 10
+        return drop < 0.5 ? nil : PlotElevation(highEdge: edge, dropM: drop)
     }
 
     /// Rounds a raw interval up to a "nice" number (1/2/5 × a power of ten)

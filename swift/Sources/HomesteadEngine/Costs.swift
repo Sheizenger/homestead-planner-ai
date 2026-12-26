@@ -12,7 +12,7 @@ public struct CostRow: Equatable, Codable, Sendable {
 }
 
 public enum SpecialRow: String, Codable, Sendable {
-    case paths, fencing
+    case paths, fencing, services
 }
 
 public struct CostEstimate: Equatable, Codable, Sendable {
@@ -32,7 +32,7 @@ public enum Costs {
         return length
     }
 
-    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
+    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
         let landCostUsd = landAreaM2 * region.landPricePerM2Usd
 
@@ -88,6 +88,12 @@ public enum Costs {
         }
         if fenceInstall > 0 || fenceAnnual > 0 {
             rows.append(CostRow(label: "Fencing", category: nil, special: .fencing, installUsd: fenceInstall, annualUsd: fenceAnnual))
+        }
+
+        if !services.isEmpty {
+            // Digging costs by the depth, the pipe by the metre.
+            let install = services.reduce(0.0) { $0 + $1.lengthM * (CostData.trenchPerM2 * $1.deepestM + CostData.serviceCostPerM[$1.kind]!) } * region.laborIndex
+            rows.append(CostRow(label: "Pipes & cables", category: nil, special: .services, installUsd: install, annualUsd: 0))
         }
 
         let constructionTotalUsd = rows.reduce(0.0) { $0 + $1.installUsd }

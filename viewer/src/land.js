@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { Build, between, dice, normalTexture, plain, surface, texture, tileOf } from './kit.js';
 import { plants, rocks, tufts, dots } from './plants.js';
+import { openGround } from './underground.js';
+import { Region } from './around.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -51,6 +53,7 @@ export class Land {
     this.w = this.x1 - this.x0; this.d = this.z1 - this.z0;
     this.cx = (this.x0 + this.x1) / 2; this.cz = (this.z0 + this.z1) / 2;
     this.size = Math.max(this.w, this.d);
+    if (plan.around) this.region = Region.last?.around.id === plan.around.id && Region.last.reach === plan.around.reach ? Region.last : (Region.last = new Region(plan.around, plan.boundary, [this.cx, this.cz]));
     this.prepareWater();
     this.prepareLane();
     this.pools = plan.objects.filter((o) => o.type === 'pool');
@@ -59,6 +62,7 @@ export class Land {
   // Heights ----------------------------------------------------------------
 
   grade(x, z) {
+    if (this.region?.around.terrain) return this.region.ground(x, z);
     const slope = this.plan.slope;
     if (!slope) return 0;
     const t = { south: (z - this.z0) / this.d, north: (this.z1 - z) / this.d, east: (x - this.x0) / this.w, west: (this.x1 - x) / this.w }[slope.highEdge];
@@ -67,6 +71,7 @@ export class Land {
 
   /// Rolls away once it is no longer the plot.
   beyond(x, z) {
+    if (this.region) return 0;
     const out = Math.max(this.x0 - x, x - this.x1, this.z0 - z, z - this.z1, 0);
     if (out < 14) return 0;
     const k = smooth(14, this.size * 1.6, out);
@@ -75,8 +80,15 @@ export class Land {
 
   height(x, z) {
     const land = this.grade(x, z) + this.beyond(x, z);
-    if (!this.water) return land;
+    if (!this.water && !this.region?.hasWater) return land;
     const depth = this.depth(x, z);
+    if (this.region) {
+      if (depth < -14) return land;
+      // Banks as long as they are high, so a river in a cutting is not a slot.
+      const level = this.waterLevel(x, z), run = 2 + Math.min(11, Math.max(0, land - level - 0.6) * 1.6);
+      const bed = level - 0.35 - Math.min(1.5, Math.max(0, depth) * 0.45);
+      return land + (Math.min(bed, land) - land) * smooth(-run, 1.1, depth);
+    }
     if (depth < -2.4) return land;
     const bed = this.level - 0.35 - Math.min(1.5, Math.max(0, depth) * 0.45);
     return land + (Math.min(bed, land) - land) * smooth(-2.0, 1.1, depth);
@@ -115,10 +127,27 @@ export class Land {
     return a[1] + (b[1] - a[1]) * clamp((t - a[0]) / Math.max(1e-6, b[0] - a[0]));
   }
 
+  waterLevel(x, z) {
+    const strip = this.water ? this.stripDepth(x, z) : -Infinity;
+    return this.region?.hasWater && strip < this.region.depth(x, z) + 1 ? this.region.waterLevel(x, z) : this.level;
+  }
+
   /// Metres past the waterline; negative on dry land.
   depth(x, z) {
+    if (!this.region) return this.stripDepth(x, z);
+    const strip = this.water ? this.stripDepth(x, z) : -Infinity;
+    return Math.max(strip, this.region.depth(x, z), -1e6);
+  }
+
+  /// Within `grow` metres of the plot.
+  within(x, z, grow) { return inside(this.plan.boundary, x, z) || edgeDistance(this.plan.boundary, x, z) < grow; }
+  onDrive(x, z, grow) { return !!this.drive && edgeDistance(this.drive, x, z, false) < grow; }
+
+  stripDepth(x, z) {
     if (!this.water) return -Infinity;
     const [u, v] = this.frame(x, z);
+    // Only the plot's own share: what lies beyond is on the map.
+    if (this.region) return Math.min(this.bankAt(clamp(u, 0, this.run)) - v, v + 9, u + 9, this.run + 9 - u);
     if (this.water.type === 'lake') return this.bankAt(u) - v;
     if (this.water.type === 'river') {
       const far = Math.max(7, this.water.width * 0.7) + Math.sin(u * 0.07) * 1.6;
@@ -131,6 +160,7 @@ export class Land {
   }
 
   waterSurface(uniforms) {
+    if (this.region) return this.realWater(uniforms);
     if (!this.water) return null;
     // A little past the waterline everywhere; the bank rises through it.
     const margin = this.size * 2.2;
@@ -168,6 +198,34 @@ export class Land {
     return mesh;
   }
 
+  realWater(uniforms) {
+    if (!this.water && !this.region.hasWater) return null;
+    const { x0, z0, span } = this.region, n = Math.ceil(span / 3), step = span / n;
+    const position = [], shore = [], index = [], ids = new Int32Array((n + 1) * (n + 1)).fill(-1), deep = new Float32Array((n + 1) * (n + 1));
+    for (let j = 0; j <= n; j += 1) for (let i = 0; i <= n; i += 1) deep[j * (n + 1) + i] = this.depth(x0 + i * step, z0 + j * step);
+    const at = (k) => {
+      if (ids[k] < 0) {
+        const x = x0 + (k % (n + 1)) * step, z = z0 + Math.floor(k / (n + 1)) * step;
+        ids[k] = shore.length; position.push(x, this.waterLevel(x, z), z); shore.push(deep[k]);
+      }
+      return ids[k];
+    };
+    for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) {
+      const a = j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1;
+      if (![a, b, c, d].some((k) => deep[k] > -2.5)) continue;
+      index.push(at(a), at(c), at(b), at(b), at(c), at(d));
+    }
+    if (!index.length) return null;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(position.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+    geometry.setAttribute('shore', new THREE.Float32BufferAttribute(shore, 1));
+    geometry.setIndex(index);
+    const mesh = new THREE.Mesh(geometry, waterMaterial(uniforms, [0x4fa3a5, 0x1d5b70], [0.12, 0.08]));
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
   // The lane ---------------------------------------------------------------
 
   prepareLane() {
@@ -184,6 +242,19 @@ export class Land {
     const dx = best.q.x - best.p.x, dy = best.q.y - best.p.y, l = Math.hypot(dx, dy) || 1;
     let out = { x: dy / l, y: -dx / l };
     if (inside(b, gate.x + out.x * 0.5, gate.y + out.y * 0.5)) out = { x: -out.x, y: -out.y };
+    if (this.region?.around.roads.some((r) => r.kind !== 'rail' && r.kind !== 'path')) {
+      // The road is where it is; the drive goes out to it.
+      let near = null;
+      for (const r of this.region.around.roads) if (r.kind !== 'rail' && r.kind !== 'path') for (let i = 0; i + 1 < r.points.length; i += 1) {
+        const a = r.points[i], c = r.points[i + 1], ex = c.x - a.x, ey = c.y - a.y, t = clamp(((gate.x - a.x) * ex + (gate.y - a.y) * ey) / (ex * ex + ey * ey || 1));
+        const p = { x: a.x + ex * t, y: a.y + ey * t }, d = Math.hypot(p.x - gate.x, p.y - gate.y);
+        if (!near || d < near.d) near = { d, p };
+      }
+      const step = Math.min(4, near.d / 2);
+      if (near.d < 150) this.drive = [gate, { x: gate.x + out.x * step, y: gate.y + out.y * step }, near.p];
+      this.region.setDrive(this.drive);
+      return;
+    }
     this.lane = { gate, out, along: { x: dx / l, y: dy / l }, offset: 7.5, width: 4.6 };
   }
 
@@ -247,6 +318,14 @@ export class Land {
       line(b, '#f00', [{ x: mid.x - along.x * far, y: mid.y - along.y * far }, { x: mid.x + along.x * far, y: mid.y + along.y * far }], width, 0.5);
       line(a, '#00f', [gate, mid], 3.2, 0.2, 'butt');
     }
+    if (this.region) {
+      // The same roads as further out, only sharper this near.
+      for (const r of this.region.around.roads) {
+        const earth = r.kind === 'track' || r.kind === 'path' || r.kind === 'rail';
+        line(earth ? a : b, '#f00', r.points, Math.max(1.2, r.width), 0.5);
+      }
+      if (this.drive) line(a, '#f00', this.drive, 3.2, 0.4, 'butt');
+    }
     const TILLED = { 'vegetable-area': 0.95, 'potato-area': 1, 'berry-rows': 0.9 };
     const WORN = { 'goat-paddock': 0.45, 'poultry-coop': 0.8, compost: 0.8, woodshed: 0.6, barn: 0.6, workshop: 0.4, 'goat-shelter': 0.8, apiary: 0.15, generator: 0.6 };
     for (const o of this.plan.objects) {
@@ -283,24 +362,25 @@ export class Land {
   isGrass(x, z) {
     const { ox, oz, k, pixels, dataA, dataB } = this.cover;
     const px = Math.floor((x - ox) * k), pz = Math.floor((z - oz) * k);
-    if (px < 0 || pz < 0 || px >= pixels || pz >= pixels) return true;
+    if (px < 0 || pz < 0 || px >= pixels || pz >= pixels) return !this.region || this.region.cover(x, z).every((c) => c < 60);
     const i = (pz * pixels + px) * 4;
     return dataA[i] + dataA[i + 1] + dataA[i + 2] + dataB[i] < 40;
   }
 
   ground(climate) {
+    const widest = this.region ? Math.max(3, this.region.span / 340) : Infinity;
     const lines = (a, b, from, to, fine) => {
       const list = [];
       for (let x = a; x <= b + 1e-6; x += fine) list.push(x);
       let step = fine;
-      for (let x = b; x < to;) { step *= 1.22; x += step; list.push(x); }
+      for (let x = b; x < to;) { step = Math.min(widest, step * 1.22); x = Math.min(x + step, to); list.push(x); }
       step = fine;
-      for (let x = a; x > from;) { step *= 1.22; x -= step; list.unshift(x); }
+      for (let x = a; x > from;) { step = Math.min(widest, step * 1.22); x = Math.max(x - step, from); list.unshift(x); }
       return list;
     };
-    const reach = this.size * 2.4 + 170, fine = clamp(this.size / 170, 0.35, 0.9), pad = 14;
-    const xs = lines(this.x0 - pad, this.x1 + pad, this.x0 - reach, this.x1 + reach, fine);
-    const zs = lines(this.z0 - pad, this.z1 + pad, this.z0 - reach, this.z1 + reach, fine);
+    const reach = this.size * 2.4 + 170, all = this.region, fine = clamp(this.size / 170, 0.35, 0.9), pad = 14;
+    const xs = lines(this.x0 - pad, this.x1 + pad, all ? all.x0 : this.x0 - reach, all ? all.x0 + all.span : this.x1 + reach, fine);
+    const zs = lines(this.z0 - pad, this.z1 + pad, all ? all.z0 : this.z0 - reach, all ? all.z0 + all.span : this.z1 + reach, fine);
     const position = new Float32Array(xs.length * zs.length * 3), shore = new Float32Array(xs.length * zs.length);
     let i = 0;
     for (const z of zs) for (const x of xs) {
@@ -318,7 +398,7 @@ export class Land {
     geometry.setAttribute('shore', new THREE.BufferAttribute(shore, 1));
     geometry.setIndex(index);
     geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, groundMaterial(this.cover, this.pools, climate));
+    const mesh = new THREE.Mesh(geometry, groundMaterial(this.cover, this.pools, climate, this.region));
     mesh.receiveShadow = true;
     mesh.name = 'ground';
     return mesh;
@@ -351,8 +431,15 @@ export class Land {
       }
       if (!yard && roll() < 0.004) stones.push({ x, y, z, ry: roll() * 6, s: between(roll, 0.18, 0.55) });
     }
-    group.add(tufts(grass, { cast: false }), dots(flowers));
-    if (this.water) {
+    // On the plot and off it apart: the plot's own goes when the ground opens.
+    for (const yard of [true, false]) {
+      const own = (p) => inside(this.plan.boundary, p.x, p.z) === yard;
+      const part = new THREE.Group();
+      part.name = yard ? 'yard' : 'meadow';
+      part.add(tufts(grass.filter(own), { cast: false }), dots(flowers.filter(own)));
+      group.add(part);
+    }
+    if (this.water && !this.region) {
       // Stones along the waterline.
       for (let u = -20; u < this.run + 20; u += between(roll, 1.2, 4.5)) {
         const [x, z] = this.unframe(u, this.bankAt(u) + between(roll, -0.6, 0.7));
@@ -360,6 +447,7 @@ export class Land {
       }
     }
     group.add(rocks(stones));
+    if (this.region) return group;
 
     // Trees outside: thick far off, open near the gate and the view.
     const kinds = { broadleaf: [], birch: [], conifer: [], bush: [] };
@@ -498,7 +586,7 @@ float noise2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
 float fbm(vec2 p){ return noise2(p)*.55 + noise2(p*2.1+7.)*.3 + noise2(p*4.3+3.)*.15; }
 `;
 
-function groundMaterial(cover, pools, climate) {
+function groundMaterial(cover, pools, climate, region) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.96, envMapIntensity: 0.6 });
   const uniforms = {
     coverA: { value: cover.a }, coverB: { value: cover.b }, coverC: { value: cover.c },
@@ -508,6 +596,9 @@ function groundMaterial(cover, pools, climate) {
       const o = pools[i];
       return o ? new THREE.Vector4(o.x, o.y, o.w / 2 - 0.25, o.d / 2 - 0.25) : new THREE.Vector4(1e6, 1e6, 0, 0);
     }) },
+    regionOn: { value: region ? 1 : 0 }, regionA: { value: region?.a ?? cover.a }, regionB: { value: region?.b ?? cover.b },
+    regionFrame: { value: region ? new THREE.Vector3(region.x0, region.z0, 1 / region.span) : new THREE.Vector3(0, 0, 1) },
+    openCount: openGround.count, openShape: openGround.shape,
     poolTurn: { value: Array.from({ length: 4 }, (_, i) => (pools[i]?.rot ?? 0) * Math.PI / 180) },
   };
   for (const name of ['grass', 'gravel', 'soil', 'cobble']) {
@@ -525,10 +616,20 @@ function groundMaterial(cover, pools, climate) {
       .replace('#include <common>', `#include <common>
         varying float vShore; varying vec3 vPlace;
         uniform sampler2D coverA, coverB, coverC, grass, grassN, gravel, gravelN, soil, soilN, cobble, cobbleN, asphalt;
-        uniform vec3 coverFrame, lawn; uniform vec4 pools[4]; uniform float poolTurn[4];
+        uniform vec3 coverFrame, lawn; uniform vec4 pools[4]; uniform float poolTurn[4]; uniform int openCount; uniform vec2 openShape[24]; uniform float regionOn; uniform sampler2D regionA, regionB; uniform vec3 regionFrame;
         vec3 bumped; ${NOISE}`)
       .replace('#include <map_fragment>', `
         vec2 g = vPlace.xz;
+        if (openCount > 0) {
+          bool dug = false; vec2 b = openShape[openCount - 1];
+          for (int i = 0; i < 24; i++) {
+            if (i >= openCount) break;
+            vec2 a = openShape[i];
+            if ((a.y > g.y) != (b.y > g.y) && g.x < (b.x - a.x) * (g.y - a.y) / (b.y - a.y) + a.x) dug = !dug;
+            b = a;
+          }
+          if (dug) discard;
+        }
         for (int i = 0; i < 4; i++) {
           vec2 q = g - pools[i].xy; float c = cos(poolTurn[i]), s = sin(poolTurn[i]);
           q = vec2(q.x * c + q.y * s, -q.x * s + q.y * c);
@@ -555,6 +656,17 @@ function groundMaterial(cover, pools, climate) {
         col *= mix(vec3(.86, .92, .84), vec3(1.1, 1.06, .96), broad) * mix(.93, 1.06, mid);
         vec3 n = mix(texture2D(grassN, gu).xyz, vec3(.5,.5,1.), .35);
 
+        vec3 F = vec3(0.), G = vec3(0.);
+        if (regionOn > .5) {
+          vec2 rt = (g + (vec2(noise2(g * .6), noise2(g * .6 + 31.)) - .5) * .9 - regionFrame.xy) * regionFrame.z;
+          F = texture2D(regionA, rt).rgb * (1. - painted); G = texture2D(regionB, rt).rgb * (1. - B.b);
+          // The floor of a wood, then ploughland in its furrows, then sand.
+          col = mix(col, vec3(.17, .20, .09) * mix(.8, 1.2, mid), smoothstep(.15, .7, G.r) * .85);
+          float ripe = fract(G.g * 7.3), rows = .5 + .5 * sin((g.x * cos(ripe * 3.) + g.y * sin(ripe * 3.)) * 2.1);
+          vec3 crop = mix(mix(vec3(.42, .36, .15), vec3(.30, .22, .13), step(.5, ripe)), vec3(.27, .36, .11), step(.75, ripe));
+          col = mix(col, crop * mix(.84, 1.08, rows * smoothstep(400., 60., length(vViewPosition))) * mix(.9, 1.1, broad), smoothstep(.25, .45, G.g) * .85);
+          col = mix(col, vec3(.55, .47, .34) * mix(.85, 1.1, mid), smoothstep(.3, .6, G.b));
+        }
         float worn = clamp(B.g * smoothstep(.12, .75, mid + B.g * .4), 0., 1.);
         vec2 su = g / ${tileOf('soil').toFixed(2)};
         vec3 earth = texture2D(soil, su).rgb * vec3(1.5, 1.38, 1.25);
@@ -576,6 +688,12 @@ function groundMaterial(cover, pools, climate) {
         n = mix(n, texture2D(cobbleN, ku).xyz, k);
         float lane = smoothstep(.35, .6, B.r + (noise2(g * 3.) - .5) * .2) * smoothstep(-1.2, -3., vShore);
         col = mix(col, texture2D(asphalt, g / ${tileOf('asphalt').toFixed(2)}).rgb * vec3(.40, .39, .38), lane);
+
+        if (regionOn > .5) {
+          col = mix(col, texture2D(gravel, pu).rgb * vec3(.74, .64, .48), smoothstep(.3, .6, F.g));
+          col = mix(col, vec3(.10, .24, .27) + .04 * mid, smoothstep(.3, .6, F.b));
+          col = mix(col, texture2D(asphalt, g / ${tileOf('asphalt').toFixed(2)}).rgb * vec3(.40, .39, .38), smoothstep(.3, .6, F.r));
+        }
 
         // Sand at the waterline, mud under it.
         float beach = smoothstep(-1.9, -.5, vShore + (mid - .5) * 1.4);

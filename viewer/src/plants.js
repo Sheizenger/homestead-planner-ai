@@ -10,6 +10,43 @@ import { between, dice, pick, plain, surface, copies } from './kit.js';
 
 const TAU = Math.PI * 2;
 
+/// Half the plot's width and depth, for the trees outside it to keep out of
+/// the way of.
+export const plotBox = { value: new THREE.Vector2(0, 0) };
+
+/// A tree between the eye and the plot ducks: it is drawn only as tall as it
+/// can be without hiding anything inside the fence. Turn the view, and it
+/// stands up again.
+function ducking(material) {
+  if (material.userData.ducks) return material;
+  material.userData.ducks = true;
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey?.() ?? '';
+  material.onBeforeCompile = (shader, renderer) => {
+    before?.call(material, shader, renderer);
+    shader.uniforms.plotBox = plotBox;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+        uniform vec2 plotBox;
+        float ducked(vec3 foot, float tall) {
+          if (plotBox.x <= 0. || all(lessThan(abs(foot.xz), plotBox + .3))) return 1.;
+          vec2 ahead = foot.xz - cameraPosition.xz; float away = max(.1, length(ahead)); ahead /= away;
+          ahead += vec2(1e-5) * step(abs(ahead), vec2(1e-5));
+          float fall = max(.02, (cameraPosition.y - foot.y) / away);
+          vec2 a = (-plotBox - foot.xz) / ahead, b = (plotBox - foot.xz) / ahead, near = min(a, b), far = max(a, b);
+          float enter = max(near.x, near.y), leave = min(far.x, far.y);
+          if (leave < 0.) return 1.;
+          float most = clamp((max(0., enter) * fall * .85 + .35) / tall, .05, 1.);
+          return mix(1., most, smoothstep(9., 0., enter - leave));
+        }`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          transformed *= ducked((modelMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz, length(instanceMatrix[1].xyz));
+        #endif`);
+  };
+  material.customProgramCacheKey = () => key + 'ducks';
+  return material;
+}
+
 function paint(size, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
@@ -286,9 +323,9 @@ export function plants(kind, places, options) {
     stems.push({ x: place.x, y: place.y ?? 0, z: place.z, ry, s });
   }
   sorted.forEach((list, i) => {
-    if (list.length) group.add(copies(once(kind + i, () => spec.crown(i)), (spec.leaf ?? leaves)(), list, options));
+    if (list.length) group.add(copies(once(kind + i, () => spec.crown(i)), ducking((spec.leaf ?? leaves)()), list, options));
   });
-  if (spec.trunk) group.add(copies(once(kind + 'trunk', spec.trunk), (spec.bark ?? bark)(), stems, options));
+  if (spec.trunk) group.add(copies(once(kind + 'trunk', spec.trunk), ducking((spec.bark ?? bark)()), stems, options));
   return group;
 }
 

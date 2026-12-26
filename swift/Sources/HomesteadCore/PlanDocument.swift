@@ -142,6 +142,10 @@ public struct PlanDocument: Codable, Equatable, Sendable {
     public var variants: [Variant]
     public var activeVariantID: Variant.ID?
     public var stylePresetID: StylePresetID
+    /// Of a real plot: where the page lies on the Earth, and what is round it.
+    /// Absent in a plan drawn from nothing, and in older files.
+    public var frame: LandFrame?
+    public var surroundings: Surroundings?
 
     public init(
         schemaVersion: Int = PlanDocument.currentSchemaVersion,

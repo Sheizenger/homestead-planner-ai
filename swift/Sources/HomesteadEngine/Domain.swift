@@ -209,6 +209,52 @@ public struct ExistingObject: Equatable, Codable, Sendable {
     }
 }
 
+/// Where on Earth the plot is, as far as it matters here.
+public struct Site: Equatable, Codable, Sendable {
+    public var name: String
+    public var latitude: Double?
+    public var longitude: Double?
+    /// Degrees of frost over a winter: see `Services.freezing(months:)`.
+    public var freezing: Double
+    /// Two letters, "RU".
+    public var country: String?
+    /// Millimetres a year, and what a kilowatt of panels gives in a year.
+    public var rainMm: Double?
+    public var sunHours: Double?
+
+    public init(
+        name: String, latitude: Double? = nil, longitude: Double? = nil, freezing: Double,
+        country: String? = nil, rainMm: Double? = nil, sunHours: Double? = nil
+    ) {
+        self.name = name; self.latitude = latitude; self.longitude = longitude; self.freezing = freezing
+        self.country = country; self.rainMm = rainMm; self.sunHours = sunHours
+    }
+}
+
+/// Heights on a square grid, in plan coordinates, row by row from the smallest
+/// y. Metres above the lowest corner of the plot.
+public struct Terrain: Equatable, Codable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var step: Double
+    public var columns: Int
+    public var heights: [Double]
+    public var rows: Int { columns > 0 ? heights.count / columns : 0 }
+
+    public init(x: Double, y: Double, step: Double, columns: Int, heights: [Double]) {
+        self.x = x; self.y = y; self.step = step; self.columns = columns; self.heights = heights
+    }
+
+    /// Between the four nearest; past the edge, whatever the edge is.
+    public func height(at p: Point) -> Double {
+        guard columns > 1, rows > 1, step > 0 else { return 0 }
+        let u = min(Double(columns - 1), max(0, (p.x - x) / step)), v = min(Double(rows - 1), max(0, (p.y - y) / step))
+        let i = min(columns - 2, Int(u)), j = min(rows - 2, Int(v)), s = u - Double(i), t = v - Double(j)
+        func at(_ i: Int, _ j: Int) -> Double { heights[j * columns + i] }
+        return (at(i, j) * (1 - s) + at(i + 1, j) * s) * (1 - t) + (at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s) * t
+    }
+}
+
 public struct Plot: Equatable, Codable, Sendable {
     public var id: String
     /// Polygon in metres; winding direction does not matter.
@@ -227,6 +273,13 @@ public struct Plot: Equatable, Codable, Sendable {
     /// (like `waterfront`/`elevation` above) so golden fixtures predating
     /// this field keep decoding unchanged rather than needing a value.
     public var regulatoryRegion: RegulatoryRegion?
+    /// Optional for the same reason, like the one below.
+    public var site: Site?
+    /// How deep the ground freezes, where someone knows better than the sum.
+    public var frostDepthM: Double?
+    /// The real ground, where the plot is a real one. `elevation` is then the
+    /// plane nearest to it.
+    public var terrain: Terrain?
 
     public init(
         id: String = "plot",

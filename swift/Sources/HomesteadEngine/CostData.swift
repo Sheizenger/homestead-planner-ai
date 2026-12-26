@@ -152,6 +152,11 @@ public enum CostData {
         .grass: (install: 3, annual: 0.4),
     ]
 
+    /// A metre of trench, a metre deep, dug and filled in again; and a metre
+    /// of what goes in it. Ballparks, like the rest of this table.
+    static let trenchPerM2 = 14.0
+    static let serviceCostPerM: [ServiceKind: Double] = [.water: 5, .garden: 3, .sewer: 11, .power: 9]
+
     public static let fenceCostPerM: [FenceType: (install: Double, annual: Double)] = [
         .perimeter: (install: 18, annual: 0.5),
         .paddock: (install: 12, annual: 0.3),

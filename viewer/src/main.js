@@ -6,6 +6,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Build, attachWaiting, dice, between, surface, whenTexturesReady } from './kit.js';
 import { Land, edgeDistance, footprint, inside } from './land.js';
 import { bales, buildObject, car, solarOnRoof, tractor } from './objects.js';
+import { KINDS, STRETCH, Underground, glassy } from './underground.js';
+import { surroundings } from './around.js';
+import { plotBox } from './plants.js';
 import { LATITUDE, daylight, light, skyDome, sunDirection, sunPosition } from './sky.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,8 +19,12 @@ window.addEventListener('unhandledrejection', (e) => report(e.reason));
 
 const state = {
   plan: null, selected: null, hovered: null, warned: new Set(), names: false, editable: true, top: false,
-  hour: 0.62, month: 5, strings: {
+  // The ground taken off: how far, which services show, and which is picked.
+  under: false, share: 1, service: null, hiddenKinds: new Set(),
+  controls: true, hour: 0.62, month: 5, strings: {
     north: 'North up', fit: 'Fit the plot', top: 'From above', names: 'Names', months: null, locked: 'Locked', drag: 'Drag to move',
+    under: 'Under the ground', cut: 'Section', stretch: 'Depth is drawn ×3', frost: 'Freezes to here', noFrost: 'The ground hardly freezes here',
+    frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', mm: 'mm',
   },
 };
 
@@ -52,7 +59,7 @@ envScene.add(envSky);
 let environment = null;
 
 const uniforms = { clock: { value: 0 } };
-let world = new THREE.Group(), land = null, pieces = new Map(), spinning = [], smoke = [];
+let world = new THREE.Group(), land = null, underground = null, extras = [], pieces = new Map(), spinning = [], smoke = [];
 scene.add(world);
 
 // MARK: - Building the plan
@@ -77,6 +84,7 @@ function roofSide(host, plan) {
 function build(plan) {
   const next = new THREE.Group();
   land = new Land(plan);
+  plotBox.value.set(land.w / 2, land.d / 2);
   const cover = land.paintCover();
   const ground = land.ground(plan.climate);
   ground.userData.own = [cover.a, cover.b, cover.c];
@@ -107,10 +115,22 @@ function build(plan) {
     group.traverse((node) => { if (node.userData.spin) spinning.push(node); });
     if (group.userData.smoke) smoke.push(chimneySmoke(group));
   }
-  next.add(land.fences(), land.scatter(plan.climate), machinery(plan));
+  const scatter = land.scatter(plan.climate), parked = machinery(plan);
+  next.add(land.fences(), scatter, parked);
+  if (land.region) next.add(country(plan));
+  $('credit').hidden = !land.region;
+  extras = [scatter.children.find((c) => c.name === 'yard'), parked];
   // Everything sits in plan coordinates; the camera's world is centred.
   next.position.set(-land.cx, 0, -land.cz);
   return next;
+}
+
+/// The neighbourhood takes a while to plant and does not change with the plan.
+let kept = null;
+function country(plan) {
+  const key = [plan.around.id, plan.gate?.x, plan.gate?.y, plan.climate].join('|');
+  if (kept?.key !== key) { if (kept) dispose(kept.group); kept = { key, group: surroundings(land, plan.climate) }; }
+  return kept.group;
 }
 
 /// The things that show a place is lived in: parked where there is room for
@@ -168,11 +188,114 @@ function chimneySmoke(group) {
   return { sprites, at: new THREE.Vector3(x, y, z) };
 }
 
+// MARK: - Under the ground
+
+let quarter = 0;
+function dig() {
+  const theta = controls.getAzimuthalAngle();
+  quarter = Math.round(theta / (Math.PI / 2));
+  underground.open(state.share, theta);
+  const opened = underground.opened;
+  for (const group of pieces.values()) {
+    const o = group.userData.object, clear = opened.length > 2 && inside(opened, o.x, o.y);
+    if (clear === !!group.userData.clear) continue;
+    group.userData.clear = clear;
+    group.traverse((node) => {
+      if (node.isInstancedMesh || node.isSprite) node.visible = !clear;
+      else if (node.isMesh) { node.userData.solid ??= node.material; node.material = clear ? glassy : node.userData.solid; node.userData.casts ??= node.castShadow; node.castShadow = !clear && node.userData.casts; }
+    });
+  }
+  for (const part of extras) if (part) part.visible = !opened.length;
+  renderer.shadowMap.needsUpdate = true;
+  draw();
+}
+
+function setUnder(on) {
+  state.under = on;
+  $('under').setAttribute('aria-pressed', on);
+  $('sun').hidden = on || !state.controls; $('pipes').hidden = !on || !state.controls;
+  if (underground) { world.remove(underground.group); underground.dispose(); underground = null; }
+  state.service = null;
+  if (!land) return;
+  if (on) {
+    underground = new Underground(state.plan, land);
+    world.add(underground.group);
+    for (const kind of state.hiddenKinds) underground.show(kind, false);
+    dig(); legend();
+  } else {
+    for (const group of pieces.values()) if (group.userData.clear) {
+      group.userData.clear = false;
+      group.traverse((node) => { if (node.isInstancedMesh || node.isSprite) node.visible = true; else if (node.isMesh) { node.material = node.userData.solid; node.castShadow = node.userData.casts; } });
+    }
+    for (const part of extras) if (part) part.visible = true;
+    renderer.shadowMap.needsUpdate = true;
+  }
+  depthMarks(); mark();
+}
+
+/// The layers, how much of each there is, and a switch for every one.
+function legend() {
+  const totals = new Map();
+  for (const line of state.plan.services ?? []) { const t = totals.get(line.kind) ?? { label: line.label, length: 0 }; t.length += line.length; totals.set(line.kind, t); }
+  $('kinds').replaceChildren(...[...totals].map(([kind, { label, length }]) => {
+    const chip = document.createElement('button');
+    chip.className = 'kind'; chip.dataset.kind = kind; chip.setAttribute('aria-pressed', !state.hiddenKinds.has(kind));
+    const dot = document.createElement('i'), text = document.createElement('span'), size = document.createElement('small');
+    dot.style.background = '#' + KINDS[kind].toString(16).padStart(6, '0'); text.textContent = label; size.textContent = `${Math.round(length)} ${state.strings.m}`;
+    chip.append(dot, text, size);
+    chip.addEventListener('click', () => {
+      const on = state.hiddenKinds.has(kind);
+      if (on) state.hiddenKinds.delete(kind); else state.hiddenKinds.add(kind);
+      chip.setAttribute('aria-pressed', on); underground.show(kind, on);
+      if (!on && state.plan.services.find((s) => s.id === state.service)?.kind === kind) pickService(null);
+      draw();
+    });
+    return chip;
+  }));
+  $('frost').textContent = state.plan.isFrozenGround ? state.strings.frozen : state.plan.frost < 0.1 ? state.strings.noFrost : state.strings.stretch;
+}
+
+function pickService(id) {
+  state.service = id;
+  underground?.highlight(id);
+  if (id) { state.selected = null; post({ type: 'select', id: null }); }
+  mark();
+}
+
+let marks = [];
+function depthMarks() {
+  marks.forEach(({ tag }) => tag.remove());
+  if (!underground) { marks = []; return; }
+  marks = underground.marks({ x: camera.position.x + land.cx, z: camera.position.z + land.cz }).map(({ depth, frost, at }) => {
+    const tag = document.createElement('div');
+    tag.className = 'mark' + (frost ? ' frost' : '');
+    tag.textContent = frost ? `${state.strings.frost} · ${metres(frost)} ${state.strings.m}` : `${metres(depth)} ${state.strings.m}`;
+    $('marks').append(tag);
+    return { tag, at };
+  });
+}
+function placeMarks() {
+  let last = -1e9;
+  for (const { tag, at } of marks) {
+    seat.copy(at); seat.x -= land.cx; seat.z -= land.cz; seat.project(camera);
+    // From far off the half metres would sit on top of each other.
+    const y = (1 - seat.y) / 2 * canvas.clientHeight, crowded = !tag.classList.contains('frost') && Math.abs(y - last) < 15;
+    if (!crowded && !tag.classList.contains('frost')) last = y;
+    tag.style.visibility = seat.z < 1 && !crowded ? '' : 'hidden';
+    tag.style.transform = `translate(${((seat.x + 1) / 2 * canvas.clientWidth).toFixed(1)}px, ${((1 - seat.y) / 2 * canvas.clientHeight).toFixed(1)}px) translate(-50%, -50%)`;
+  }
+  const line = underground && state.plan.services.find((s) => s.id === state.service);
+  if (!line) return;
+  const mid = line.points[Math.floor(line.points.length / 2)], box = $('card');
+  seat.set(mid.x - land.cx, underground.under(mid.x, mid.y, mid.depth) + 1.2, mid.y - land.cz).project(camera);
+  box.style.transform = `translate(${Math.round(Math.min(canvas.clientWidth - box.offsetWidth - 64, Math.max(10, (seat.x + 1) / 2 * canvas.clientWidth - box.offsetWidth / 2)))}px, ${Math.round(Math.max(10, (1 - seat.y) / 2 * canvas.clientHeight - box.offsetHeight))}px)`;
+}
+
 // MARK: - Light
 
 function relight() {
   const plan = state.plan;
-  const latitude = LATITUDE[plan?.climate] ?? 48;
+  const latitude = plan?.latitude ?? LATITUDE[plan?.climate] ?? 48;
   const [rise, set] = daylight(state.month, latitude);
   const hour = rise + 0.35 + (set - rise - 0.7) * state.hour;
   const position = sunPosition(hour, state.month, latitude);
@@ -330,7 +453,7 @@ function mark() {
   for (const id of state.warned) if (id !== state.selected && find(id)) ribbon('warn:' + id, find(id), 0xe2702c, 0.13);
   ribbon('selected', selected && moved(selected), 0xffc83d, 0.2);
   ribbon('hovered', hovered, 0xffffff, 0.1);
-  card(selected ?? hovered);
+  if (state.service && !selected) serviceCard(state.plan.services.find((s) => s.id === state.service)); else card(selected ?? hovered);
   draw();
 }
 
@@ -343,6 +466,15 @@ function card(o) {
   box.replaceChildren(Object.assign(document.createElement('b'), { textContent: o.label }), Object.assign(document.createElement('span'), { textContent: `${metres(o.w)} × ${metres(o.d)} m · ${Math.round(area)} m²${o.locked ? ' · ' + state.strings.locked : ''}` }));
 }
 
+function serviceCard(line) {
+  const box = $('card'), depths = line.points.map((p) => p.depth), low = Math.min(...depths), high = Math.max(...depths), { m, mm, deep, pumped } = state.strings;
+  const range = high - low < 0.06 ? metres(high) : `${metres(low)}–${metres(high)}`;
+  box.hidden = false;
+  const row = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+  box.replaceChildren(row('b', `${line.from} → ${line.to}`), row('span', `${line.label} · ⌀ ${line.diameter} ${mm} · ${metres(line.length)} ${m} · ${range} ${m} ${deep}`));
+  if (line.pumped) box.append(document.createElement('br'), row('span', pumped));
+}
+
 // Dragging ------------------------------------------------------------------
 
 let drag = null, press = null;
@@ -352,8 +484,8 @@ canvas.addEventListener('pointerdown', (event) => {
   flight = null;
   if (event.button !== 0) return;
   aim(event);
-  const id = hit(), o = find(id);
-  press = { x: event.clientX, y: event.clientY, id };
+  const service = underground?.pick(ray) ?? null, id = service ? null : hit(), o = find(id);
+  press = { x: event.clientX, y: event.clientY, id, service };
   if (o && id === state.selected && state.editable && !o.locked && !o.roofOf) {
     const height = land.grade(o.x, o.y), at = groundPoint(height);
     if (at) { drag = { id, x: o.x, y: o.y, dx: o.x - at.x, dy: o.y - at.y, height, going: false }; controls.enabled = false; canvas.setPointerCapture(event.pointerId); }
@@ -378,7 +510,9 @@ canvas.addEventListener('pointermove', (event) => {
     return;
   }
   if (event.buttons || event.pointerType === 'touch') return;
+  if (underground?.pick(ray)) { canvas.style.cursor = 'pointer'; if (state.hovered) { state.hovered = null; mark(); } return; }
   const id = hit();
+  if (!id) canvas.style.cursor = '';
   if (id !== state.hovered) { state.hovered = id; canvas.style.cursor = id ? (id === state.selected && state.editable && !find(id)?.locked ? 'grab' : 'pointer') : ''; mark(); }
 });
 
@@ -391,9 +525,13 @@ window.addEventListener('pointerup', (event) => {
   }
   drag = null;
   if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5 && event.target === canvas) {
-    state.selected = press.id ?? null;
-    post({ type: 'select', id: state.selected });
-    mark();
+    if (press.service) pickService(press.service);
+    else {
+      if (state.service) { state.service = null; underground?.highlight(null); }
+      state.selected = press.id ?? null;
+      post({ type: 'select', id: state.selected });
+      mark();
+    }
   }
   press = null;
 });
@@ -483,13 +621,15 @@ let still = false;
 function render(now = performance.now()) {
   uniforms.clock.value = now / 1000 % 3600;
   animate(now);
+  underground?.flow(now / 1000 % 3600);
   const distance = camera.position.distanceTo(controls.target);
   sky.position.copy(camera.position); sky.scale.setScalar(camera.far * 0.9);
   const size = land?.size ?? 60;
-  scene.fog.near = distance + size * 1.1; scene.fog.far = distance + size * 5 + 120;
-  camera.near = Math.max(0.3, distance * 0.02); camera.far = distance + size * 8 + 400; camera.updateProjectionMatrix();
+  const wide = land?.region?.reach;
+  scene.fog.near = distance + (wide ? wide * 0.55 : size * 1.1); scene.fog.far = distance + (wide ? wide * 1.45 : size * 5 + 120);
+  camera.near = Math.max(0.3, distance * 0.02); camera.far = distance + (wide ? wide * 3 : size * 8 + 400); camera.updateProjectionMatrix();
   renderer.render(scene, camera);
-  if (land) placeNames();
+  if (land) { placeNames(); placeMarks(); }
   $('needle').setAttribute('transform', `rotate(${((controls.getAzimuthalAngle() * 180 / Math.PI) + (state.plan?.northDeg ?? 0)).toFixed(1)} 20 20)`);
   frames += 1;
 }
@@ -500,7 +640,7 @@ function loop(now) {
   stepFlight(now);
   const moving = controls.update() || flight || drag?.going;
   // Water and smoke do not need sixty frames a second; the camera does.
-  const lively = land && (land.water || spinning.length || smoke.length || land.pools.length);
+  const lively = land && (land.water || spinning.length || smoke.length || land.pools.length || underground);
   if (!moving && !wanted && !(lively && now - last > 48)) return;
   wanted = false; last = now;
   render(now);
@@ -513,8 +653,9 @@ controls.addEventListener('change', () => {
     if (p.y < floor) p.y = floor;
     const t = controls.target, reach = land.size * 0.75;
     t.x = Math.min(reach, Math.max(-reach, t.x)); t.z = Math.min(reach, Math.max(-reach, t.z));
-    controls.minDistance = 5; controls.maxDistance = land.size * 3.6 + 40;
+    controls.minDistance = 5; controls.maxDistance = Math.max(land.size * 3.6 + 40, (land.region?.reach ?? 0) * 0.9);
   }
+  if (underground && Math.round(controls.getAzimuthalAngle() / (Math.PI / 2)) !== quarter) { if (state.share < 0.995) dig(); quarter = Math.round(controls.getAzimuthalAngle() / (Math.PI / 2)); depthMarks(); }
   if (state.top && controls.getPolarAngle() > 0.12 && !flight) { state.top = false; $('top').setAttribute('aria-pressed', false); }
   draw();
 });
@@ -525,18 +666,20 @@ const homestead = window.homestead = {
   setPlan(plan) {
     const fresh = plan && state.plan?.frameKey !== plan.frameKey;
     state.plan = plan;
+    if (underground) { world.remove(underground.group); underground.dispose(); underground = null; }
+    if (kept) world.remove(kept.group);
     scene.remove(world); dispose(world);
-    pieces = new Map();
-    if (!plan) { world = new THREE.Group(); land = null; scene.add(world); mark(); return; }
+    pieces = new Map(); extras = [];
+    if (!plan) { setUnder(false); world = new THREE.Group(); land = null; scene.add(world); mark(); return; }
     world = build(plan);
     scene.add(world);
     if (!find(state.selected)) state.selected = null;
     state.hovered = null;
     resize(); relight(); retag();
     if (fresh) { state.top = false; $('top').setAttribute('aria-pressed', false); frame(HOME.theta, HOME.phi, 0); }
-    mark();
+    if (state.under) setUnder(true); else mark();
   },
-  select(id) { if (state.selected !== (id ?? null)) { state.selected = id ?? null; mark(); } },
+  select(id) { if (state.selected !== (id ?? null)) { state.selected = id ?? null; if (id && state.service) { state.service = null; underground?.highlight(null); } mark(); } },
   focus(id) { const o = find(id); if (o) { state.selected = id; mark(); focus(o); } },
   setWarnings(ids) { state.warned = new Set(ids); retag(); mark(); },
   setOptions(options) {
@@ -545,7 +688,8 @@ const homestead = window.homestead = {
     if (options.strings) { Object.assign(state.strings, options.strings); localise(); }
     if (options.hour !== undefined) { state.hour = options.hour; $('hour').value = state.hour; }
     if (options.month !== undefined) { state.month = options.month; $('month').value = state.month; }
-    if (options.controls !== undefined) for (const id of ['tools', 'sun']) $(id).hidden = !options.controls;
+    if (options.controls !== undefined) { state.controls = options.controls; $('tools').hidden = !options.controls; $('sun').hidden = !options.controls || state.under; $('pipes').hidden = !options.controls || !state.under; }
+    if (options.share !== undefined) { state.share = options.share; $('share').value = state.share; if (underground) { dig(); depthMarks(); } }
     if (options.message !== undefined) $('empty').textContent = options.message;
     if (options.hour !== undefined || options.month !== undefined) relight();
     draw();
@@ -553,6 +697,7 @@ const homestead = window.homestead = {
   view(theta, phi, seconds = 0) { frame(theta, phi, seconds); },
   fit: () => setTop(state.top),
   top: (on = !state.top) => setTop(on),
+  underground: (on = !state.under) => setUnder(on),
   /// The current view as a PNG data URL, without the controls over it.
   picture(width = 2400) {
     const w = window.innerWidth, h = window.innerHeight, marks = [...ribbons.values()];
@@ -566,10 +711,12 @@ const homestead = window.homestead = {
   },
   // For the checks that run outside the app.
   freeze(on, at = 4000) { still = on; if (on) render(at); },
-  probe: { THREE, scene, camera, renderer, controls, get land() { return land; }, get pieces() { return pieces; }, get frames() { return frames; }, aim, hit },
+  probe: { THREE, scene, camera, renderer, controls, get land() { return land; }, get pieces() { return pieces; }, get frames() { return frames; }, get underground() { return underground; }, aim, hit, ray },
 };
 
 function localise() {
+  $('cut').textContent = state.strings.cut;
+  if (underground) { legend(); depthMarks(); }
   for (const button of document.querySelectorAll('[data-tip]')) { button.title = state.strings[button.dataset.tip]; button.setAttribute('aria-label', button.title); }
   const names = state.strings.months ?? Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2024, i, 15)));
   $('month').replaceChildren(...names.map((n, i) => Object.assign(document.createElement('option'), { value: i, textContent: n })));
@@ -580,6 +727,8 @@ $('hour').addEventListener('input', () => { state.hour = Number($('hour').value)
 $('month').addEventListener('change', () => { state.month = Number($('month').value); relight(); });
 $('fit').addEventListener('click', homestead.fit);
 $('top').addEventListener('click', () => homestead.top());
+$('under').addEventListener('click', () => homestead.underground());
+$('share').addEventListener('input', () => homestead.setOptions({ share: Number($('share').value) }));
 $('names').addEventListener('click', () => homestead.setOptions({ names: !state.names }));
 $('compass').addEventListener('click', () => { const offset = camera.position.clone().sub(controls.target), at = new THREE.Spherical().setFromVector3(offset); at.theta = -(state.plan?.northDeg ?? 0) * Math.PI / 180; fly(controls.target.clone(), new THREE.Vector3().setFromSpherical(at)); });
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); post({ type: 'error', message: 'WebGL context lost' }); });

@@ -120,7 +120,7 @@ enum PathNetwork {
         return paths
     }
 
-    private static func inward(at gate: Point, plot: Plot) -> Point {
+    static func inward(at gate: Point, plot: Plot) -> Point {
         var best = (distance: Double.infinity, normal: Point(x: 0, y: -1))
         for i in plot.boundary.indices {
             let a = plot.boundary[i], b = plot.boundary[(i + 1) % plot.boundary.count]
@@ -196,6 +196,23 @@ enum PathNetwork {
                 }
             }
             for i in laid.indices where laid[i] && cost[i] < PathNetwork.throughSomething { cost[i] = PathNetwork.alongPath }
+        }
+
+        /// Somebody else's trench: cross it if need be, but not along it.
+        mutating func shun(_ points: [Point], within reach: Double) {
+            let r = Int((reach / cell).rounded(.up))
+            for (a, b) in zip(points, points.dropFirst()) {
+                let n = max(1, Int((distance(a, b) / cell).rounded(.up)))
+                for k in 0...n {
+                    let t = Double(k) / Double(n), i = index(Point(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t))
+                    for dy in -r...r {
+                        for dx in -r...r {
+                            let c = i % columns + dx, row = i / columns + dy
+                            if c >= 0, c < columns, row >= 0, row < rows { base[row * columns + c] = max(base[row * columns + c], 4) }
+                        }
+                    }
+                }
+            }
         }
 
         mutating func lay(_ points: [Point]) {

@@ -83,6 +83,20 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         public var points: [Point]
     }
 
+    /// A pipe or a cable, in the direction it flows.
+    public struct Service: Codable, Equatable, Sendable {
+        public var id: String
+        public var kind: String
+        public var label: String
+        public var from: String
+        public var to: String
+        public var points: [ServicePoint]
+        public var rises: [Bool]
+        public var diameter: Int
+        public var length: Double
+        public var pumped: Bool
+    }
+
     /// Changes only when the camera should be re-framed: another plan, or the
     /// same plan on a different piece of land.
     public var frameKey: String
@@ -95,14 +109,37 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
     public var water: Water?
     public var slope: Slope?
     public var climate: String
+    public var soil: String
+    /// How deep the ground freezes.
+    public var frost: Double
+    /// Too cold a place for the sum behind `frost`.
+    public var isFrozenGround: Bool
+    public var services: [Service]
+    /// Of a real plot, what is really there.
+    public var around: Surroundings?
+    public var latitude: Double?
     public var northDeg: Double
 
-    public init(plot: Plot, variant: Variant) {
+    public init(plot: Plot, variant: Variant, surroundings: Surroundings? = nil) {
         let bounds = plot.bounds ?? Rect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         frameKey = "\(variant.id.uuidString)|\(bounds.minX),\(bounds.minY),\(bounds.maxX),\(bounds.maxY)"
         boundary = plot.boundary
         climate = plot.climateZone.rawValue
         northDeg = plot.northAngleDeg
+        around = surroundings
+        latitude = plot.site?.latitude
+        soil = plot.soilType.rawValue
+        frost = Services.frostDepth(of: plot)
+        isFrozenGround = Services.isBeyondFormula(plot)
+        let labels = Dictionary(variant.objects.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
+        services = Services.lines(objects: variant.objects, plot: plot).map { line in
+            Service(
+                id: line.id, kind: line.kind.rawValue, label: line.kind.label,
+                from: line.from.flatMap { labels[$0] } ?? "Street", to: line.to.flatMap { labels[$0] } ?? "Street",
+                points: line.points, rises: [line.risesAtStart, line.risesAtEnd],
+                diameter: line.kind.diameterMm, length: line.lengthM, pumped: line.pumped
+            )
+        }
 
         let house = variant.objects.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
         let gate = PathsAndFences.gate(objects: variant.objects, plot: plot)

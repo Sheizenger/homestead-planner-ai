@@ -88,9 +88,14 @@ public final class ProjectModel {
         )
     }
 
+    /// The pipes and cables under a plan.
+    public func services(for variantID: Variant.ID) -> [ServiceLine] {
+        variant(variantID).map { Services.lines(objects: $0.objects, plot: document.plot) } ?? []
+    }
+
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
-        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, totalAreaM2: analytics.totalAreaM2, region: region, existing: Set(document.plot.existingObjects.map(\.id)))
+        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: Set(document.plot.existingObjects.map(\.id)))
     }
 
     public func materialsTakeoff(for variantID: Variant.ID) -> MaterialsTakeoff? {
@@ -105,7 +110,11 @@ public final class ProjectModel {
     public func isStale(_ variantID: Variant.ID) -> Bool {
         guard let variant = variant(variantID) else { return false }
         if variant.generatedFromBrief != document.brief { return true }
-        if let plot = variant.generatedFromPlot { return plot != document.plot }
+        if var plot = variant.generatedFromPlot {
+            // How deep it freezes moves the pipes, not the buildings.
+            plot.site = document.plot.site; plot.frostDepthM = document.plot.frostDepthM; plot.terrain = document.plot.terrain
+            return plot != document.plot
+        }
         return variant.generatedFromPlotBoundary != document.plot.boundary
     }
 
@@ -165,6 +174,59 @@ public final class ProjectModel {
 
     public func updateElevation(_ elevation: PlotElevation?) {
         document.plot.elevation = elevation
+        touch()
+    }
+
+    /// A real plot, with everything found out about the place. The road is at
+    /// the bottom of the page and the page is turned to suit, so north is
+    /// wherever it comes.
+    public func updateLand(_ land: LandChoice) {
+        document.frame = land.frame
+        document.surroundings = land.surroundings
+        document.plot.boundary = land.boundary
+        document.plot.northAngleDeg = land.frame.turnDeg
+        document.plot.terrain = land.surroundings.terrain
+        document.plot.elevation = land.surroundings.terrain.flatMap { ElevationModel.plane(of: $0, over: land.boundary) }
+        document.plot.waterfront = land.surroundings.waterfront(of: land.boundary)
+        updateSite(land.survey.site, climate: land.survey.climate, rules: land.survey.rules)
+        if let soil = land.survey.soil { updateStructuredInputs { $0.soilType = soil } }
+        plotChanged()
+    }
+
+    /// A plot drawn on squared paper: any shape, nowhere in particular.
+    public func updateDrawing(_ boundary: [Point], turnDeg: Double) {
+        forgetPlace()
+        document.plot.boundary = boundary
+        document.plot.northAngleDeg = turnDeg
+        plotChanged()
+    }
+
+    /// Back to a plot of no particular place. The town chosen for the climate
+    /// stays; it is only the ground and the map that no longer fit.
+    public func forgetPlace() {
+        guard document.frame != nil else { return }
+        document.frame = nil
+        document.surroundings = nil
+        document.plot.terrain = nil
+        document.plot.elevation = nil
+        document.plot.northAngleDeg = 0
+        document.plot.site?.latitude = nil
+        document.plot.site?.longitude = nil
+        touch()
+    }
+
+    /// Where the plot is, with the climate and the building rules of the place.
+    public func updateSite(_ site: Site?, climate: ClimateZone?, rules: RegulatoryRegion?) {
+        document.plot.site = site
+        document.plot.frostDepthM = nil
+        if let rules { document.plot.regulatoryRegion = rules }
+        if let climate { updateStructuredInputs { $0.climateZone = climate } }
+        touch()
+    }
+
+    /// `nil` goes back to working it out.
+    public func updateFrostDepth(_ metres: Double?) {
+        document.plot.frostDepthM = metres.map { min(4, max(0, $0)) }
         touch()
     }
 

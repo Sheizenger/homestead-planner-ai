@@ -127,9 +127,9 @@ public enum Statistics {
         /// need less effective rain).
         let irrigation: Double
         /// mm a year.
-        let rain: Double
+        var rain: Double
         /// kWh a year per installed kWp, tilted south (Global Solar Atlas).
-        let sun: Double
+        var sun: Double
         /// Weeks a year anything needs tending outdoors.
         let season: Double
     }
@@ -200,7 +200,11 @@ public enum Statistics {
         objects: [PlanObject], paths: [PathEntity], plot: Plot,
         household: Int, climate zone: ClimateZone, soil soilType: SoilType
     ) -> PlanStatistics {
-        let weather = climate(zone), ground = soil(soilType)
+        var weather = climate(zone)
+        let ground = soil(soilType)
+        // Measured where the plot is, when that is known.
+        if let rain = plot.site?.rainMm { weather.rain = rain }
+        if let sun = plot.site?.sunHours { weather.sun = sun }
         let people = Double(max(1, household))
         func label(_ id: String) -> String { ObjectLibrary[id]?.label ?? id }
         func animals(_ object: PlanObject) -> Double { object.metadata["animalCount"]?.doubleValue ?? 0 }
