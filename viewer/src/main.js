@@ -6,7 +6,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Build, attachWaiting, dice, between, surface, whenTexturesReady } from './kit.js';
 import { Land, edgeDistance, footprint, inside } from './land.js';
 import { bales, buildObject, car, solarOnRoof, tractor } from './objects.js';
-import { KINDS, STRETCH, Underground, glassy } from './underground.js';
+import { KINDS, Underground, glassy } from './underground.js';
 import { surroundings } from './around.js';
 import { plotBox, plotLow } from './plants.js';
 import { asSeen, LATITUDE, daylight, light, skyDome, sunDirection, sunPosition } from './sky.js';

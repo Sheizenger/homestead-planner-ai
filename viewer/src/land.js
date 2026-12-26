@@ -6,7 +6,7 @@
 // wrong.
 
 import * as THREE from 'three';
-import { Build, between, dice, layered, normalTexture, plain, surface, texture, tileOf } from './kit.js';
+import { between, dice, layered, normalTexture, texture, tileOf } from './kit.js';
 import { plants, rocks, tufts, dots } from './plants.js';
 import { openGround } from './underground.js';
 import { Region } from './around.js';
@@ -284,9 +284,9 @@ export class Land {
       ctx.lineJoin = ctx.lineCap = 'round';
       return [canvas, ctx];
     };
-    const [canvasA, a] = layer();   // red gravel, green soil, blue cobble
-    const [canvasB, b] = layer();   // red lane, green worn earth, blue mown lawn
-    const [canvasC, c] = layer();   // red: how much sky a building hides, green: stubble
+    const [, a] = layer();   // red gravel, green soil, blue cobble
+    const [, b] = layer();   // red lane, green worn earth, blue mown lawn
+    const [, c] = layer();   // red: how much sky a building hides, green: stubble
     const line = (ctx, colour, points, width, soft, cap = 'round') => {
       ctx.lineCap = cap;
       ctx.strokeStyle = colour;

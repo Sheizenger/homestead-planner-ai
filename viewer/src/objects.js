@@ -5,7 +5,7 @@
 // to be was decided in HomesteadCore, from where its path arrives.
 
 import * as THREE from 'three';
-import { Build, between, clearGlass, copies, dice, pick, plain, surface, whenTexturesReady } from './kit.js';
+import { Build, between, clearGlass, dice, pick, plain, surface } from './kit.js';
 import { dots, plants, tufts, wheatClumps } from './plants.js';
 import { waterMaterial } from './land.js';
 import {

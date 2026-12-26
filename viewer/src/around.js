@@ -4,7 +4,7 @@
 // subject of the picture.
 
 import * as THREE from 'three';
-import { between, copies, dice, layered, pick, plain, surface } from './kit.js';
+import { between, copies, dice, layered, pick, plain } from './kit.js';
 import { ducking, merge, plants } from './plants.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
@@ -107,8 +107,8 @@ export class Region {
       ctx.globalCompositeOperation = 'lighten'; ctx.lineJoin = ctx.lineCap = 'round';
       return [canvas, ctx];
     };
-    const [canvasA, a] = layer();   // red asphalt, green bare earth, blue little streams
-    const [canvasB, b] = layer();   // red under trees, green ploughland, blue sand
+    const [, a] = layer();   // red asphalt, green bare earth, blue little streams
+    const [, b] = layer();   // red under trees, green ploughland, blue sand
     const trace = (ctx, points, close) => { ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); if (close) ctx.closePath(); };
     const roll = dice('fields');
     this.fields = [];
