@@ -5,7 +5,7 @@
 //  Every word on screen goes through `L`, keyed by its English. The engine
 //  speaks English only — it has no idea what language is on screen — so its
 //  labels and rule texts are translated here, from the same catalog.
-//  `scripts/check_strings.py` fails on a key without a Russian entry.
+//  `LocalisationTests` fails on a key without a Russian entry.
 //
 
 import Foundation

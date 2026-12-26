@@ -18,7 +18,9 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     private(set) var isReady = false
     private(set) var failure: String?
 
-    @ObservationIgnored let webView: WKWebView
+    /// Made when the window first asks for it: this object is created before
+    /// the application is, and a web view needs one.
+    @ObservationIgnored private(set) lazy var webView = makeWebView()
     @ObservationIgnored var onSelect: (String?) -> Void = { _ in }
     @ObservationIgnored var onMove: (String, Point) -> Void = { _, _ in }
     @ObservationIgnored var onKey: (String) -> Void = { _ in }
@@ -30,28 +32,28 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     /// Asked to look underground before there was anything to ask.
     @ObservationIgnored private var startsUnderground = false
 
-    override init() {
+    private func makeWebView() -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.suppressesIncrementalRendering = true
-        webView = WKWebView(frame: .zero, configuration: configuration)
-        super.init()
         configuration.userContentController.add(self, name: "homestead")
-        webView.navigationDelegate = self
-        webView.allowsMagnification = false
-        webView.allowsBackForwardNavigationGestures = false
+        let view = WKWebView(frame: .zero, configuration: configuration)
+        view.navigationDelegate = self
+        view.allowsMagnification = false
+        view.allowsBackForwardNavigationGestures = false
         #if DEBUG
-        webView.isInspectable = true
+        view.isInspectable = true
         #endif
-        load()
+        load(in: view)
+        return view
     }
 
-    private func load() {
-        isReady = false
+    private func load(in view: WKWebView) {
         guard let page = Bundle.main.url(forResource: "SceneViewer", withExtension: "html") else {
-            failure = L("The 3D view is missing from the app. Build it again from a clean copy.")
+            // Not while the window is being drawn, which is when this runs.
+            Task { failure = L("The 3D view is missing from the app. Build it again from a clean copy.") }
             return
         }
-        webView.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
+        view.loadFileURL(page, allowingReadAccessTo: page.deletingLastPathComponent())
     }
 
     // MARK: - Telling it things
@@ -165,11 +167,11 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     /// memory is short. The plan is safe here; start the page again.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         restarts += 1
+        isReady = false
         if restarts > 3 {
-            isReady = false
             failure = L("The 3D view keeps stopping. Close other apps and open the plan again.")
         } else {
-            load()
+            load(in: webView)
         }
     }
 
