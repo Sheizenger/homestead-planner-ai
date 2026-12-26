@@ -18,6 +18,8 @@ public enum BriefText {
         public var aestheticDelta = 0.0
         public var mode: PlanningMode?
 
+        public init() {}
+
         public var isEmpty: Bool {
             crops.isEmpty && animals.isEmpty && infrastructure.isEmpty && excluded.isEmpty && householdSize == nil && mode == nil && aestheticDelta == 0
         }

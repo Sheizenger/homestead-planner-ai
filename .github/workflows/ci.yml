@@ -58,8 +58,11 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: node build.mjs --check
-      - run: npm install --no-save playwright@1.56.1 && npx playwright install --with-deps chromium
+      # The runner's own Chrome: Playwright has no build for every image.
+      - run: npm install --no-save playwright@1.56.1
       - run: node test.cjs plans/riverside.json
+        env:
+          BROWSER_CHANNEL: chrome
 
   # The app itself. Nothing on Linux can compile SwiftUI, so until this job
   # existed the first machine to type-check the app layer was the user's.

@@ -87,12 +87,12 @@ final class Workspace {
         }
     }
 
-    private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int]) async -> Layout? {
-        await withTaskGroup(of: (Int, Layout).self) { group in
+    private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int]) async -> HomesteadEngine.Layout? {
+        await withTaskGroup(of: (Int, HomesteadEngine.Layout).self) { group in
             for (index, seed) in seeds.enumerated() {
                 group.addTask(priority: .userInitiated) { (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)) }
             }
-            var layouts: [(Int, Layout)] = []
+            var layouts: [(Int, HomesteadEngine.Layout)] = []
             for await result in group { layouts.append(result) }
             return Generate.best(of: layouts.sorted { $0.0 < $1.0 }.map(\.1))
         }
