@@ -38,7 +38,7 @@ struct LandSheet: View {
             Divider()
             footer
         }
-        .frame(minWidth: 760, idealWidth: 1_000, minHeight: 500, idealHeight: 640)
+        .frame(minWidth: 740, idealWidth: 1_000, minHeight: 500, idealHeight: 640)
         .onAppear { isTyping = editor.ground == .map && editor.origin == nil }
         .onDisappear { survey?.cancel() }
     }

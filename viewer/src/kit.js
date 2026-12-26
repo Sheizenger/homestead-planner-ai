@@ -76,6 +76,19 @@ export function surface(name, color = 0xffffff, options = {}) {
 const waiting = [];
 export function attachWaiting() { waiting.splice(0).forEach((attach) => attach()); }
 
+/// Several painted maps of the same ground as one texture. A Mac's graphics
+/// card takes sixteen textures at a time and refuses the whole material at the
+/// seventeenth.
+export function layered(paintings, size) {
+  const data = new Uint8Array(size * size * 4 * paintings.length);
+  paintings.forEach((painting, i) => data.set(painting, i * size * size * 4));
+  const t = new THREE.DataArrayTexture(data, size, size, paintings.length);
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
+
 const plains = new Map();
 /// An untextured surface: paint, metal, glass.
 export function plain(color, options = {}) {

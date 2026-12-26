@@ -46,6 +46,18 @@ async function run(browser, file) {
   }
   check(`${tag}: every object answers to a click on it`, !missed.length, missed.join(', '));
 
+  // A Mac takes sixteen textures in one material and draws nothing of it at
+  // the seventeenth; the renderer this runs on takes thirty-two.
+  const most = await tell(() => {
+    const { renderer } = homestead.probe, gl = renderer.getContext(), samplers = [gl.SAMPLER_2D, gl.SAMPLER_CUBE, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_3D, gl.SAMPLER_2D_ARRAY];
+    return Math.max(...renderer.info.programs.map(({ program }) => {
+      let n = 0;
+      for (let i = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i -= 1) { const u = gl.getActiveUniform(program, i); if (samplers.includes(u.type)) n += u.size; }
+      return n;
+    }));
+  });
+  check(`${tag}: no material needs more textures than a Mac has room for`, most > 4 && most <= 16, `${most}`);
+
   // Two surfaces in one plane flicker through each other. Undersides do not
   // count, nor do scraps too small to see.
   const sharing = () => tell(() => {

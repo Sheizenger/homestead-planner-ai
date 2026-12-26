@@ -196,9 +196,11 @@ enum PathNetwork {
                 for (grow, price) in rings {
                     let c0 = Int(((box.minX - grow - origin.x) / cell - 0.5).rounded(.up)), c1 = Int(((box.maxX + grow - origin.x) / cell - 0.5).rounded(.down))
                     let r0 = Int(((box.minY - grow - origin.y) / cell - 0.5).rounded(.up)), r1 = Int(((box.maxY + grow - origin.y) / cell - 0.5).rounded(.down))
-                    guard c0 <= c1, r0 <= r1 else { continue }
-                    for r in max(0, r0)...max(0, min(rows - 1, r1)) where r < rows {
-                        for c in max(0, c0)...max(0, min(columns - 1, c1)) where c < columns {
+                    // Nothing of it may be on the plot: things stay where they
+                    // were when the plot is changed under them.
+                    guard max(0, c0) <= min(columns - 1, c1), max(0, r0) <= min(rows - 1, r1) else { continue }
+                    for r in max(0, r0)...min(rows - 1, r1) {
+                        for c in max(0, c0)...min(columns - 1, c1) {
                             cost[r * columns + c] = max(cost[r * columns + c], price)
                         }
                     }

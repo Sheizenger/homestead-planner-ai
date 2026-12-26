@@ -16,6 +16,9 @@ const post = (message) => window.webkit?.messageHandlers?.homestead?.postMessage
 const report = (error) => post({ type: 'error', message: String(error?.stack ?? error).slice(0, 2000) });
 window.addEventListener('error', (e) => report(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => report(e.reason));
+// A shader the graphics card will not take is only ever said here.
+const complain = console.error;
+console.error = (...words) => { complain(...words); report(words.join(' ')); };
 
 const state = {
   plan: null, selected: null, hovered: null, warned: new Set(), names: false, editable: true, top: false,
@@ -93,7 +96,7 @@ function build(plan) {
   plotLow.value = Math.min(...plan.boundary.map((p) => land.height(p.x, p.y)));
   const cover = land.paintCover();
   const ground = land.ground(plan.climate);
-  ground.userData.own = [cover.a, cover.b, cover.c];
+  ground.userData.own = [cover.maps];
   next.add(ground);
   const water = land.waterSurface(uniforms);
   if (water) { water.name = 'water'; water.userData.own = []; next.add(water); }

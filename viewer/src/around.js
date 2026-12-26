@@ -4,7 +4,7 @@
 // subject of the picture.
 
 import * as THREE from 'three';
-import { between, copies, dice, pick, plain, surface } from './kit.js';
+import { between, copies, dice, layered, pick, plain, surface } from './kit.js';
 import { ducking, merge, plants } from './plants.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
@@ -124,10 +124,9 @@ export class Region {
       trace(a, road.points); a.strokeStyle = road.kind === 'rail' ? '#0a0' : earth ? '#0f0' : '#f00'; a.lineWidth = Math.max(1.5, road.width); a.stroke();
     }
     if (this.drive) { trace(a, this.drive); a.strokeStyle = '#0f0'; a.lineWidth = 3.2; a.stroke(); }
-    const wrap = (canvas) => { const t = new THREE.CanvasTexture(canvas); t.flipY = false; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
-    this.a?.dispose(); this.b?.dispose();
-    this.a = wrap(canvasA); this.b = wrap(canvasB);
     this.dataA = a.getImageData(0, 0, n, n).data; this.dataB = b.getImageData(0, 0, n, n).data;
+    this.maps?.dispose();
+    this.maps = layered([this.dataA, this.dataB], n);
   }
 
   /// The way out to the road goes on past what is painted close up.

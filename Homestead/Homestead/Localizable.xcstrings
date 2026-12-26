@@ -4720,6 +4720,17 @@
         }
       }
     },
+    "Services": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сети"
+          }
+        }
+      }
+    },
     "Seville": {
       "extractionState": "manual",
       "localizations": {
@@ -4749,6 +4760,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Показать или скрыть цифры"
+          }
+        }
+      }
+    },
+    "Show or hide what you want on the plot": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать или скрыть пожелания к участку"
           }
         }
       }
@@ -6146,6 +6168,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сетка"
+          }
+        }
+      }
+    },
+    "Wishes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пожелания"
           }
         }
       }

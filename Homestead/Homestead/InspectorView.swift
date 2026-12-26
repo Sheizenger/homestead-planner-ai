@@ -42,7 +42,7 @@ struct InspectorView: View {
         Picker(L("Panel"), selection: $workspace.panel) {
             Text(L("Overview")).tag(Workspace.Panel.overview)
             Text(issues > 0 ? L("Issues (%lld)", issues) : L("Issues")).tag(Workspace.Panel.issues)
-            Text(L("Utilities")).tag(Workspace.Panel.utilities)
+            Text(L("Services")).tag(Workspace.Panel.utilities)
             Text(L("Cost")).tag(Workspace.Panel.costs)
         }
         .pickerStyle(.segmented)
@@ -512,7 +512,7 @@ enum MaterialNames {
 
     static func fence(_ fence: FenceQuantity) -> String {
         switch fence.fenceType {
-        case .perimeter: return fence.style.map(style) ?? L("Boundary fence")
+        case .perimeter: return fence.style.map { style($0) } ?? L("Boundary fence")
         case .paddock: return L("Paddock fence")
         case .garden: return L("Garden fence")
         case .decorative: return L("Pool fence")

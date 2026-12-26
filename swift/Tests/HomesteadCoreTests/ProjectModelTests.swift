@@ -267,4 +267,23 @@ struct ProjectModelTests {
         #expect(m.document == before)
         #expect(m.variant(id)!.objects.contains { $0.id == target.id })
     }
+
+    /// A plan is on screen and the plot is swapped for a smaller one, or one
+    /// somewhere else: what stands outside it must not stop the app.
+    @Test func aPlanOutlivesAChangeOfPlot() throws {
+        for template in PlanTemplate.allCases {
+            let model = ProjectModel(document: template.document(named: ""))
+            let id = model.generateVariant(mode: template.mode, seed: template.seed)
+            for side in [60.0, 25, 10] {
+                for corner in [Point(x: 0, y: 0), Point(x: -side / 2, y: -side / 2), Point(x: 300, y: 0), Point(x: 0, y: -400)] {
+                    model.updatePlotBoundary(PlotShape.rectangle(width: side, height: side).map { Point(x: $0.x + corner.x, y: $0.y + corner.y) })
+                    #expect(model.variant(id) != nil)
+                    _ = model.statistics(for: id)
+                    _ = model.utilities(for: id, region: CostData.costRegions[0])
+                    _ = model.warnings(for: id)
+                    _ = try ViewerPlan(plot: model.document.plot, variant: #require(model.variant(id))).json()
+                }
+            }
+        }
+    }
 }

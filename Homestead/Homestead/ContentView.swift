@@ -16,6 +16,7 @@ struct ContentView: View {
     @State private var newName = ""
     @AppStorage("costRegion") private var costRegion = CostChoice.regionID
     @AppStorage("currency") private var currency = CostChoice.currency
+    @AppStorage("showsSidebar") private var showsSidebar = true
 
     private var model: ProjectModel { workspace.model }
 
@@ -44,33 +45,21 @@ struct ContentView: View {
             }
     }
 
-    /// Together they fit the smallest screen a Mac has. Asking for more than
-    /// the screen sets the window arguing with it until the app is stopped.
-    @ViewBuilder private var columns: some View {
-        if UserDefaults.standard.string(forKey: "layout") == "plain" {
-            HStack(spacing: 0) {
+    /// Side by side, and no wider together than the smallest screen a Mac has:
+    /// a split view asked for more than that hides the figures without a word.
+    private var columns: some View {
+        HStack(spacing: 0) {
+            if showsSidebar {
                 SidebarView(workspace: workspace).frame(width: 310)
                 Divider()
-                stage.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
-                if workspace.showsInspector {
-                    Divider()
-                    InspectorView(workspace: workspace).frame(width: 310)
-                }
             }
-            .frame(minHeight: 520)
-        } else {
-            NavigationSplitView {
-                SidebarView(workspace: workspace)
-                    .navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 400)
-            } detail: {
-                stage
-                    .frame(minWidth: 380, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
-                    .inspector(isPresented: $workspace.showsInspector) {
-                        InspectorView(workspace: workspace)
-                            .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
-                    }
+            stage.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+            if workspace.showsInspector {
+                Divider()
+                InspectorView(workspace: workspace).frame(width: 320)
             }
         }
+        .frame(minHeight: 520)
     }
 
     private var subtitle: String {
@@ -153,6 +142,10 @@ struct ContentView: View {
     // MARK: - Toolbar
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { showsSidebar.toggle() } label: { Label(L("Wishes"), systemImage: "sidebar.leading") }
+                .help(L("Show or hide what you want on the plot"))
+        }
         if let current = workspace.variant {
             ToolbarItem(placement: .navigation) {
                 Menu {

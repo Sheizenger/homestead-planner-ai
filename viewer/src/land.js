@@ -6,7 +6,7 @@
 // wrong.
 
 import * as THREE from 'three';
-import { Build, between, dice, normalTexture, plain, surface, texture, tileOf } from './kit.js';
+import { Build, between, dice, layered, normalTexture, plain, surface, texture, tileOf } from './kit.js';
 import { plants, rocks, tufts, dots } from './plants.js';
 import { openGround } from './underground.js';
 import { Region } from './around.js';
@@ -357,16 +357,11 @@ export class Land {
       for (let i = 1; i <= 8; i += 1) { trace(); c.globalAlpha = 0.085; c.lineWidth = i * 0.42; c.stroke(); }
       c.globalAlpha = 1;
     }
-    const wrap = (canvas) => {
-      const t = new THREE.CanvasTexture(canvas);
-      t.flipY = false;
-      t.anisotropy = 4;
-      return t;
-    };
-    this.cover = {
-      a: wrap(canvasA), b: wrap(canvasB), c: wrap(canvasC), span, ox, oz, k, pixels,
-      dataA: a.getImageData(0, 0, pixels, pixels).data, dataB: b.getImageData(0, 0, pixels, pixels).data,
-    };
+    const [dataA, dataB, dataC] = [a, b, c].map((ctx) => ctx.getImageData(0, 0, pixels, pixels).data);
+    const maps = layered([dataA, dataB, dataC], pixels);
+    // Made anew with every plan, and large: once on the card, not here as well.
+    maps.onUpdate = () => { maps.image.data = null; };
+    this.cover = { maps, span, ox, oz, k, pixels, dataA, dataB };
     return this.cover;
   }
 
@@ -515,14 +510,14 @@ float fbm(vec2 p){ return noise2(p)*.55 + noise2(p*2.1+7.)*.3 + noise2(p*4.3+3.)
 function groundMaterial(cover, pools, climate, region) {
   const material = new THREE.MeshStandardMaterial({ roughness: 0.96, envMapIntensity: 0.6 });
   const uniforms = {
-    coverA: { value: cover.a }, coverB: { value: cover.b }, coverC: { value: cover.c },
+    cover: { value: cover.maps },
     coverFrame: { value: new THREE.Vector3(cover.ox, cover.oz, 1 / cover.span) },
     lawn: { value: new THREE.Color(LAWN[climate] ?? LAWN.temperate) },
     pools: { value: Array.from({ length: 4 }, (_, i) => {
       const o = pools[i];
       return o ? new THREE.Vector4(o.x, o.y, o.w / 2 - 0.25, o.d / 2 - 0.25) : new THREE.Vector4(1e6, 1e6, 0, 0);
     }) },
-    regionOn: { value: region ? 1 : 0 }, regionA: { value: region?.a ?? cover.a }, regionB: { value: region?.b ?? cover.b },
+    regionOn: { value: region ? 1 : 0 }, region: { value: region?.maps ?? cover.maps },
     regionFrame: { value: region ? new THREE.Vector3(region.x0, region.z0, 1 / region.span) : new THREE.Vector3(0, 0, 1) },
     openCount: openGround.count, openShape: openGround.shape,
     poolTurn: { value: Array.from({ length: 4 }, (_, i) => (pools[i]?.rot ?? 0) * Math.PI / 180) },
@@ -541,8 +536,9 @@ function groundMaterial(cover, pools, climate, region) {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying float vShore; varying vec3 vPlace;
-        uniform sampler2D coverA, coverB, coverC, grass, grassN, gravel, gravelN, soil, soilN, cobble, cobbleN, asphalt;
-        uniform vec3 coverFrame, lawn; uniform vec4 pools[4]; uniform float poolTurn[4]; uniform int openCount; uniform vec2 openShape[24]; uniform float regionOn; uniform sampler2D regionA, regionB; uniform vec3 regionFrame;
+        uniform mediump sampler2DArray cover, region;
+        uniform sampler2D grass, grassN, gravel, gravelN, soil, soilN, cobble, cobbleN, asphalt;
+        uniform vec3 coverFrame, lawn; uniform vec4 pools[4]; uniform float poolTurn[4]; uniform int openCount; uniform vec2 openShape[24]; uniform float regionOn; uniform vec3 regionFrame;
         vec3 bumped; ${NOISE}`)
       .replace('#include <map_fragment>', `
         vec2 g = vPlace.xz;
@@ -565,9 +561,9 @@ function groundMaterial(cover, pools, climate, region) {
         // Edges wander a little; nobody lays gravel with a ruler.
         vec2 frayed = g + (vec2(noise2(g * 2.7), noise2(g * 2.7 + 31.)) - .5) * .22;
         vec2 at = (frayed - coverFrame.xy) * coverFrame.z;
-        vec4 A = texture2D(coverA, at);
-        vec4 B = texture2D(coverB, at);
-        vec4 straight = texture2D(coverA, (g - coverFrame.xy) * coverFrame.z);
+        vec4 A = texture(cover, vec3(at, 0.));
+        vec4 B = texture(cover, vec3(at, 1.));
+        vec4 straight = texture(cover, vec3((g - coverFrame.xy) * coverFrame.z, 0.));
         // Past the painted area only the lane carries on.
         vec2 past = step(vec2(0.), at) * step(at, vec2(1.)); float painted = past.x * past.y;
         A *= painted; straight *= painted; B.gb *= painted;
@@ -585,7 +581,7 @@ function groundMaterial(cover, pools, climate, region) {
         vec3 F = vec3(0.), G = vec3(0.);
         if (regionOn > .5) {
           vec2 rt = (g + (vec2(noise2(g * .6), noise2(g * .6 + 31.)) - .5) * .9 - regionFrame.xy) * regionFrame.z;
-          F = texture2D(regionA, rt).rgb * (1. - painted); G = texture2D(regionB, rt).rgb * (1. - B.b);
+          F = texture(region, vec3(rt, 0.)).rgb * (1. - painted); G = texture(region, vec3(rt, 1.)).rgb * (1. - B.b);
           // The floor of a wood, then ploughland in its furrows, then sand.
           col = mix(col, vec3(.17, .20, .09) * mix(.8, 1.2, mid), smoothstep(.15, .7, G.r) * .85);
           float ripe = fract(G.g * 7.3), rows = .5 + .5 * sin((g.x * cos(ripe * 3.) + g.y * sin(ripe * 3.)) * 2.1);
@@ -601,7 +597,7 @@ function groundMaterial(cover, pools, climate, region) {
         col = mix(col, earth * vec3(.72, .66, .6), s);
         n = mix(n, texture2D(soilN, su).xyz, max(s, worn));
 
-        float straw = smoothstep(.3, .7, texture2D(coverC, at).g * painted);
+        float straw = smoothstep(.3, .7, texture(cover, vec3(at, 2.)).g * painted);
         col = mix(col, vec3(.60, .43, .17) * mix(.75, 1.1, mid), straw);
 
         vec2 pu = g / ${tileOf('gravel').toFixed(2)};
@@ -625,7 +621,7 @@ function groundMaterial(cover, pools, climate, region) {
         float beach = smoothstep(-1.9, -.5, vShore + (mid - .5) * 1.4);
         col = mix(col, vec3(.55, .47, .34) * mix(.85, 1.1, mid), beach);
         col = mix(col, vec3(.20, .22, .17), smoothstep(-.1, 2.2, vShore));
-        col *= 1. - .55 * texture2D(coverC, (g - coverFrame.xy) * coverFrame.z).r * painted;
+        col *= 1. - .55 * texture(cover, vec3((g - coverFrame.xy) * coverFrame.z, 2.)).r * painted;
         bumped = n * 2. - 1.;
         diffuseColor.rgb = col;`)
       .replace('#include <normal_fragment_maps>', `

@@ -44,7 +44,7 @@ struct SidebarView: View {
 
     private var describe: some View {
         Section(L("In your own words")) {
-            TextField(L("Add goats and a sauna, no pool…"), text: $text, axis: .vertical)
+            TextField("", text: $text, prompt: Text(L("Add goats and a sauna, no pool…")), axis: .vertical)
                 .labelsHidden()
                 .lineLimit(1...4)
                 .onSubmit(apply)
