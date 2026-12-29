@@ -29,6 +29,8 @@ Small plots, what already stands, and a drawing to scale.
 - Plots of 400 to 1,000 m² lost their garden.
 - Russian rules asked for 15 m between the house and an outbuilding on the same plot. No such distance is required.
 - Paths ran along the fence or through it.
+- The shade of the house was reckoned on the wrong side. The plan now knows where south is on your plot.
+- Something could be put in front of the garage door when space was short.
 
 ## 1.0.0 — 2026-12-26
 

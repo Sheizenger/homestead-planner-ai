@@ -169,3 +169,26 @@ extension StandingTests {
         #expect(time / 5 < .milliseconds(400))
     }
 }
+
+extension StandingTests {
+    /// A great house across most of a real plot. Whatever is left out, the way
+    /// into the garage is not built over, and nobody is told off for a compost
+    /// heap they never mentioned.
+    @Test func theGarageKeepsItsDoor() throws {
+        let model = ProjectModel(document: .blank(name: "", widthM: 39.5, heightM: 30.4)), first = model.appendAsItStands(mode: .beautyBalanced, titled: "")
+        model.setActiveVariant(first)
+        model.updateStructuredInputs { $0.crops = ["vegetable", "orchard"]; $0.infrastructure = ["garage", "well", "septic"] }
+        let id = try #require(model.addObject(typeId: "house", transform: Transform(x: 14.2, y: 10.4, width: 16.3, height: 25, rotationDeg: -27), in: first))
+        model.setExisting(true, id, in: first)
+        for seed in 0..<8 {
+            let made = model.generateVariant(mode: .beautyBalanced, seed: seed), plan = try #require(model.variant(made))
+            for warning in model.warnings(for: made) where warning.ruleId == "capacity-overflow" {
+                let isExtra = ["compost", "shed", "patio"].contains(warning.messageParams?["itemType"]?.stringValue ?? "")
+                #expect(isExtra == (warning.severity == .info))
+            }
+            guard let garage = plan.objects.first(where: { $0.typeId == "garage" }) else { continue }
+            let lane = Rect(minX: garage.transform.x - 1.5, minY: garage.transform.y, maxX: garage.transform.x + 1.5, maxY: 30.4)
+            for other in plan.objects where ![garage.id, id].contains(other.id) && !other.isRoofMounted { #expect(!lane.overlaps(other.transform.aabb), "\(other.typeId) is in the way at seed \(seed)") }
+        }
+    }
+}

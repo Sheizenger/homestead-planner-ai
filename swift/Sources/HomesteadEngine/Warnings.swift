@@ -110,7 +110,8 @@ public enum Warnings {
         let dry = Placement.waterLovingTypes.contains(typeId) && plot.waterfront == nil
         return Warning(
             id: "warn-unplaced-\(typeId)",
-            severity: .critical,
+            // Every plan has these if there is room, and nobody asked by name.
+            severity: ["patio", "shed", "compost"].contains(typeId) ? .info : .critical,
             message: dry
                 ? "\(label) needs a waterfront, and this plot has none. Set one under Plot, or leave it out."
                 : "\(label) didn’t fit: there is no spot left that keeps the required distances. Try a larger plot, or ask for less.",

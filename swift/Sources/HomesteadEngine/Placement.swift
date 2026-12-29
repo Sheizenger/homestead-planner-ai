@@ -340,16 +340,16 @@ public enum Placement {
             // warning about it.
             let approaches = policy == .corrected ? PathsAndFences.approaches(objects: placed, plot: plot) : []
             var best: Candidate?
-            // Smaller rather than in front of the garage; there only if it fits
-            // nowhere else at all.
-            search: for clear in approaches.isEmpty ? [approaches] : [approaches, []] {
+            // Smaller rather than in front of the garage, and not at all rather
+            // than there: a garage with a patio across its door is no garage.
+            search: do {
                 for shrink in [1, 0.8, 0.6, 0.45] {
                     for care in cares {
                         best = searchBestCandidate(
                             plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
                             entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
                             rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
-                            policy: policy, gate: gate(houseCenter), care: care, approaches: clear
+                            policy: policy, gate: gate(houseCenter), care: care, approaches: approaches
                         )
                         if best != nil { break search }
                     }

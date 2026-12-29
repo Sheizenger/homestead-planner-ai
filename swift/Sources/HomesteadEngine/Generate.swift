@@ -23,7 +23,8 @@ public enum Generate {
             switch warning.severity {
             case .critical: return sum + 100
             case .caution: return sum + 10
-            case .info: return sum + (warning.objectIds.isEmpty ? 0 : 1)
+            // A shed left out is worth a mention and a better try.
+            case .info: return sum + (warning.ruleId == "capacity-overflow" ? 60 : warning.objectIds.isEmpty ? 0 : 1)
             }
         }
     }

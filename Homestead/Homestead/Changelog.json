@@ -22,7 +22,9 @@
       "fixed": [
         { "en": "Plots of 400 to 1,000 m² lost their garden.", "ru": "На участках в 4–10 соток пропадал огород." },
         { "en": "Russian rules asked for 15 m between the house and an outbuilding on the same plot. No such distance is required.", "ru": "Для России требовалось 15 м между домом и постройкой на том же участке. Такого требования нет." },
-        { "en": "Paths ran along the fence or through it.", "ru": "Дорожки шли вплотную к забору или сквозь него." }
+        { "en": "Paths ran along the fence or through it.", "ru": "Дорожки шли вплотную к забору или сквозь него." },
+        { "en": "The shade of the house was reckoned on the wrong side. The plan now knows where south is on your plot.", "ru": "Тень от дома считалась не с той стороны. Теперь план знает, где на вашем участке юг." },
+        { "en": "Something could be put in front of the garage door when space was short.", "ru": "Когда места не хватало, ворота гаража могли оказаться загороженными." }
       ]
     },
     {
