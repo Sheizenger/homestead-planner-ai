@@ -77,6 +77,15 @@ contributors, heights from
 [SoilGrids](https://soilgrids.org/). An address goes to
 [Nominatim](https://nominatim.org/) to be found.
 
+## Licence
+
+Copyright © 2026 Ian Silantev. The source is here to be read, and the app to be
+used for anything that is not business: your own plot, study, a hobby. Passing
+it on, changing it, building on it or using it commercially needs the author's
+permission. The terms are the [PolyForm Strict License 1.0.0](./LICENSE.md);
+what others made is listed in [`THIRD-PARTY.md`](./THIRD-PARTY.md). For anything
+beyond them, open an issue.
+
 # The original web app
 
 A desktop-first web app that turns a natural-language + structured brief about

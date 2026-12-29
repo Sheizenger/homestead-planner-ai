@@ -1,6 +1,7 @@
 {
   "name": "homestead-scene-viewer",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "scripts": { "build": "node build.mjs", "test": "node test.cjs plans/riverside.json" },
   "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
