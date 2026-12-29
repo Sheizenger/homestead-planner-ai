@@ -25,7 +25,13 @@ public struct EditHistory<State> {
     /// What was undone and can be done again, the next first.
     public var undone: [EditStep] { future.reversed().map(\.step) }
 
-    public mutating func record(_ name: String, before: State, at date: Date = .now) {
+    /// `joining` makes one step of a run of small changes, as a slider that is
+    /// dragged makes: undoing it twenty times is no undo.
+    public mutating func record(_ name: String, before: State, at date: Date = .now, joining: Bool = false) {
+        if joining, future.isEmpty, let last = past.last, last.step.name == name, date.timeIntervalSince(last.step.date) < 1 {
+            past[past.count - 1].step = EditStep(id: last.step.id, name: name, date: date)
+            return
+        }
         count += 1
         past.append((EditStep(id: count, name: name, date: date), before))
         if past.count > limit { past.removeFirst(past.count - limit) }

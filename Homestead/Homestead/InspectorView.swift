@@ -17,6 +17,7 @@ struct InspectorView: View {
             VStack(spacing: 0) {
                 if let object = workspace.selectedObject {
                     ObjectEditor(workspace: workspace, object: object)
+                        .id(object.id)
                         .padding(14)
                     Divider()
                 }
@@ -69,8 +70,8 @@ struct ObjectEditor: View {
                     .help(L("Deselect"))
             }
             HStack(spacing: 8) {
-                NumberField(value: object.transform.width, unit: "×", factor: Format.lengthFactor, range: least(\.width)...200, step: 0.5, digits: 1) { workspace.resizeSelected(width: $0) }
-                NumberField(value: object.transform.height, unit: Format.lengthUnit, factor: Format.lengthFactor, range: least(\.height)...200, step: 0.5, digits: 1) { workspace.resizeSelected(depth: $0) }
+                NumberField(value: object.transform.width, unit: "×", factor: Format.lengthFactor, range: least(\.width)...200, step: 0.5, digits: 1) { workspace.resize(object.id, width: $0) }
+                NumberField(value: object.transform.height, unit: Format.lengthUnit, factor: Format.lengthFactor, range: least(\.height)...200, step: 0.5, digits: 1) { workspace.resize(object.id, depth: $0) }
             }
             .disabled(object.locked)
             HStack(spacing: 6) {
@@ -406,6 +407,8 @@ struct IssuesPanel: View {
         .background(isChosen ? Theme.accent.opacity(0.14) : Color.primary.opacity(0.045), in: .rect(cornerRadius: 10))
         .contentShape(.rect)
         .onTapGesture { workspace.look(at: warning) }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: L("Click to see it")) { workspace.look(at: warning) }
         .help(warning.objectIds.isEmpty ? "" : L("Click to see it"))
     }
 }

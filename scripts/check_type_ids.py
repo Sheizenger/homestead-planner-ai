@@ -95,7 +95,7 @@ def check_nested_types() -> list[str]:
 # something this repo declares. Deliberately short: anything else that shows up
 # is either a real miss or a name worth adding here on purpose.
 BUILTIN_CALLS = {
-    "abs", "min", "max", "sqrt", "hypot", "cos", "sin", "atan2", "floor", "ceil", "round",
+    "abs", "min", "max", "sqrt", "pow", "hypot", "cos", "sin", "atan2", "floor", "ceil", "round",
     "print", "zip", "stride", "repeatElement", "swap", "type", "withAnimation",
     "assert", "precondition", "withTaskGroup", "fatalError", "dump", "unsafeBitCast",
     # `#selector(...)` and `#keyPath(...)` are language constructs that read
@@ -157,7 +157,7 @@ def check_missing_calls() -> list[str]:
 # between layers, which are the ones that get named in a file whose imports
 # were written before they existed.
 MODULE_OF = {
-    "HomesteadCore": ["ProjectModel", "PlanDocument", "PlanTemplate", "ViewerPlan", "Variant", "ObjectPalette"],
+    "HomesteadCore": ["ProjectModel", "PlanDocument", "PlanTemplate", "ViewerPlan", "Variant", "ObjectPalette", "PlanStore", "PlanLibrary"],
     "HomesteadEngine": ["PlanObject", "Transform", "Polygon", "LShape", "WaterfrontModel",
                         "Waterfront", "ObjectLibrary", "Placement", "Sizing", "Plot", "PlanStatistics", "Warning"],
     "SwiftUI": ["Color", "Font", "View"],

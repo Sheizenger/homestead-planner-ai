@@ -120,6 +120,7 @@ struct ContentView: View {
         .animation(.easeOut(duration: 0.3), value: workspace.variant == nil)
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
+                if let trouble = workspace.store.trouble, workspace.variant != nil { troubleBanner(trouble) }
                 if let variant = workspace.variant, model.isStale(variant.id) { staleBanner }
                 if workspace.variant != nil, workspace.shownStage != nil { StageBar(workspace: workspace) }
             }
@@ -129,8 +130,10 @@ struct ContentView: View {
             if let notice = workspace.notice {
                 Label(notice.text, systemImage: notice.symbol)
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(.regularMaterial, in: .capsule)
+                    .background(.regularMaterial, in: .rect(cornerRadius: 18))
                     .shadow(color: .black.opacity(0.15), radius: 10, y: 3)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 20)
                     .padding(.bottom, 70)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -142,6 +145,22 @@ struct ContentView: View {
                     .background(.regularMaterial, in: .rect(cornerRadius: 16))
             }
         }
+    }
+
+    private func troubleBanner(_ trouble: PlanStore.Trouble) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)
+            switch trouble {
+            case .noPlace: Text(L("There is nowhere to keep your plans. Save this one to a file, or it will be lost."))
+            case .notWritten(let reason): Text(L("The plan isn’t being kept: %@", reason))
+            }
+            Button(L("Save As…")) { workspace.savePlan(asking: true) }.controlSize(.small)
+        }
+        .font(.callout)
+        .padding(.leading, 14).padding(.trailing, 7).padding(.vertical, 6)
+        .background(.regularMaterial, in: .rect(cornerRadius: 14))
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .padding(.horizontal, 20)
     }
 
     private var staleBanner: some View {

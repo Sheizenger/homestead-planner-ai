@@ -54,8 +54,8 @@ struct SidebarView: View {
 
     private func apply() {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        workspace.follow(text)
-        text = ""
+        // What was not understood stays, to be put another way.
+        if workspace.follow(text) { text = "" }
     }
 
     private var household: some View {
@@ -174,7 +174,7 @@ struct SidebarView: View {
     private func binding<T>(_ path: WritableKeyPath<StructuredInputs, T>) -> Binding<T> {
         Binding(
             get: { model.document.brief.structuredInputs[keyPath: path] },
-            set: { value in workspace.store.edit(L("Change the brief")) { model.updateStructuredInputs { $0[keyPath: path] = value } } }
+            set: { value in workspace.store.edit(L("Change the brief"), joining: true) { model.updateStructuredInputs { $0[keyPath: path] = value } } }
         )
     }
 

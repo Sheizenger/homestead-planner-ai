@@ -368,9 +368,9 @@ struct NumberField: View {
     private func nudge(_ by: Double) { change(min(range.upperBound, max(range.lowerBound, value + by / factor))) }
 
     private func commit() {
-        // Either decimal mark, whatever the system's own is.
-        guard let typed = Double(text.replacingOccurrences(of: ",", with: ".").filter { !$0.isWhitespace }) else { return refresh() }
+        guard let typed = NumberText.read(text, decimalMark: Locale.current.decimalSeparator ?? ".") else { return refresh() }
         let next = min(range.upperBound, max(range.lowerBound, typed / factor))
-        if abs(next - value) * factor > 0.051 { change(next) } else { refresh() }
+        // As shown it is rounded, and leaving the field is not a change.
+        if abs(next - value) * factor > 0.51 * pow(10, -Double(max(digits, 1))) { change(next) } else { refresh() }
     }
 }

@@ -1673,6 +1673,16 @@
         }
       }
     },
+    "Couldn’t delete that plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось удалить план"
+          }
+        }
+      }
+    },
     "Couldn’t export": {
       "extractionState": "manual",
       "localizations": {
@@ -3657,6 +3667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Лос-Анджелес"
+          }
+        }
+      }
+    },
+    "Lose it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не сохранять"
           }
         }
       }
@@ -5808,6 +5828,16 @@
         }
       }
     },
+    "Save it to a file, or it will be lost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохраните план в файл, иначе он пропадёт."
+          }
+        }
+      }
+    },
     "Saved": {
       "extractionState": "manual",
       "localizations": {
@@ -6859,6 +6889,16 @@
         }
       }
     },
+    "The plan isn’t being kept: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План не сохраняется: %@"
+          }
+        }
+      }
+    },
     "The road is on this side: the gate goes here": {
       "extractionState": "manual",
       "localizations": {
@@ -6962,6 +7002,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для этого не осталось свободного места."
+          }
+        }
+      }
+    },
+    "There is nowhere to keep your plans. Save this one to a file, or it will be lost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Планы негде хранить. Сохраните этот в файл, иначе он пропадёт."
           }
         }
       }
@@ -8436,6 +8486,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "без земли"
+          }
+        }
+      }
+    },
+    "“%@” could not be kept": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить «%@»"
           }
         }
       }

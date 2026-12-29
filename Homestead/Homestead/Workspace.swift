@@ -9,6 +9,7 @@
 
 import SwiftUI
 import AppKit
+import Accessibility
 import UniformTypeIdentifiers
 import HomesteadEngine
 import HomesteadCore
@@ -51,6 +52,7 @@ final class Workspace {
     /// The sheet a plot is chosen in, when it is open.
     var landGround: LandEditor.Ground?
     private(set) var isGenerating = false
+    @ObservationIgnored private var work: Task<Void, Never>?
     private(set) var isExporting = false
     private(set) var notice: Notice?
 
@@ -65,10 +67,14 @@ final class Workspace {
 
     init() {
         let isDemo = UserDefaults.standard.bool(forKey: "demo")
-        store = PlanStore(library: isDemo ? Self.exampleLibrary() : PlanStore.ownLibrary())
+        store = isDemo ? PlanStore(example: Self.exampleLibrary(), starting: Self.blank()) : PlanStore(keptIn: Self.place(), starting: Self.blank())
         scene.onSelect = { [weak self] id in self?.selectedObjectID = id; self?.selectedWarningID = nil }
         scene.onMove = { [weak self] id, point in self?.move(id, to: point) }
         scene.onKey = { [weak self] key in self?.press(key) }
+        // Quitting does not always come with a change of phase.
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak store = self.store] _ in
+            MainActor.assumeIsolated { _ = store?.writeDraft() }
+        }
         if isDemo {
             let name = UserDefaults.standard.string(forKey: "template") ?? ""
             if name != "none" { start(from: PlanTemplate(rawValue: name) ?? .riverside) }
@@ -82,6 +88,13 @@ final class Workspace {
             let seconds = UserDefaults.standard.integer(forKey: "look")
             if seconds > 0 { Task { await tellWhatIsSeen(after: seconds) } }
         }
+    }
+
+    private static func blank() -> PlanDocument { .blank(name: L("My homestead"), widthM: 60, heightM: 45) }
+
+    private static func place() -> PlanStore.Shelf? {
+        (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
+            .map { PlanStore.Shelf(folder: $0, defaults: .standard) }
     }
 
     /// A few plans to show on the start screen of a demonstration.
@@ -117,6 +130,7 @@ final class Workspace {
     func say(_ text: String, symbol: String = "info.circle") {
         let next = Notice(text: text, symbol: symbol)
         withAnimation(.snappy) { notice = next }
+        AccessibilityNotification.Announcement(text).post()
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(4, Double(text.count) / 14)))
             guard self?.notice == next else { return }
@@ -137,8 +151,9 @@ final class Workspace {
         let kept = onNewLand ? [] : model.pinned
         let plot = model.document.plot, brief = model.document.brief, mode = mode
         let seeds = seeds ?? (0..<Generate.tries(for: plot)).map { _ in Int.random(in: 0..<1_000_000) }
-        Task {
+        work = Task {
             let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds, keeping: kept)
+            guard !Task.isCancelled else { return }
             isGenerating = false
             // The plot was changed meanwhile: this one is for land that is gone.
             guard plot == model.document.plot else { return generate(onNewLand: onNewLand) }
@@ -153,11 +168,25 @@ final class Workspace {
         }
     }
 
+    /// Drops the plan being made: it is for wishes, land or a document that
+    /// something else has just taken the place of.
+    private func abandonWork() {
+        work?.cancel()
+        work = nil
+        isGenerating = false
+    }
+
     /// A plan for every aim there is, side by side. What is pinned stays.
     func compareAims() async {
         while isGenerating { try? await Task.sleep(for: .seconds(0.2)) }
         guard variant != nil else { return }
         isGenerating = true
+        let making = Task { await makeMissingAims() }
+        work = making
+        await making.value
+    }
+
+    private func makeMissingAims() async {
         let kept = model.pinned, plot = model.document.plot, brief = model.document.brief
         var layouts: [HomesteadEngine.Layout] = []
         // Those there is a plan for already are not made again.
@@ -166,6 +195,7 @@ final class Workspace {
             let seeds = (0..<Generate.tries(for: plot)).map { _ in Int.random(in: 0..<1_000_000) }
             if let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds, keeping: kept) { layouts.append(layout) }
         }
+        guard !Task.isCancelled else { return }
         isGenerating = false
         guard plot == model.document.plot else { return }
         store.edit(L("Compare plans")) { for layout in layouts { model.append(layout, plot: plot, brief: brief) } }
@@ -173,17 +203,20 @@ final class Workspace {
     }
 
     private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int], keeping kept: [PlanObject]) async -> HomesteadEngine.Layout? {
-        await withTaskGroup(of: (Int, HomesteadEngine.Layout).self) { group in
+        await withTaskGroup(of: (Int, HomesteadEngine.Layout)?.self) { group in
             for (index, seed) in seeds.enumerated() {
-                group.addTask(priority: .userInitiated) { (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed, keeping: kept)) }
+                group.addTask(priority: .userInitiated) {
+                    Task.isCancelled ? nil : (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed, keeping: kept))
+                }
             }
             var layouts: [(Int, HomesteadEngine.Layout)] = []
-            for await result in group { layouts.append(result) }
+            for await result in group { if let result { layouts.append(result) } }
             return Generate.best(of: layouts.sorted { $0.0 < $1.0 }.map(\.1))
         }
     }
 
     func start(from template: PlanTemplate) {
+        guard putAway() else { return }
         store.replace(with: template.document(named: L(template.title)))
         mode = template.mode
         generate(seeds: [template.seed])
@@ -191,23 +224,29 @@ final class Workspace {
 
     func start(from description: String) {
         // A plot already chosen stays; it is what the plan is for.
-        if model.document.plot.boundary == PlanStore.blank().plot.boundary { store.replace(with: PlanStore.blank()) }
+        if model.document.plot.boundary == Self.blank().plot.boundary {
+            guard putAway() else { return }
+            store.replace(with: Self.blank())
+        }
         fillIn(from: description)
         generate()
     }
 
     /// Reads a description into the form, and says so if there was nothing in
     /// it to go on.
-    func fillIn(from description: String) {
+    @discardableResult
+    func fillIn(from description: String) -> Bool {
         var reading = BriefText.Reading()
         store.edit(L("Describe")) { reading = model.fillIn(from: description) }
         if let wanted = reading.mode { mode = wanted }
         if reading.isEmpty { say(L("Nothing in that was recognised. Name what you want: a greenhouse, goats, a sauna…"), symbol: "questionmark.circle") }
+        return !reading.isEmpty
     }
 
     /// What was said about the plan on screen: done to it where it can be, and
     /// put in the form where it is about something else.
-    func follow(_ words: String) {
+    /// `false` when nothing in it was understood.
+    func follow(_ words: String) -> Bool {
         guard let variant else { return fillIn(from: words) }
         let read = PlanCommands.read(words)
         guard !read.commands.isEmpty else { return fillIn(from: words) }
@@ -228,6 +267,7 @@ final class Workspace {
         let told = parts.filter { !$0.1.isEmpty }.map { $0.0.replacingOccurrences(of: "%@", with: names($0.1)) }
         say(told.joined(separator: " "), symbol: outcome.didSomething ? "checkmark.circle" : "exclamationmark.triangle")
         if let type = (outcome.moved + outcome.added + outcome.changed).first, let object = model.variant(variant.id)?.objects.last(where: { $0.typeId == type }) { selectedObjectID = object.id }
+        return true
     }
 
     /// Two plans of the same kind are told apart by number.
@@ -275,6 +315,7 @@ final class Workspace {
             }
             say(L("Some of it couldn’t be read just now: %@. Choose the plot again later to add it.", names.formatted(.list(type: .and))), symbol: "wifi.exclamationmark")
         }
+        abandonWork()
         generate(onNewLand: true)
         if !land.standing.isEmpty, land.survey.missing.isEmpty {
             say(L("The map shows buildings on the plot, and they are on the plan: %lld. Select one to say what it is, or that it isn’t there.", land.standing.count), symbol: "building.2")
@@ -288,6 +329,7 @@ final class Workspace {
             if let town { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
         }
         if let town { usePrices(of: town.country) }
+        abandonWork()
         generate(onNewLand: true)
     }
 
@@ -311,6 +353,22 @@ final class Workspace {
 
     // MARK: - Objects
 
+    /// The keys that act on the plan mean something else to whoever is
+    /// writing: ⌘⌫ takes away the line, not the house that is selected.
+    private var writing: NSTextView? { NSApp.keyWindow?.firstResponder as? NSTextView }
+
+    func undo() {
+        if let undoing = writing?.undoManager, undoing.canUndo { undoing.undo() } else { store.undo() }
+    }
+
+    func redo() {
+        if let undoing = writing?.undoManager, undoing.canRedo { undoing.redo() } else { store.redo() }
+    }
+
+    func deleteByKey() {
+        if let writing { writing.deleteToBeginningOfLine(nil) } else { deleteSelected() }
+    }
+
     private func press(_ key: String) {
         switch key {
         case "delete": deleteSelected()
@@ -332,8 +390,10 @@ final class Workspace {
         if model.variant(variant.id)?.objects.first(where: { $0.id == id })?.transform != transform { scene.redraw() }
     }
 
-    func resizeSelected(width: Double? = nil, depth: Double? = nil) {
-        guard let variant, let object = selectedObject else { return }
+    /// By name and not by what is selected: a width typed for one thing takes
+    /// effect on leaving the field, which clicking on another thing does.
+    func resize(_ id: String, width: Double? = nil, depth: Double? = nil) {
+        guard let variant, let object = variant.objects.first(where: { $0.id == id }) else { return }
         let least = ObjectLibrary[object.typeId]?.minimumSize
         var transform = object.transform
         if let width { transform.width = min(200, max(least?.width ?? 1, width)) }
@@ -416,6 +476,7 @@ final class Workspace {
     func take(_ advice: Advice) {
         store.edit(L("Take the advice")) { model.take(advice) }
         if case .heating = advice.change { return }
+        abandonWork()
         generate()
     }
 
@@ -441,18 +502,46 @@ final class Workspace {
 
     // MARK: - Files
 
-    func newPlan() {
-        store.replace(with: PlanStore.blank())
+    /// Whether what is on screen may give way to something else. It may when
+    /// it is kept; when it cannot be, only if its owner says so.
+    private func putAway() -> Bool {
+        if !store.writeDraft(), variant != nil {
+            let alert = NSAlert()
+            alert.alertStyle = .critical
+            alert.messageText = L("“%@” could not be kept", model.document.name)
+            alert.informativeText = L("Save it to a file, or it will be lost.")
+            alert.addButton(withTitle: L("Save As…"))
+            alert.addButton(withTitle: L("Cancel"))
+            alert.addButton(withTitle: L("Lose it")).hasDestructiveAction = true
+            switch alert.runModal() {
+            case .alertFirstButtonReturn: guard savePlan(asking: true) else { return false }
+            case .alertThirdButtonReturn: break
+            default: return false
+            }
+        }
+        abandonWork()
+        return true
+    }
+
+    /// Another document is on screen now.
+    private func settleIn() {
         selectedObjectID = nil
+        selectedWarningID = nil
         shownStage = nil
+        if let variant { mode = variant.mode }
+    }
+
+    func newPlan() {
+        guard putAway() else { return }
+        store.replace(with: Self.blank())
+        settleIn()
     }
 
     /// One of the plans kept here.
     func open(_ id: UUID) {
-        guard let document = store.library?.document(id) else { return alert(L("Couldn’t open that plan"), "") }
-        store.replace(with: document)
-        selectedObjectID = nil
-        shownStage = nil
+        guard putAway() else { return }
+        guard store.open(id) else { return alert(L("Couldn’t open that plan"), "") }
+        settleIn()
     }
 
     /// Asks first: a plan kept here has nowhere else to come back from.
@@ -463,7 +552,8 @@ final class Workspace {
         alert.addButton(withTitle: L("Delete")).hasDestructiveAction = true
         alert.addButton(withTitle: L("Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
-        return (try? store.library?.delete(entry.id)) != nil
+        do { try store.library?.delete(entry.id) } catch { self.alert(L("Couldn’t delete that plan"), error.localizedDescription); return false }
+        return true
     }
 
     func renameDocument(to name: String) {
@@ -475,21 +565,22 @@ final class Workspace {
     func openPlan() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url, putAway() else { return }
         do {
             try store.open(from: url)
-            selectedObjectID = nil
-            shownStage = nil
+            settleIn()
         } catch {
             alert(L("Couldn’t open that plan"), L("It may not be a homestead plan, or it was made by a newer version."))
         }
     }
 
-    func savePlan(asking: Bool) {
+    @discardableResult
+    func savePlan(asking: Bool) -> Bool {
         var destination = asking ? nil : store.fileURL
         if destination == nil { destination = chooseFile(named: model.document.name + ".homestead.json", type: .json) }
-        guard let destination else { return }
-        do { try store.save(to: destination) } catch { alert(L("Couldn’t save"), error.localizedDescription) }
+        guard let destination else { return false }
+        do { try store.save(to: destination) } catch { alert(L("Couldn’t save"), error.localizedDescription); return false }
+        return true
     }
 
     func exportPicture() {

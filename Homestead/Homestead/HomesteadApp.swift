@@ -51,8 +51,8 @@ struct HomesteadApp: App {
         }
         CommandGroup(replacing: .help) { WhatsNewButton() }
         CommandGroup(replacing: .undoRedo) {
-            Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
-            Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
+            Button(L("Undo")) { workspace.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
+            Button(L("Redo")) { workspace.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
         }
         CommandGroup(before: .toolbar) {
             Toggle(L("Wishes"), isOn: $showsSidebar).keyboardShortcut("s", modifiers: [.command, .control])
@@ -68,7 +68,7 @@ struct HomesteadApp: App {
                 Button(L("Rotate")) { workspace.rotateSelected() }.keyboardShortcut("r")
                 Button(L("Duplicate")) { workspace.duplicateSelected() }.keyboardShortcut("d")
                 Button(L("Lock or Unlock")) { workspace.toggleLock() }.keyboardShortcut("l")
-                Button(L("Delete")) { workspace.deleteSelected() }.keyboardShortcut(.delete)
+                Button(L("Delete")) { workspace.deleteByKey() }.keyboardShortcut(.delete)
             }
             .disabled(workspace.selectedObject == nil)
             Divider()

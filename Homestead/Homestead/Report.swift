@@ -75,6 +75,7 @@ enum Report {
         let layout = SitePlan(plot: facts.plot, variant: facts.variant, on: room, words: words)
         sheet(DrawingPage(facts: facts, drawing: layout), drawing: layout)
         sheet(SecondPage(facts: facts))
+        for part in IssuesPage.parts(of: facts.warnings) { sheet(IssuesPage(facts: facts, warnings: part)) }
         if !facts.stages.isEmpty { sheet(StagesPage(facts: facts)) }
         let services = SitePlan(plot: facts.plot, variant: facts.variant, subject: .services, on: Size(width: 515, height: 500), words: words)
         sheet(ServicesPage(facts: facts, drawing: services), drawing: services)
@@ -200,6 +201,32 @@ enum Report {
         }
     }
 
+    /// Every one of them: a list that ends at the eighth without a word reads
+    /// as if there were no ninth.
+    private struct IssuesPage: View {
+        let facts: Facts
+        let warnings: [Warning]
+
+        static func parts(of warnings: [Warning]) -> [[Warning]] {
+            stride(from: 0, to: warnings.count, by: 18).map { Array(warnings[$0..<min(warnings.count, $0 + 18)]) }
+        }
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 10) {
+                Title(text: L("Issues"), note: facts.name)
+                ForEach(warnings, id: \.id) { warning in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Image(systemName: warning.severity.symbol).foregroundStyle(warning.severity.colour)
+                        Text(warning.localisedMessage).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 10))
+            .padding(margin)
+        }
+    }
+
     /// What to build in what order.
     private struct StagesPage: View {
         let facts: Facts
@@ -292,33 +319,37 @@ enum Report {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 18) {
+                Card(title: L("Cost")) {
+                    // In two columns: a farm has more kinds of things than a
+                    // page has lines.
+                    let half = (facts.cost.rows.count + 1) / 2
+                    HStack(alignment: .top, spacing: 24) {
+                        lines(Array(costs.prefix(half)))
+                        lines(Array(costs.dropFirst(half)))
+                    }
+                    line(L("Total to build"), Format.money(facts.cost.constructionTotalUsd, in: facts.currency)).fontWeight(.semibold)
+                }
                 HStack(alignment: .top, spacing: 24) {
-                    Card(title: L("Cost")) {
-                        ForEach(facts.cost.rows, id: \.label) { line(L($0.label), Format.money($0.installUsd, in: facts.currency)) }
-                        line(L("Total to build"), Format.money(facts.cost.constructionTotalUsd, in: facts.currency)).fontWeight(.semibold)
+                    VStack(spacing: 18) {
+                        Card(title: L("Bills")) {
+                            lines(bills)
+                            line(L("A year"), Format.money(facts.utilities.billUsd, in: facts.currency)).fontWeight(.semibold)
+                            lines([
+                                (L("Connection"), L("%@ kW", Format.number(facts.utilities.demandKilowatts.rounded(.up)))),
+                                (L("Ground freezes to"), Format.metres(facts.utilities.frostM)),
+                            ])
+                        }
+                        Card(title: L("Land")) {
+                            lines([
+                                (L("Built on"), Format.area(facts.figures.land.buildings)),
+                                (L("Growing"), Format.area(facts.figures.land.growing)),
+                                (L("Open ground"), Format.area(facts.figures.land.open)),
+                            ])
+                        }
                     }
                     Card(title: L("Materials")) {
-                        ForEach(facts.materials.fences) { line(MaterialNames.fence($0), Format.metres($0.lengthM)) }
-                        ForEach(facts.materials.paths, id: \.group) { line(MaterialNames.path($0.group), Format.area($0.areaM2)) }
+                        lines(materials)
                     }
-                }
-                HStack(alignment: .top, spacing: 24) {
-                    Card(title: L("Bills")) {
-                        line(L("Electricity"), Format.money(facts.utilities.electricityUsd, in: facts.currency))
-                        line(L("Water"), Format.money(facts.utilities.waterUsd, in: facts.currency))
-                        if let heat = facts.utilities.heat { line(L("Heating") + " · " + L(heat.chosen.source.label), Format.money(heat.chosen.usd, in: facts.currency)) }
-                        line(L("A year"), Format.money(facts.utilities.billUsd, in: facts.currency)).fontWeight(.semibold)
-                        line(L("Connection"), L("%@ kW", Format.number(facts.utilities.demandKilowatts.rounded(.up))))
-                        line(L("Ground freezes to"), Format.metres(facts.utilities.frostM))
-                    }
-                    Card(title: L("Land")) {
-                        line(L("Built on"), Format.area(facts.figures.land.buildings))
-                        line(L("Growing"), Format.area(facts.figures.land.growing))
-                        line(L("Open ground"), Format.area(facts.figures.land.open))
-                    }
-                }
-                if !facts.warnings.isEmpty {
-                    Card(title: L("Issues")) { ForEach(facts.warnings.prefix(8), id: \.id) { Text("• " + $0.localisedMessage).fixedSize(horizontal: false, vertical: true) } }
                 }
                 Spacer(minLength: 0)
                 Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote.") + " " + L("A guide, not a permit: check every distance against your local rules before building.") + " Homestead " + Release.current + ".")
@@ -326,6 +357,30 @@ enum Report {
             }
             .font(.system(size: 11))
             .padding(40)
+        }
+
+        private typealias Line = (String, String)
+
+        private var costs: [Line] { facts.cost.rows.map { row -> Line in (L(row.label), Format.money(row.installUsd, in: facts.currency)) } }
+
+        private var bills: [Line] {
+            var all: [Line] = [
+                (L("Electricity"), Format.money(facts.utilities.electricityUsd, in: facts.currency)),
+                (L("Water"), Format.money(facts.utilities.waterUsd, in: facts.currency)),
+            ]
+            if let heat = facts.utilities.heat { all.append((L("Heating") + " · " + L(heat.chosen.source.label), Format.money(heat.chosen.usd, in: facts.currency))) }
+            return all
+        }
+
+        private var materials: [Line] {
+            let fences = facts.materials.fences.map { fence -> Line in (MaterialNames.fence(fence), Format.metres(fence.lengthM)) }
+            let paths = facts.materials.paths.map { path -> Line in (MaterialNames.path(path.group), Format.area(path.areaM2)) }
+            return fences + paths
+        }
+
+        private func lines(_ rows: [Line]) -> some View {
+            VStack(spacing: 4) { ForEach(rows.indices, id: \.self) { index in line(rows[index].0, rows[index].1) } }
+                .frame(maxWidth: .infinity)
         }
 
         private func line(_ name: String, _ figure: String) -> some View {

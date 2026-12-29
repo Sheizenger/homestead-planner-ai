@@ -32,6 +32,11 @@ Build it stage by stage, at your own prices.
 - Russian rules read again from the text of SP 53.13330: it asks for no 12 m between the house and animals, but does ask for 5 m between outbuildings and the road, and for no more than 30% of the plot to be built over.
 - Animals in the United States: 25 ft from the property line, not 5.
 - Building near Moscow was put more than a quarter too low.
+- The app says so when a plan cannot be kept, and asks before putting it away. What was done in the last second before quitting is kept too.
+- Opening or starting another plan while one was being made put the new layout into the wrong plan.
+- “15,000” typed as a price or an area was read as fifteen.
+- ⌘⌫ and ⌘Z in a text field acted on the plan and not on the text.
+- The report lists every issue, not the first eight.
 
 ## 1.1.0 — 2026-12-29
 
