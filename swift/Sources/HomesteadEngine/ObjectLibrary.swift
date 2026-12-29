@@ -42,6 +42,11 @@ public enum ObjectLibrary {
 
     /// The house variants, which anchor every layout.
     public static let houseTypeIDs: Set<String> = ["house", "house-l"]
+    /// What counts as built over: anything with walls or a roof.
+    static let roofed: Set<String> = houseTypeIDs.union([
+        "gazebo", "garage", "shed", "barn", "woodshed", "greenhouse", "goat-shelter", "poultry-coop", "rabbit-hutches", "pigsty", "cow-byre",
+        "battery-room", "inverter-room", "generator", "banya", "smokehouse", "workshop",
+    ])
 
     public static subscript(id: String) -> Entry? { byID[id] }
 

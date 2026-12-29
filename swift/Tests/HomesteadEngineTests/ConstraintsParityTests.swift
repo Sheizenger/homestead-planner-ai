@@ -86,13 +86,33 @@ private struct ReferenceData: Decodable {
     let rules = Constraints.all(for: .ruSanPiN)
     #expect(!rules.contains { $0.id.contains("fire-house-outbuilding") || $0.id.contains("outbuilding-mutual") })
     #expect(rules.first { $0.id == "ru-banya-house" }?.minDistance == 8)
-    #expect(rules.first { $0.id == "ru-animals-house" }?.minDistance == 12)
+    #expect(rules.first { $0.id == "ru-animals-house" }?.minDistance == 10)
     let shed = ObjectLibrary["shed"]!, goats = ObjectLibrary["goat-shelter"]!
     func setback(_ entry: ObjectLibrary.Entry) -> Double {
-        Constraints.boundarySetbacks(for: .ruSanPiN).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).max() ?? 0
+        Constraints.boundarySetbacks(for: .ruSanPiN).filter { !$0.isRoadOnly && Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).max() ?? 0
     }
     #expect(setback(shed) == 1)
     #expect(setback(goats) == 4)
+}
+
+/// SP 53.13330, 6.6 and 6.11: outbuildings 5 m back from the road, the garage
+/// free to stand at the fence, and no more than 30% of the plot built over.
+@Test func russianRulesKeepOutbuildingsOffTheRoadAndAPlotFromBeingBuiltUp() {
+    let plot = Plot(boundary: PlotShape.rectangle(width: 30, height: 30))
+    func thing(_ type: String, _ x: Double, _ y: Double, _ w: Double, _ h: Double) -> PlanObject {
+        PlanObject(id: type, typeId: type, category: ObjectLibrary[type]!.category, transform: Transform(x: x, y: y, width: w, height: h, rotationDeg: 0), label: type, layerId: ObjectLibrary[type]!.category)
+    }
+    func rules(_ objects: [PlanObject], _ region: RegulatoryRegion = .ruSanPiN) -> Set<String> {
+        let analytics = Analytics.compute(objects: objects, zones: [], plot: plot)
+        return Set(Warnings.compute(objects: objects, fences: [], analytics: analytics, plot: plot, householdSize: 2, climateZone: .temperate, crops: [], region: region).map(\.ruleId))
+    }
+    // The road is at the bottom, where y is largest.
+    #expect(rules([thing("shed", 15, 26, 3, 3)]).contains("ru-setback-road"))
+    #expect(!rules([thing("shed", 15, 3, 3, 3)]).contains("ru-setback-road"))
+    #expect(!rules([thing("garage", 15, 26, 4, 6)]).contains("ru-setback-road"))
+    #expect(!rules([thing("shed", 15, 26, 3, 3)], .generic).contains("ru-setback-road"))
+    #expect(rules([thing("house", 15, 15, 18, 16)]).contains("built-share"))
+    #expect(!rules([thing("house", 15, 15, 12, 12)]).contains("built-share"))
 }
 
 @Test func americanRulesGoByTheCommonCountyFigures() {

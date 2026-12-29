@@ -46,6 +46,11 @@ public struct CostRegion: Equatable, Codable, Sendable {
     /// Ongoing upkeep cost multiplier.
     public let maintenanceIndex: Double
 
+    /// What to build by. The web app's figure, but where it has proved wrong:
+    /// a house near Moscow was 82,000 roubles a square metre by it, and 2026
+    /// contracts average 113,000.
+    var buildIndex: Double { id == "ru-moscow-region" ? 0.69 : laborIndex }
+
     public init(id: String, country: String, region: String?, landPricePerM2Usd: Double, laborIndex: Double, maintenanceIndex: Double) {
         self.id = id
         self.country = country

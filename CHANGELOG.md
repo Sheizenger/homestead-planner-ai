@@ -27,6 +27,9 @@ Build it stage by stage, at your own prices.
 - Something named in the description came back into the plan after it was unticked.
 - A patio could land far from the house, and a dock on top of a building by the water.
 - Roof panels stayed in the air when the house was deleted.
+- Russian rules read again from the text of SP 53.13330: it asks for no 12 m between the house and animals, but does ask for 5 m between outbuildings and the road, and for no more than 30% of the plot to be built over.
+- Animals in the United States: 25 ft from the property line, not 5.
+- Building near Moscow was put a third too low.
 
 ## 1.1.0 — 2026-12-29
 

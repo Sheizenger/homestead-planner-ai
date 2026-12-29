@@ -36,7 +36,7 @@ public enum Costs {
     static func install(_ services: [ServiceLine], region: CostRegion) -> Double {
         services.reduce(0.0) { sum, line in
             sum + line.lengthM * (CostData.trenchPerM2 * line.deepestM + CostData.serviceCostPerM[line.kind]!)
-        } * region.laborIndex
+        } * region.buildIndex
     }
 
     /// What one thing costs to build and to keep a year, or `nil` when there
@@ -47,21 +47,21 @@ public enum Costs {
         let areaM2 = object.areaM2(policy) * (policy == .corrected ? 1 + 0.85 * Double(object.floors - 1) : 1)
         let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
         return (
-            prices?.each[object.typeId]?.usd ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.laborIndex,
+            prices?.each[object.typeId]?.usd ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.buildIndex,
             ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
         )
     }
 
     static func price(of path: PathEntity, region: CostRegion) -> (install: Double, annual: Double) {
         let cost = CostData.pathCostPerM2[path.surfaceType] ?? CostData.pathCostPerM2[.gravel]!, areaM2 = polylineLength(path.points) * path.widthM
-        return (cost.install * areaM2 * region.laborIndex, cost.annual * areaM2 * region.maintenanceIndex)
+        return (cost.install * areaM2 * region.buildIndex, cost.annual * areaM2 * region.maintenanceIndex)
     }
 
     static func price(of fence: Fence, region: CostRegion, policy: Constraints.SeparationPolicy = .corrected) -> (install: Double, annual: Double) {
         let cost = fence.style?.costPerM ?? CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
         guard let first = fence.points.first else { return (0, 0) }
         let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
-        return (cost.install * lengthM * region.laborIndex, cost.annual * lengthM * region.maintenanceIndex)
+        return (cost.install * lengthM * region.buildIndex, cost.annual * lengthM * region.maintenanceIndex)
     }
 
     public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {

@@ -456,7 +456,7 @@ public enum Placement {
         for (index, object) in objects.enumerated() where !object.locked {
             guard let entry = ObjectLibrary[object.typeId], entry.category == .foodAnnual || entry.category == .foodPerennial,
                   let asked = program.first(where: { $0.typeId == object.typeId })?.size else { continue }
-            let margin = Constraints.boundarySetbacks(for: region).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(boundaryMargin, max)
+            let margin = Constraints.margin(for: entry, in: region, atLeast: boundaryMargin)
             growing.append((index, asked, margin))
         }
 
@@ -600,7 +600,7 @@ public enum Placement {
         // Near enough, too: the battery room by the panels, the pump by the well.
         let ties = !care.keepsTies ? [] : Constraints.all(for: region, policy: policy).filter { $0.kind == .adjacency && $0.maxDistance != nil }
         let margin = care != .hardRules
-            ? Constraints.boundarySetbacks(for: region).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(boundaryMargin, max)
+            ? Constraints.margin(for: entry, in: region, atLeast: boundaryMargin)
             : boundaryMargin
         let orientations = width == height ? [0] : [0, 90]
         var best: Candidate?
@@ -785,7 +785,7 @@ public enum Placement {
 
         for setback in Constraints.boundarySetbacks(for: region) {
             guard Constraints.matches(entry, setback.appliesTo) else { continue }
-            guard let d = Constraints.boundaryClearance(transform, boundary: boundary, policy) else { continue }
+            guard let d = Constraints.clearance(transform, for: setback, on: plot, policy) else { continue }
             if d < setback.minDistanceM {
                 score -= (setback.minDistanceM - d) * weights.separation * 2
             } else {

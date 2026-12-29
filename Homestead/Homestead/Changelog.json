@@ -20,7 +20,10 @@
       "fixed": [
         { "en": "Something named in the description came back into the plan after it was unticked.", "ru": "То, что было названо в описании, возвращалось в план, даже если снять галочку." },
         { "en": "A patio could land far from the house, and a dock on top of a building by the water.", "ru": "Патио могло оказаться далеко от дома, а причал — на постройке у воды." },
-        { "en": "Roof panels stayed in the air when the house was deleted.", "ru": "Панели с крыши оставались висеть в воздухе, если удалить дом." }
+        { "en": "Roof panels stayed in the air when the house was deleted.", "ru": "Панели с крыши оставались висеть в воздухе, если удалить дом." },
+        { "en": "Russian rules read again from the text of SP 53.13330: it asks for no 12 m between the house and animals, but does ask for 5 m between outbuildings and the road, and for no more than 30% of the plot to be built over.", "ru": "Нормы для России сверены с текстом СП 53.13330: 12 м от дома до животных он не требует, зато требует 5 м от хозпостроек до улицы и советует застраивать не больше 30% участка." },
+        { "en": "Animals in the United States: 25 ft from the property line, not 5.", "ru": "Животные в США: 25 футов до границы участка, а не 5." },
+        { "en": "Building near Moscow was put a third too low.", "ru": "Стройка в Подмосковье оценивалась почти на треть ниже, чем стоит." }
       ]
     },
     {

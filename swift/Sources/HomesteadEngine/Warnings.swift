@@ -219,7 +219,7 @@ public enum Warnings {
             guard let entry = ObjectLibrary[object.typeId] else { continue }
             for setback in Constraints.boundarySetbacks(for: region) {
                 guard Constraints.matches(entry, setback.appliesTo) else { continue }
-                guard let d = Constraints.boundaryClearance(object.transform, boundary: plot.boundary, policy) else { continue }
+                guard let d = Constraints.clearance(object.transform, for: setback, on: plot, policy) else { continue }
                 if d < setback.minDistanceM {
                     warnings.append(Warning(
                         id: "warn-\(setback.id)-\(object.id)",
@@ -276,6 +276,22 @@ public enum Warnings {
                 ruleId: "capacity-near-limit",
                 objectIds: []
             ))
+        }
+
+        if let most = Constraints.builtShare(for: region), analytics.totalAreaM2 > 0 {
+            let built = objects.filter { ObjectLibrary.roofed.contains($0.typeId) }.reduce(0) { $0 + $1.transform.width * $1.transform.height }
+            let percent = (built / analytics.totalAreaM2 * 100).rounded()
+            if percent > most * 100 {
+                warnings.append(Warning(
+                    id: "warn-built-share",
+                    severity: .caution,
+                    message: "Buildings take up \(Int(percent))% of the plot. SP 53.13330 advises no more than \(Int(most * 100))%.",
+                    messageKey: "warning.builtShare",
+                    messageParams: ["percent": .number(percent), "most": .number(most * 100)],
+                    ruleId: "built-share",
+                    objectIds: []
+                ))
+            }
         }
 
         let severityRank: [WarningSeverity: Int] = [.critical: 0, .caution: 1, .info: 2]

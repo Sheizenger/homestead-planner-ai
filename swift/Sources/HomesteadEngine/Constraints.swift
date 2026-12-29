@@ -43,6 +43,8 @@ public struct BoundarySetback: Equatable, Sendable {
     public let minDistanceM: Double
     public let severity: WarningSeverity
     public let message: String
+    /// Asked for along the road alone, not towards the neighbours.
+    public var isRoadOnly = false
 }
 
 /// Which jurisdiction's fire-safety/sanitary/boundary-setback norms layer on
@@ -114,6 +116,21 @@ public enum Constraints {
         case .corrected: return Polygon.clearanceToBoundary(transform.corners, polygon: boundary)
         }
     }
+
+    /// How far something is from the line a setback is measured from.
+    static func clearance(_ transform: Transform, for setback: BoundarySetback, on plot: Plot, _ policy: SeparationPolicy) -> Double? {
+        guard setback.isRoadOnly else { return boundaryClearance(transform, boundary: plot.boundary, policy) }
+        guard let road = PathsAndFences.roadSide(of: plot) else { return nil }
+        return transform.corners.map { distance($0, Polygon.project($0, onto: road.0, road.1)) }.min()
+    }
+
+    /// The closest to any side something may be built.
+    static func margin(for entry: ObjectLibrary.Entry, in region: RegulatoryRegion, atLeast least: Double) -> Double {
+        boundarySetbacks(for: region).filter { !$0.isRoadOnly && matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(least, max)
+    }
+
+    /// How much of a plot may be built over, where there is a figure for it.
+    static func builtShare(for region: RegulatoryRegion) -> Double? { region == .ruSanPiN ? 0.3 : nil }
 
     /// True if `entry`'s id or category appears in `list` — the matcher both
     /// placement and warnings use to test a `Constraint` or
@@ -528,7 +545,7 @@ public enum Constraints {
             return (
                 ["fire-house-outbuilding-separation", "fire-outbuilding-mutual-separation", "animal-residential-separation", "well-tank-water-quality"],
                 [
-                    apart("ru-animals-house", ["animal"], ["house", "house-l"], 12, "SP 53.13330 keeps animals at least 12 m from the house."),
+                    apart("ru-animals-house", ["animal"], ["house", "house-l"], 10, "Animals are better kept 10 m from the house, for the smell and the flies. No rule asks for it on your own plot."),
                     apart("ru-banya-house", ["banya"], ["house", "house-l"], 8, "SP 53.13330 keeps a bathhouse at least 8 m from the house."),
                     apart("ru-well-compost", ["well"], ["compost"], 8, "SP 53.13330 keeps compost at least 8 m from the well."),
                     apart("ru-septic-house", ["septic"], ["house", "house-l"], 5, "A septic tank is usually kept at least 5 m from the foundations."),
@@ -537,6 +554,7 @@ public enum Constraints {
                 [
                     BoundarySetback(id: "ru-setback-animals", appliesTo: ["animal"], minDistanceM: 4, severity: .caution, message: "is closer to the neighbours than the 4 m SP 53.13330 asks for animals."),
                     BoundarySetback(id: "ru-setback-outbuilding", appliesTo: ["storage", "banya", "garage"], minDistanceM: 1, severity: .caution, message: "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings."),
+                    BoundarySetback(id: "ru-setback-road", appliesTo: ["storage", "banya", "greenhouse", "goat-shelter", "poultry-coop", "rabbit-hutches", "pigsty", "cow-byre"], minDistanceM: 5, severity: .caution, message: "is closer to the road than the 5 m SP 53.13330 asks for outbuildings. Only a garage may stand at the fence.", isRoadOnly: true),
                 ]
             )
 
@@ -556,7 +574,8 @@ public enum Constraints {
                 ],
                 ["setback-outbuilding", "setback-septic"],
                 [
-                    BoundarySetback(id: "us-setback-outbuilding", appliesTo: ["storage", "animal", "banya"], minDistanceM: 1.5, severity: .caution, message: "is closer to the property line than the 5 ft (1.5 m) most US zoning asks for outbuildings."),
+                    BoundarySetback(id: "us-setback-outbuilding", appliesTo: ["storage", "banya"], minDistanceM: 1.5, severity: .caution, message: "is closer to the property line than the 5 ft (1.5 m) most US zoning asks for outbuildings."),
+                    BoundarySetback(id: "us-setback-animals", appliesTo: ["animal"], minDistanceM: 7.5, severity: .caution, message: "is closer to the property line than the 25 ft (7.5 m) many US counties ask for animals. Some ask for 50 or 100 ft: check with yours."),
                     BoundarySetback(id: "us-setback-septic", appliesTo: ["septic"], minDistanceM: 3, severity: .caution, message: "is closer to the property line than the 10 ft (3 m) most US septic codes ask for."),
                 ]
             )

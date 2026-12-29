@@ -563,6 +563,16 @@
         }
       }
     },
+    "Animals are better kept 10 m from the house, for the smell and the flies. No rule asks for it on your own plot.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Животных лучше держать в 10 м от дома: запах и мухи. Норм на этот счёт внутри своего участка нет."
+          }
+        }
+      }
+    },
     "Ankara": {
       "extractionState": "manual",
       "localizations": {
@@ -1091,6 +1101,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Постройки и системы"
+          }
+        }
+      }
+    },
+    "Buildings take up %1$lld%% of the plot. SP 53.13330 advises no more than %2$lld%%.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Под постройками %1$lld%% участка. СП 53.13330 советует не больше %2$lld%%."
           }
         }
       }
@@ -5657,17 +5677,6 @@
         }
       }
     },
-    "SP 53.13330 keeps animals at least 12 m from the house.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По СП 53.13330 животных держат не ближе 12 м от дома."
-          }
-        }
-      }
-    },
     "SP 53.13330 keeps compost at least 8 m from the well.": {
       "extractionState": "manual",
       "localizations": {
@@ -8194,6 +8203,16 @@
         }
       }
     },
+    "is closer to the property line than the 25 ft (7.5 m) many US counties ask for animals. Some ask for 50 or 100 ft: check with yours.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к границе участка, чем 25 футов (7,5 м), которые многие округа США требуют для животных. Где-то требуют 50 или 100 футов: уточните в своём округе."
+          }
+        }
+      }
+    },
     "is closer to the property line than the 5 ft (1.5 m) most US zoning asks for outbuildings.": {
       "extractionState": "manual",
       "localizations": {
@@ -8201,6 +8220,16 @@
           "stringUnit": {
             "state": "translated",
             "value": ": ближе к границе, чем 1,5 м (5 футов), обычные для построек в США."
+          }
+        }
+      }
+    },
+    "is closer to the road than the 5 m SP 53.13330 asks for outbuildings. Only a garage may stand at the fence.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к улице, чем 5 м, которые СП 53.13330 требует для хозпостроек. Вплотную к забору можно ставить только гараж."
           }
         }
       }

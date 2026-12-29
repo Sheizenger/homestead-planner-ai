@@ -38,6 +38,19 @@ public enum PathsAndFences {
         return Polygon.project(houseCenter, onto: bestEdge.0, bestEdge.1)
     }
 
+    /// The side of the plot the road is on.
+    static func roadSide(of plot: Plot) -> (Point, Point)? {
+        let boundary = plot.boundary, water = WaterfrontModel.bounds(of: plot)
+        guard boundary.count > 2 else { return nil }
+        var road: (Point, Point)?, furthest = -Double.infinity
+        for (index, a) in boundary.enumerated() {
+            let b = boundary[(index + 1) % boundary.count], middle = Point(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2)
+            if let water, pointInWaterfront(middle, water) { continue }
+            if middle.y > furthest { furthest = middle.y; road = (a, b) }
+        }
+        return road
+    }
+
     /// Where the gate actually goes.
     ///
     /// Opposite the garage, when nothing stands between it and the road: you

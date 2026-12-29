@@ -108,6 +108,8 @@ extension Warning {
             return L("The septic system is %@ m uphill of the house: waste won’t drain to it without a pump.", text("drop"))
         case "warning.overallocated":
             return L("The plan is %lld%% bigger than the plot.", whole("percent"))
+        case "warning.builtShare":
+            return L("Buildings take up %1$lld%% of the plot. SP 53.13330 advises no more than %2$lld%%.", whole("percent"), whole("most"))
         case "warning.nearCapacity":
             return L("Over nine tenths of the plot is taken, which leaves little room to change your mind.")
         default:

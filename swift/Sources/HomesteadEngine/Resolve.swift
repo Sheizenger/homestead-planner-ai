@@ -205,7 +205,7 @@ public enum Resolve {
         policy: Constraints.SeparationPolicy
     ) -> Double {
         guard Constraints.matches(entry, setback.appliesTo),
-              let clearance = Constraints.boundaryClearance(transform, boundary: plot.boundary, policy)
+              let clearance = Constraints.clearance(transform, for: setback, on: plot, policy)
         else { return 0 }
         return clearance < setback.minDistanceM ? setback.minDistanceM - clearance : 0
     }
