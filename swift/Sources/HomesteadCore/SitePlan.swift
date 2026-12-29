@@ -51,7 +51,8 @@ public struct SitePlan: Sendable {
     }
 
     static let pointsPerMetreOfPaper = 72 / 0.0254
-    static let scales: [Double] = [50, 100, 200, 250, 500, 1_000, 2_000, 2_500, 5_000, 10_000]
+    /// The ones a drawing standard has, and a scale rule is marked with.
+    static let scales: [Double] = [50, 75, 100, 200, 250, 400, 500, 800, 1_000, 2_000, 2_500, 5_000, 10_000]
 
     public init(plot: Plot, variant: Variant, subject: Subject = .layout, on size: Size = Size(width: 515, height: 560), words: Words = Words()) {
         self.size = size
@@ -131,8 +132,14 @@ public struct SitePlan: Sendable {
             ways.sort { $0.length < $1.length }
             if let first = ways.first {
                 let second = ways.dropFirst().first { abs($0.along.x * first.along.x + $0.along.y * first.along.y) < 0.5 }
+                // The figure goes where nothing is drawn: on either side of its
+                // line, and anywhere along it.
+                var taken = shown.filter { !$0.isRoofMounted }.map { object -> Rect in
+                    let box = object.transform.aabb, a = at(Point(x: box.minX, y: box.minY)), b = at(Point(x: box.maxX, y: box.maxY))
+                    return Rect(minX: a.x, minY: a.y, maxX: b.x, maxY: b.y)
+                }
                 for way in [first, second].compactMap({ $0 }) {
-                    marks += Self.dimension(at(way.from), at(way.to), off: 0, normal: Point(x: 0, y: 0), text: words.length(way.length), size: 7.5)
+                    marks += Self.dimension(at(way.from), at(way.to), off: 0, normal: Point(x: 0, y: 0), text: words.length(way.length), size: 7.5, avoiding: &taken)
                 }
             }
         }
@@ -166,7 +173,7 @@ public struct SitePlan: Sendable {
             Point(x: centre.x - up.x * 5, y: centre.y - up.y * 5), Point(x: centre.x - up.x * 9 - side.x * 6, y: centre.y - up.y * 9 - side.y * 6),
         ], fill: .boundary, line: nil, width: 0))
         marks.append(.text(words.north, at: Point(x: centre.x + up.x * 22, y: centre.y + up.y * 22), size: 8.5, angle: 0, bold: true))
-        let bar = Self.scales.map { $0 / 50 }.last { $0 * k <= 110 } ?? 1
+        let bar = [1.0, 2, 5, 10, 20, 50, 100, 200].last { $0 * k <= 110 } ?? 1
         for half in 0..<4 {
             let x0 = 4 + bar * k * Double(half) / 4, x1 = 4 + bar * k * Double(half + 1) / 4
             marks.append(.area([Point(x: x0, y: foot), Point(x: x1, y: foot), Point(x: x1, y: foot + 4), Point(x: x0, y: foot + 4)], fill: half % 2 == 0 ? .boundary : nil, line: .boundary, width: 0.5))
@@ -180,6 +187,12 @@ public struct SitePlan: Sendable {
 
     /// A line with a tick at each end and the figure written along it.
     private static func dimension(_ a: Point, _ b: Point, off: Double, normal: Point, text: String, size: Double) -> [Mark] {
+        var none: [Rect] = []
+        return dimension(a, b, off: off, normal: normal, text: text, size: size, avoiding: &none)
+    }
+
+    /// `taken` is what the figure should not lie on; it is added to that.
+    private static func dimension(_ a: Point, _ b: Point, off: Double, normal: Point, text: String, size: Double, avoiding taken: inout [Rect]) -> [Mark] {
         let p = Point(x: a.x + normal.x * off, y: a.y + normal.y * off), q = Point(x: b.x + normal.x * off, y: b.y + normal.y * off)
         let length = distance(p, q), way = Point(x: (q.x - p.x) / max(length, 1e-9), y: (q.y - p.y) / max(length, 1e-9))
         var marks: [Mark] = [.line([p, q], .dimension, width: 0.5, dashed: false)]
@@ -197,7 +210,18 @@ public struct SitePlan: Sendable {
         if angle > 90.5 { angle -= 180 } else if angle < -89.5 { angle += 180 }
         let out = off > 0 ? normal : { let u = Point(x: way.y, y: -way.x); return u.y > 0.01 || (abs(u.y) <= 0.01 && u.x > 0) ? Point(x: -u.x, y: -u.y) : u }()
         let clear = size * 0.5 + 2.5
-        let middle = Point(x: (p.x + q.x) / 2 + out.x * clear, y: (p.y + q.y) / 2 + out.y * clear)
+        let wide = Double(text.count) * size * 0.56, c = abs(cos(angle * .pi / 180)), s = abs(sin(angle * .pi / 180))
+        let half = Point(x: (wide * c + size * s) / 2, y: (wide * s + size * c) / 2)
+        func box(_ m: Point) -> Rect { Rect(minX: m.x - half.x, minY: m.y - half.y, maxX: m.x + half.x, maxY: m.y + half.y) }
+        var places: [Point] = []
+        for side in off > 0 ? [clear] : [clear, -clear] {
+            for t in [0.5, 0.35, 0.65, 0.2, 0.8] {
+                let x = p.x + (q.x - p.x) * t, y = p.y + (q.y - p.y) * t
+                places.append(Point(x: x + out.x * side, y: y + out.y * side))
+            }
+        }
+        let middle = places.first { place in !taken.contains { $0.overlaps(box(place)) } } ?? places[0]
+        taken.append(box(middle))
         marks.append(.text(text, at: middle, size: size, angle: angle, bold: false))
         return marks
     }

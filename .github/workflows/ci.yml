@@ -136,7 +136,7 @@ jobs:
           WAIT=30 shot map-ru -demo YES -template family -place '47.4917, 11.0955, 9 ares' -sheet map -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           WAIT=70 shot place-ru -demo YES -look 60 -template family -place '55.8731, 36.9120, 12 соток' -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot news-ru -demo YES -news YES -template family -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
-          "$app" -demo YES -template farm -report YES -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES > report.log &
+          "$app" -demo YES -template farm -report YES -AppleLanguages '(ru)' -AppleLocale ru_RU -ApplePersistenceIgnoreState YES > report.log &
           reporting=$!
           (sleep 90; kill $reporting 2>/dev/null) &
           wait $reporting || true

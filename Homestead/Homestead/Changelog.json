@@ -33,7 +33,9 @@
         { "en": "The report lists every issue, not the first eight.", "ru": "В отчёте перечислены все замечания, а не первые восемь." },
         { "en": "Russian rules also watch how much of the plot is built over and paved together, and how far the house stands from the street.", "ru": "Нормы для России следят и за тем, сколько участка занято постройками вместе с мощением, и за тем, далеко ли дом от улицы." },
         { "en": "Without the internet, looking for a plot says so, and not that there is no such place.", "ru": "Без интернета поиск участка так и говорит, а не сообщает, что такого места нет." },
-        { "en": "On a small screen the start page had no room.", "ru": "На маленьком экране начальной странице не хватало места." }
+        { "en": "On a small screen the start page had no room.", "ru": "На маленьком экране начальной странице не хватало места." },
+        { "en": "On a small plot things stand exactly at the distance asked for, so more of the rules are kept.", "ru": "На небольшом участке всё встаёт ровно на нужном расстоянии, и правил нарушается меньше." },
+        { "en": "The site plan in the report fills the page, and its figures no longer lie on the buildings.", "ru": "План участка в отчёте занимает весь лист, а размеры больше не ложатся на постройки." }
       ]
     },
     {

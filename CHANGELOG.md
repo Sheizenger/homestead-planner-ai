@@ -40,6 +40,8 @@ Build it stage by stage, at your own prices.
 - Russian rules also watch how much of the plot is built over and paved together, and how far the house stands from the street.
 - Without the internet, looking for a plot says so, and not that there is no such place.
 - On a small screen the start page had no room.
+- On a small plot things stand exactly at the distance asked for, so more of the rules are kept.
+- The site plan in the report fills the page, and its figures no longer lie on the buildings.
 
 ## 1.1.0 — 2026-12-29
 

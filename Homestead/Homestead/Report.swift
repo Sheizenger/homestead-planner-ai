@@ -301,7 +301,7 @@ enum Report {
                 }
                 HStack(alignment: .top, spacing: 24) {
                     Card(title: L("Land")) { LandUse(land: facts.figures.land) }
-                    Card(title: L("Harvest")) {
+                    Card(title: L("Harvest"), note: L("Bars compare calories.")) {
                         RankedBars(rows: facts.figures.food.crops.prefix(6).map {
                             .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms))
                         })

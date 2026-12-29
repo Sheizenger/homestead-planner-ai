@@ -42,7 +42,7 @@ public enum Generate {
 
     /// How many starts a plan is worth. On a small plot the pieces only just go
     /// together, and one try there costs next to nothing.
-    public static func tries(for plot: Plot) -> Int { Polygon.area(plot.boundary) < 1_600 ? 14 : 6 }
+    public static func tries(for plot: Plot) -> Int { Polygon.area(plot.boundary) < Placement.smallPlot ? 14 : 6 }
 
     /// `measurement` defaults to the corrected `.footprints` reading of every
     /// separation and setback rule. The golden fixtures pass `.centers` to pin

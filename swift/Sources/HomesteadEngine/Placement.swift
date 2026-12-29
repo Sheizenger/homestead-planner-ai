@@ -293,7 +293,7 @@ public enum Placement {
                 let roofArea = house.width * house.height * roofUsableFraction, wanted = width * height
                 // Most of what was asked is better on the roof than all of it
                 // on the ground, and on a small plot so is a part.
-                let isEnough = policy == .corrected ? roofArea >= wanted * (Polygon.area(plot.boundary) < 1_600 ? 0.3 : 0.6) : wanted <= roofArea
+                let isEnough = policy == .corrected ? roofArea >= wanted * (Polygon.area(plot.boundary) < smallPlot ? 0.3 : 0.6) : wanted <= roofArea
                 if isEnough {
                     let area = min(wanted, roofArea)
                     let roofH = min(height, house.height * (policy == .corrected && area < wanted ? 0.6 : 0.8))
@@ -351,7 +351,7 @@ public enum Placement {
                             entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
                             rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
                             policy: policy, gate: gate(houseCenter), care: care, approaches: approaches,
-                            leavesRoomForGarage: leavesRoomForGarage, isStraightIn: isStraight
+                            leavesRoomForGarage: leavesRoomForGarage, isStraightIn: isStraight, seed: seed
                         )
                         if best != nil { break search }
                     }
@@ -585,6 +585,9 @@ public enum Placement {
     /// Metres kept clear inside the boundary whatever the regional rules say.
     static let boundaryMargin = 1.0
 
+    /// Below this many square metres every half metre counts.
+    static let smallPlot = 1_600.0
+
     private static func searchBestCandidate(
         plot: Plot,
         bounds: Rect,
@@ -604,7 +607,8 @@ public enum Placement {
         care: Care,
         approaches: [Rect],
         leavesRoomForGarage: Bool = false,
-        isStraightIn: Bool = false
+        isStraightIn: Bool = false,
+        seed: Int = 0
     ) -> Candidate? {
         let sun = Shade.Sun(plot)
         let rules = Constraints.all(for: region, policy: policy).filter {
@@ -615,6 +619,12 @@ public enum Placement {
         let margin = care != .hardRules
             ? Constraints.margin(for: entry, in: region, atLeast: boundaryMargin)
             : boundaryMargin
+        // How far back from the road. For a house it depends on which road it
+        // is: half of the tries keep it, and the best of them all is taken.
+        let roadRules = Constraints.boundarySetbacks(for: region).filter { $0.isRoadOnly && Constraints.matches(entry, $0.appliesTo) }
+        let roadside = policy == .frozen || care == .hardRules ? [] : roadRules.filter {
+            Constraints.norms.contains($0.id) || seed.isMultiple(of: 2) && care != .norms
+        }
         let orientations = width == height ? [0] : [0, 90]
         var best: Candidate?
 
@@ -623,18 +633,26 @@ public enum Placement {
         // Right by the side of the plot, where on a narrow one there may be
         // the only place, and a step of the search goes past it.
         let regular = columns.count
-        if policy == .corrected, leavesRoomForGarage || entry.id == "garage" {
+        let isSmall = policy == .corrected && Polygon.area(plot.boundary) < smallPlot
+        if policy == .corrected, isSmall || leavesRoomForGarage || entry.id == "garage" {
             for half in [width / 2, height / 2] { columns += [bounds.minX + margin + half + 0.01, bounds.maxX - margin - half - 0.01] }
         }
+        var rows: [Double] = [], y = bounds.minY + height / 2
+        while y <= bounds.maxY - height / 2 { rows.append(y); y += step }
+        let regularRows = rows.count
+        if isSmall {
+            for half in [width / 2, height / 2] {
+                rows += [bounds.minY + margin + half + 0.01, bounds.maxY - max(margin, roadRules.map(\.minDistanceM).max() ?? 0) - half - 0.01]
+            }
+        }
         for (column, x) in columns.enumerated() {
-            var y = bounds.minY + height / 2
-            while y <= bounds.maxY - height / 2 {
+            for (row, y) in rows.enumerated() {
                 for rot in orientations {
                     let w = rot == 90 ? height : width
                     let h = rot == 90 ? width : height
                     let transform = Transform(
                         x: x + (rand.next() - 0.5) * step * (column < regular ? 0.3 : 0),
-                        y: y + (rand.next() - 0.5) * step * 0.3,
+                        y: y + (rand.next() - 0.5) * step * (row < regularRows ? 0.3 : 0),
                         width: w,
                         height: h,
                         rotationDeg: 0
@@ -660,6 +678,10 @@ public enum Placement {
                     if policy == .corrected, avoidBounds != nil || !waterLovingTypes.contains(entry.id),
                        let clearance = Constraints.boundaryClearance(transform, boundary: plot.boundary, policy),
                        clearance < margin { continue }
+
+                    if roadside.contains(where: { rule in
+                        Constraints.clearance(transform, for: rule, on: plot, policy).map { $0 < rule.minDistanceM } ?? false
+                    }) { continue }
 
                     let hardViolation = rules.contains { constraint in
                         guard let minDistance = constraint.minDistance
@@ -705,7 +727,6 @@ public enum Placement {
                         best = Candidate(transform: transform, score: candidate.score, reasons: candidate.reasons)
                     }
                 }
-                y += step
             }
         }
         return best

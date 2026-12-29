@@ -147,7 +147,7 @@ struct LandUse: View {
                 ForEach(parts, id: \.name) { part in
                     GridRow {
                         RoundedRectangle(cornerRadius: 3).fill(part.colour).frame(width: 11, height: 11)
-                        Text(part.name).frame(maxWidth: .infinity, alignment: .leading)
+                        Text(part.name).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .leading)
                         Text(Format.area(part.area)).monospacedDigit().foregroundStyle(.secondary).gridColumnAlignment(.trailing)
                         Text(Format.percent(part.area / max(1, land.total))).monospacedDigit().gridColumnAlignment(.trailing)
                     }

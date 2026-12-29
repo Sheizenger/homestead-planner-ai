@@ -28,3 +28,14 @@ struct DriveInTests {
         #expect(!plan.warnings.contains { $0.ruleId == "capacity-overflow" })
     }
 }
+
+/// Twelve ares take all of this with every Russian norm kept, the house
+/// five metres from the road among them.
+@Test(arguments: PlanningMode.allCases) func twelveAresHoldAHomesteadByRussianRules(_ mode: PlanningMode) throws {
+    var plot = Plot(boundary: PlotShape.rectangle(width: 30, height: 40))
+    plot.regulatoryRegion = .ruSanPiN
+    let brief = Brief(structuredInputs: StructuredInputs(householdSize: 4), freeText: "House, sauna, greenhouse, raised beds, well, septic, garage, chickens")
+    let plan = try #require(Generate.best(of: (1...Generate.tries(for: plot)).map { Generate.variant(plot: plot, brief: brief, mode: mode, seed: $0) }))
+    #expect(plan.warnings.filter { (warning: Warning) in warning.severity != .info }.map { $0.ruleId } == [])
+    #expect(!plan.warnings.contains { $0.ruleId == "ru-setback-street-house" })
+}
