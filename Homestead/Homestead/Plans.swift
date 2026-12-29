@@ -149,7 +149,7 @@ struct ComparisonSheet: View {
             .padding(18)
             Divider()
             ScrollView([.horizontal, .vertical]) {
-                Grid(alignment: .topLeading, horizontalSpacing: 18, verticalSpacing: 9) {
+                Grid(alignment: .topLeading, horizontalSpacing: 14, verticalSpacing: 9) {
                     GridRow {
                         Color.clear.frame(width: 1, height: 1)
                         ForEach(variants) { header($0) }
@@ -170,7 +170,7 @@ struct ComparisonSheet: View {
                 .padding(18)
             }
         }
-        .frame(minWidth: 740, idealWidth: 980, minHeight: 480, idealHeight: 620)
+        .frame(minWidth: 860, idealWidth: 980, minHeight: 480, idealHeight: 620)
     }
 
     private func hasEveryAim(_ variants: [Variant]) -> Bool {
@@ -180,7 +180,7 @@ struct ComparisonSheet: View {
     private func header(_ variant: Variant) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             PlanThumbnail(plot: model.document.plot, variant: variant)
-                .frame(width: 210, height: 150)
+                .frame(width: 156, height: 116)
                 .background(Color.primary.opacity(0.04), in: .rect(cornerRadius: 10))
             Label(workspace.title(of: variant), systemImage: variant.mode.symbol).font(.headline).lineLimit(1)
             Button(variant.id == workspace.variant?.id ? L("On screen now") : L("Take this one")) {
@@ -189,7 +189,7 @@ struct ComparisonSheet: View {
             }
             .disabled(variant.id == workspace.variant?.id)
         }
-        .frame(width: 210, alignment: .leading)
+        .frame(width: 156, alignment: .leading)
     }
 
     private func lines(_ variants: [Variant]) -> [Line] {

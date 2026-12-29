@@ -363,14 +363,22 @@ struct NumberField: View {
         .onChange(of: isEditing) { if !isEditing { commit() } }
     }
 
-    private func refresh() { text = (value * factor).formatted(.number.precision(.fractionLength(0...max(digits, 1))).grouping(.never)) }
+    /// As it stands in the field: nobody measures ten thousand feet to a tenth.
+    private var shown: String {
+        let amount = value * factor
+        return amount.formatted(.number.precision(.fractionLength(0...(abs(amount) >= 1_000 ? 0 : max(digits, 1)))).grouping(.never))
+    }
+
+    private func refresh() { text = shown }
 
     private func nudge(_ by: Double) { change(min(range.upperBound, max(range.lowerBound, value + by / factor))) }
 
     private func commit() {
-        guard let typed = NumberText.read(text, decimalMark: Locale.current.decimalSeparator ?? ".") else { return refresh() }
+        // It is shown rounded, and leaving the field is not a change.
+        guard text != shown, let typed = NumberText.read(text, decimalMark: Locale.current.decimalSeparator ?? ".") else { return refresh() }
         let next = min(range.upperBound, max(range.lowerBound, typed / factor))
-        // As shown it is rounded, and leaving the field is not a change.
-        if abs(next - value) * factor > 0.51 * pow(10, -Double(max(digits, 1))) { change(next) } else { refresh() }
+        if next != value { change(next) }
+        // For when it was out of bounds, or the plan would not have it.
+        refresh()
     }
 }

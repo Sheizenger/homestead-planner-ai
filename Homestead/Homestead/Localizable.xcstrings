@@ -1104,6 +1104,16 @@
         }
       }
     },
+    "Buildings and paving together take up %1$lld%% of the plot. SP 53.13330 advises no more than %2$lld%%.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Постройки и мощение вместе занимают %1$lld%% участка. СП 53.13330 советует не больше %2$lld%%."
+          }
+        }
+      }
+    },
     "Buildings and systems": {
       "extractionState": "manual",
       "localizations": {
@@ -5535,10 +5545,16 @@
     "Residential": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "House and garage"
+          }
+        },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дом"
+            "value": "Дом и гараж"
           }
         }
       }
@@ -6827,13 +6843,12 @@
         }
       }
     },
-    "The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.": {
-      "extractionState": "manual",
+    "The ground here freezes to %@. House water runs %@ below that, drains fall 2 in every 100.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Земля здесь промерзает до %@. Водопровод идёт на полметра глубже, канализация — с уклоном два сантиметра на метр."
+            "value": "Земля здесь промерзает до %@. Водопровод идёт на %@ глубже, канализация — с уклоном 2 к 100."
           }
         }
       }
@@ -6991,6 +7006,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Деньги есть уже сейчас"
+          }
+        }
+      }
+    },
+    "There is no connection to the internet, so the place can’t be looked up. Draw the plot on paper, or try again later.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет связи с интернетом, поэтому место не найти. Нарисуйте участок на бумаге или попробуйте позже."
           }
         }
       }
@@ -8290,6 +8315,16 @@
           "stringUnit": {
             "state": "translated",
             "value": ": ближе к улице, чем 5 м, которые СП 53.13330 требует для хозпостроек. Вплотную к забору можно ставить только гараж."
+          }
+        }
+      }
+    },
+    "is less than 5 m from the road. By SP 53.13330 that is enough beside a drive (3 m), but not beside a street.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": до дороги меньше 5 м. По СП 53.13330 у проезда этого достаточно (нужно 3 м), а у улицы — нет."
           }
         }
       }

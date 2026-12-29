@@ -140,6 +140,9 @@ public enum Constraints {
     /// How much of a plot may be built over, where there is a figure for it.
     static func builtShare(for region: RegulatoryRegion) -> Double? { region == .ruSanPiN ? 0.3 : nil }
 
+    /// The same together with everything paved.
+    static func hardShare(for region: RegulatoryRegion) -> Double? { region == .ruSanPiN ? 0.5 : nil }
+
     /// True if `entry`'s id or category appears in `list` — the matcher both
     /// placement and warnings use to test a `Constraint` or
     /// `BoundarySetback`'s `subjectTypes`/`relatedTypes`/`appliesTo`.
@@ -564,6 +567,10 @@ public enum Constraints {
                     BoundarySetback(id: "ru-setback-animals", appliesTo: ["animal"], minDistanceM: 4, severity: .caution, message: "is closer to the neighbours than the 4 m SP 53.13330 asks for animals."),
                     BoundarySetback(id: "ru-setback-outbuilding", appliesTo: ["storage", "banya", "garage", "well"], minDistanceM: 1, severity: .caution, message: "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings."),
                     BoundarySetback(id: "ru-setback-road", appliesTo: ["storage", "banya", "greenhouse", "goat-shelter", "poultry-coop", "rabbit-hutches", "pigsty", "cow-byre"], minDistanceM: 5, severity: .caution, message: "is closer to the road than the 5 m SP 53.13330 asks for outbuildings. Only a garage may stand at the fence.", isRoadOnly: true),
+                    // Three metres from a drive between the plots, which every
+                    // house keeps anyway; five from a street. Only the owner
+                    // knows which of the two it is.
+                    BoundarySetback(id: "ru-setback-street-house", appliesTo: ["house", "house-l"], minDistanceM: 5, severity: .info, message: "is less than 5 m from the road. By SP 53.13330 that is enough beside a drive (3 m), but not beside a street.", isRoadOnly: true),
                 ]
             )
 

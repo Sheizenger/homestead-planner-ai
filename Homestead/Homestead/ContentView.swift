@@ -69,7 +69,8 @@ struct ContentView: View {
                 Divider()
             }
             stage.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
-            if workspace.showsInspector {
+            // Nothing to add up yet, and the start screen can use the room.
+            if workspace.showsInspector, workspace.variant != nil {
                 Divider()
                 InspectorView(workspace: workspace).frame(width: 320)
             }
@@ -241,6 +242,7 @@ struct ContentView: View {
         ToolbarItem {
             Button { workspace.showsInspector.toggle() } label: { Label(L("Figures"), systemImage: "sidebar.trailing") }
                 .help(L("Show or hide the figures"))
+                .disabled(workspace.variant == nil)
         }
     }
 }

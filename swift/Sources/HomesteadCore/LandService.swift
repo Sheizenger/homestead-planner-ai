@@ -98,6 +98,20 @@ public struct LandService: Sendable {
         return nil
     }
 
+    /// Whether nothing was found because there was nobody to ask.
+    public func isOffline() async -> Bool {
+        do {
+            _ = try await session.data(from: URL(string: "https://nominatim.openstreetmap.org/status")!)
+            return false
+        } catch {
+            return (error as? URLError).map { Self.meansNoNetwork($0.code) } ?? false
+        }
+    }
+
+    static func meansNoNetwork(_ code: URLError.Code) -> Bool {
+        [.notConnectedToInternet, .networkConnectionLost, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .timedOut].contains(code)
+    }
+
     private func look(up address: String) async -> Coordinate? {
         struct Hit: Decodable { var lat: String; var lon: String }
         let query = address.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)

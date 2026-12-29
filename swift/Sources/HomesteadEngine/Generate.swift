@@ -127,6 +127,7 @@ public enum Generate {
             climateZone: mergedInputs.climateZone,
             crops: mergedInputs.crops,
             region: region,
+            paths: paths,
             policy: policy
         )
 

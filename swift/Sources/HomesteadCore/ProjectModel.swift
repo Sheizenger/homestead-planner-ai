@@ -50,7 +50,8 @@ public final class ProjectModel {
             householdSize: inputs.householdSize,
             climateZone: inputs.climateZone,
             crops: inputs.crops,
-            region: document.plot.regulatoryRegion ?? .generic
+            region: document.plot.regulatoryRegion ?? .generic,
+            paths: variant.paths
         )
     }
 

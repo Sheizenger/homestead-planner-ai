@@ -142,7 +142,7 @@ enum Report {
         var body: some View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(text).font(.system(size: 17, weight: .semibold))
-                Text(note).foregroundStyle(.secondary).lineLimit(1)
+                Text(note).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -191,7 +191,7 @@ enum Report {
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
-                Title(text: L("Under the ground"), note: L("The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.", Format.metres(facts.utilities.frostM)))
+                Title(text: L("Under the ground"), note: L("The ground here freezes to %@. House water runs %@ below that, drains fall 2 in every 100.", Format.metres(facts.utilities.frostM), Format.metres(0.5)))
                 Color.clear.frame(height: drawing.size.height + drawingTop - margin - 38)
                 Spacer(minLength: 0)
                 UtilityRuns(figures: facts.utilities, currency: facts.currency)
@@ -293,7 +293,7 @@ enum Report {
                     Image(nsImage: picture).resizable().scaledToFill()
                         .frame(width: 515, height: 320).clipShape(.rect(cornerRadius: 8))
                 }
-                HStack(spacing: 8) {
+                HStack(alignment: .top, spacing: 8) {
                     Tile(title: L("Food"), value: Format.percent(facts.figures.food.coverage), note: L("of a year’s calories"), symbol: "fork.knife")
                     Tile(title: L("Work"), value: L("%@ h", Format.number(facts.figures.labour.hoursPerWeek)), note: L("a week, over the year"), symbol: "clock")
                     Tile(title: L("Water"), value: Format.volume(facts.figures.water.demand), note: L("a year"), symbol: "drop.fill")

@@ -131,6 +131,7 @@ public enum Warnings {
         climateZone: ClimateZone,
         crops: [String],
         region: RegulatoryRegion = .generic,
+        paths: [PathEntity] = [],
         policy: Constraints.SeparationPolicy = .corrected
     ) -> [Warning] {
         var warnings: [Warning] = []
@@ -289,6 +290,23 @@ public enum Warnings {
                     messageKey: "warning.builtShare",
                     messageParams: ["percent": .number(percent), "most": .number(most * 100)],
                     ruleId: "built-share",
+                    objectIds: []
+                ))
+            }
+        }
+
+        if let most = Constraints.hardShare(for: region), analytics.totalAreaM2 > 0 {
+            let covered = objects.filter { ObjectLibrary.roofed.contains($0.typeId) || $0.typeId == "patio" }.reduce(0) { $0 + $1.transform.width * $1.transform.height }
+            let paved = paths.filter { $0.surfaceType == .paved }.reduce(0) { $0 + Materials.polylineLength($1.points) * $1.widthM }
+            let percent = ((covered + paved) / analytics.totalAreaM2 * 100).rounded()
+            if percent > most * 100 {
+                warnings.append(Warning(
+                    id: "warn-hard-share",
+                    severity: .caution,
+                    message: "Buildings and paving together take up \(Int(percent))% of the plot. SP 53.13330 advises no more than \(Int(most * 100))%.",
+                    messageKey: "warning.hardShare",
+                    messageParams: ["percent": .number(percent), "most": .number(most * 100)],
+                    ruleId: "hard-share",
                     objectIds: []
                 ))
             }

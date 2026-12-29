@@ -14,7 +14,7 @@ public final class LandEditor {
         public var id: String { rawValue }
     }
 
-    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage, onlyNearby }
+    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage, onlyNearby, offline }
 
     public private(set) var ground: Ground
     public private(set) var drawing = PlotDrawing()
@@ -163,7 +163,11 @@ public final class LandEditor {
         var found = await service.locate(text)
         var isNearby = false
         if found == nil, Listing.link(in: text) == nil, let hit = await service.search(text) { (found, isNearby) = (hit.place, !hit.isExact) }
-        guard let found else { return trouble = Listing.link(in: text) == nil ? .noSuchPlace : .silentPage }
+        guard let found else {
+            // Not "no such village" to somebody whose Wi-Fi is off.
+            let isOffline = await service.isOffline()
+            return trouble = isOffline ? .offline : Listing.link(in: text) == nil ? .noSuchPlace : .silentPage
+        }
         put(at: found, area: area)
         if isNearby { trouble = .onlyNearby }
     }

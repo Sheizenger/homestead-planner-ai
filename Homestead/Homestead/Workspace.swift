@@ -78,7 +78,12 @@ final class Workspace {
         if isDemo {
             let name = UserDefaults.standard.string(forKey: "template") ?? ""
             if name != "none" { start(from: PlanTemplate(rawValue: name) ?? .riverside) }
-            shownStage = BuildStage.Kind(rawValue: UserDefaults.standard.integer(forKey: "stage"))
+            if let stage = BuildStage.Kind(rawValue: UserDefaults.standard.integer(forKey: "stage")) {
+                Task {
+                    while isGenerating || variant == nil { try? await Task.sleep(for: .seconds(0.2)) }
+                    shownStage = stage
+                }
+            }
             if UserDefaults.standard.bool(forKey: "compare") { Task { await compareAims() } }
             if let panel = UserDefaults.standard.string(forKey: "panel").flatMap(Panel.init) { self.panel = panel }
             if let ground = UserDefaults.standard.string(forKey: "sheet").flatMap(LandEditor.Ground.init) { landGround = ground }

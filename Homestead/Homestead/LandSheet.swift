@@ -133,6 +133,7 @@ struct LandSheet: View {
         case .noSuchPlace: trouble(L("Nothing was found by that. Try the coordinates, or the name of the nearest village, and move the plot from there."))
         case .silentPage: trouble(L("That page doesn’t say where the plot is. Copy the coordinates or the address from it instead."))
         case .onlyNearby: trouble(L("The exact address isn’t on the map, only the place it is in. Move the plot to where it lies."))
+        case .offline: trouble(L("There is no connection to the internet, so the place can’t be looked up. Draw the plot on paper, or try again later."))
         case nil: EmptyView()
         }
     }
@@ -266,7 +267,10 @@ private struct LandMap: View {
                 Text(L("Map")).tag(false)
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
-            .padding(12)
+            .padding(3)
+            .background(.regularMaterial, in: .rect(cornerRadius: 9))
+            // Above the names of those the map belongs to, which have to show.
+            .padding(.leading, 10).padding(.bottom, 32)
         }
         .onChange(of: editor.sights, initial: true) { look() }
     }

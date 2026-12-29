@@ -22,10 +22,14 @@ struct Tile: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
+                .frame(height: 15)
             Text(value)
                 .font(.system(size: 22, weight: .semibold))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                // As tall when it had to be made smaller, or tiles side by
+                // side stand at different heights.
+                .frame(height: 27)
             Text(note)
                 .font(.caption)
                 .foregroundStyle(.secondary)

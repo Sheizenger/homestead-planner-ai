@@ -37,6 +37,9 @@ Build it stage by stage, at your own prices.
 - “15,000” typed as a price or an area was read as fifteen.
 - ⌘⌫ and ⌘Z in a text field acted on the plan and not on the text.
 - The report lists every issue, not the first eight.
+- Russian rules also watch how much of the plot is built over and paved together, and how far the house stands from the street.
+- Without the internet, looking for a plot says so, and not that there is no such place.
+- On a small screen the start page had no room.
 
 ## 1.1.0 — 2026-12-29
 

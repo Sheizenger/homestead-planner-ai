@@ -42,7 +42,7 @@ public struct MaterialsTakeoff: Equatable, Codable, Sendable {
 }
 
 public enum Materials {
-    private static func polylineLength(_ points: [Point]) -> Double {
+    static func polylineLength(_ points: [Point]) -> Double {
         var length = 0.0
         for i in 0..<max(0, points.count - 1) { length += distance(points[i], points[i + 1]) }
         return length

@@ -30,7 +30,10 @@
         { "en": "Opening or starting another plan while one was being made put the new layout into the wrong plan.", "ru": "Если открыть или начать другой план, пока составлялся прежний, готовая раскладка попадала не туда." },
         { "en": "“15,000” typed as a price or an area was read as fifteen.", "ru": "«15.000», введённое как цена или площадь, читалось как пятнадцать." },
         { "en": "⌘⌫ and ⌘Z in a text field acted on the plan and not on the text.", "ru": "⌘⌫ и ⌘Z в поле ввода действовали на план, а не на текст." },
-        { "en": "The report lists every issue, not the first eight.", "ru": "В отчёте перечислены все замечания, а не первые восемь." }
+        { "en": "The report lists every issue, not the first eight.", "ru": "В отчёте перечислены все замечания, а не первые восемь." },
+        { "en": "Russian rules also watch how much of the plot is built over and paved together, and how far the house stands from the street.", "ru": "Нормы для России следят и за тем, сколько участка занято постройками вместе с мощением, и за тем, далеко ли дом от улицы." },
+        { "en": "Without the internet, looking for a plot says so, and not that there is no such place.", "ru": "Без интернета поиск участка так и говорит, а не сообщает, что такого места нет." },
+        { "en": "On a small screen the start page had no room.", "ru": "На маленьком экране начальной странице не хватало места." }
       ]
     },
     {

@@ -102,9 +102,9 @@ private struct ReferenceData: Decodable {
     func thing(_ type: String, _ x: Double, _ y: Double, _ w: Double, _ h: Double) -> PlanObject {
         PlanObject(id: type, typeId: type, category: ObjectLibrary[type]!.category, transform: Transform(x: x, y: y, width: w, height: h, rotationDeg: 0), label: type, layerId: ObjectLibrary[type]!.category)
     }
-    func rules(_ objects: [PlanObject], _ region: RegulatoryRegion = .ruSanPiN) -> Set<String> {
+    func rules(_ objects: [PlanObject], _ region: RegulatoryRegion = .ruSanPiN, paths: [PathEntity] = []) -> Set<String> {
         let analytics = Analytics.compute(objects: objects, zones: [], plot: plot)
-        return Set(Warnings.compute(objects: objects, fences: [], analytics: analytics, plot: plot, householdSize: 2, climateZone: .temperate, crops: [], region: region).map(\.ruleId))
+        return Set(Warnings.compute(objects: objects, fences: [], analytics: analytics, plot: plot, householdSize: 2, climateZone: .temperate, crops: [], region: region, paths: paths).map(\.ruleId))
     }
     // The road is at the bottom, where y is largest.
     #expect(rules([thing("shed", 15, 26, 3, 3)]).contains("ru-setback-road"))
@@ -113,6 +113,14 @@ private struct ReferenceData: Decodable {
     #expect(!rules([thing("shed", 15, 26, 3, 3)], .generic).contains("ru-setback-road"))
     #expect(rules([thing("house", 15, 15, 18, 16)]).contains("built-share"))
     #expect(!rules([thing("house", 15, 15, 12, 12)]).contains("built-share"))
+    // 256 m² of house and 210 of yard are over half of 900; gravel is not hard.
+    func yard(_ surface: PathSurface) -> [PathEntity] { [PathEntity(id: "yard", points: [Point(x: 0, y: 2), Point(x: 30, y: 2)], widthM: 7, surfaceType: surface, category: .service)] }
+    #expect(rules([thing("house", 15, 15, 16, 16)], paths: yard(.paved)).contains("hard-share"))
+    #expect(!rules([thing("house", 15, 15, 16, 16)], paths: yard(.gravel)).contains("hard-share"))
+    #expect(!rules([thing("house", 15, 15, 16, 16)], .generic, paths: yard(.paved)).contains("hard-share"))
+    // The house at 4 m: fine beside a drive, worth knowing beside a street.
+    #expect(rules([thing("house", 15, 21, 10, 10)]).contains("ru-setback-street-house"))
+    #expect(!rules([thing("house", 15, 19, 10, 10)]).contains("ru-setback-street-house"))
 }
 
 @Test func americanRulesGoByTheCommonCountyFigures() {

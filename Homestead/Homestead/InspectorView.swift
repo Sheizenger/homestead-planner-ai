@@ -518,7 +518,7 @@ struct UtilitiesPanel: View {
                 }
                 if let heat = figures.heat { HeatingCard(heat: heat, currency: currency) { choose($0) } }
                 Button(L("See it under the ground"), systemImage: "square.split.bottomrightquarter") { workspace.scene.showUnderground() }
-                Card(title: L("Under the ground"), note: L("The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.", Format.metres(figures.frostM))) {
+                Card(title: L("Under the ground"), note: L("The ground here freezes to %@. House water runs %@ below that, drains fall 2 in every 100.", Format.metres(figures.frostM), Format.metres(0.5))) {
                     UtilityRuns(figures: figures, currency: currency)
                     if figures.isDrainPumped {
                         Label(L("The drains can’t run downhill all the way: they need a pump. Moving the septic tank lower would save it."), systemImage: "exclamationmark.triangle")
