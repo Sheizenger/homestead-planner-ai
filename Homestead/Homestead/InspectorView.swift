@@ -81,6 +81,11 @@ struct ObjectEditor: View {
                 Spacer()
                 action(L("Delete"), "trash", workspace.deleteSelected).disabled(object.locked)
             }
+            standing
+            if let asked = object.metadata["askedArea"]?.doubleValue, asked > object.transform.width * object.transform.height + 1 {
+                Label(L("There was room for this much. %@ would feed everyone as you asked.", Format.area(asked)), systemImage: "arrow.up.left.and.arrow.down.right")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             let reasons = Reasons.sentences(for: object)
             if !reasons.isEmpty {
                 Text(L("Why here") + ": " + reasons.prefix(3).joined(separator: "; ") + ".")
@@ -89,6 +94,34 @@ struct ObjectEditor: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var isExisting: Bool { workspace.model.isExisting(object.id) }
+
+    /// What the thing is, where that is the owner's to say.
+    @ViewBuilder private var standing: some View {
+        if !object.isRoofMounted {
+            Toggle(L("Already there"), isOn: Binding(get: { isExisting }, set: { workspace.setExisting($0) }))
+                .toggleStyle(.checkbox)
+                .help(L("Kept in its place on every plan, and left out of the cost"))
+        }
+        if isExisting {
+            Picker(L("It is"), selection: Binding(get: { object.typeId }, set: { workspace.retypeSelected(to: $0) })) {
+                ForEach(kinds, id: \.self) { Text(L(ObjectLibrary[$0]?.label ?? $0)).tag($0) }
+            }
+        }
+        if ObjectLibrary.houseTypeIDs.contains(object.typeId) {
+            Picker(L("Storeys"), selection: Binding(get: { object.floors }, set: { workspace.setFloors($0) })) {
+                Text(L("One")).tag(1)
+                Text(L("Two")).tag(2)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var kinds: [String] {
+        let usual = ["house", "garage", "barn", "workshop", "shed", "banya", "greenhouse", "cellar", "gazebo", "poultry-coop", "goat-shelter"]
+        return usual.contains(object.typeId) ? usual : [object.typeId] + usual
     }
 
     private func least(_ side: KeyPath<Size, Double>) -> Double { ObjectLibrary[object.typeId]?.minimumSize[keyPath: side] ?? 1 }
@@ -110,12 +143,14 @@ struct OverviewPanel: View {
         if let figures = workspace.model.statistics(for: variant.id) {
             VStack(alignment: .leading, spacing: 22) {
                 tiles(figures)
+                AdviceCard(workspace: workspace, variant: variant)
                 if workspace.model.document.variants.count > 1 { ComparisonCard(workspace: workspace) }
                 Card(title: L("Land")) { LandUse(land: figures.land) }
                 food(figures.food)
                 energy(figures.energy)
                 water(figures.water)
                 work(figures.labour)
+                Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id), plot: workspace.model.document.plot) }
                 Text(L("Planning averages for a mature garden in an ordinary year. A real one can fall a third either side."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -151,7 +186,7 @@ struct OverviewPanel: View {
     private var people: Int { workspace.model.effectiveInputs.householdSize }
 
     @ViewBuilder private func energy(_ energy: PlanStatistics.Energy) -> some View {
-        Card(title: L("Power"), note: L("Without electric heating.")) {
+        Card(title: L("Power"), note: L("Without heating: that is under Services.")) {
             if energy.produced > 0 {
                 Meter(share: energy.coverage, caption: L("Makes %@ of the %@ kWh used in a year", Format.rough(energy.produced), Format.rough(energy.used)))
                 facts([
@@ -186,6 +221,63 @@ struct OverviewPanel: View {
 
     private func facts(_ rows: [(String, String?)]) -> some View {
         UtilityLines(rows: rows)
+    }
+}
+
+/// What would make this plan better, and by how much.
+struct AdviceCard: View {
+    let workspace: Workspace
+    let variant: Variant
+    @AppStorage("costRegion") private var costRegion = CostChoice.regionID
+    @AppStorage("currency") private var currency = CostChoice.currency
+
+    var body: some View {
+        let advice = workspace.model.advice(for: variant.id, region: CostChoice.region(costRegion))
+        if !advice.isEmpty {
+            Card(title: L("What would help")) {
+                ForEach(advice) { item in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: symbol(item)).foregroundStyle(Theme.accent).frame(width: 20)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(name(item)).font(.callout).fontWeight(.medium)
+                            Text(gain(item)).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 4)
+                        Button(L("Do it")) { workspace.take(item) }.controlSize(.small).disabled(workspace.isGenerating)
+                            .accessibilityLabel(L("Do it") + ": " + name(item))
+                    }
+                }
+            }
+        }
+    }
+
+    private func type(_ key: String, in terms: [Sizing.VocabularyTerm]) -> Sizing.VocabularyTerm? { terms.first { $0.key == key } }
+
+    private func name(_ item: Advice) -> String {
+        switch item.change {
+        case let .crop(key): return L(type(key, in: Sizing.cropVocabulary)?.label ?? key)
+        case let .system(key): return L(type(key, in: Sizing.infrastructureVocabulary)?.label ?? key)
+        case .secondStorey: return L("A second storey")
+        case let .heating(source): return L(source.label)
+        }
+    }
+
+    private func symbol(_ item: Advice) -> String {
+        switch item.change {
+        case let .crop(key): return ObjectSymbols.name(forType: type(key, in: Sizing.cropVocabulary)?.typeIds.first ?? "")
+        case let .system(key): return ObjectSymbols.name(forType: type(key, in: Sizing.infrastructureVocabulary)?.typeIds.first ?? "")
+        case .secondStorey: return "house.lodge"
+        case .heating: return "thermometer.medium"
+        }
+    }
+
+    private func gain(_ item: Advice) -> String {
+        switch item.gain {
+        case let .food(from, to): return L("Food would go from %@ of the year to %@.", Format.percent(from), Format.percent(to))
+        case let .power(from, to): return L("Own power would go from %@ of the year to %@.", Format.percent(from), Format.percent(to))
+        case let .dollarsAYear(usd): return L("Saves about %@ a year.", Format.money(usd, in: CurrencyCode(rawValue: currency) ?? .usd))
+        case let .ground(short, freed): return L("%@ of the beds you asked for found no room. It gives %@ back to the garden.", Format.area(short), Format.area(freed))
+        }
     }
 }
 
@@ -372,11 +464,12 @@ struct UtilitiesPanel: View {
         if let figures = workspace.model.utilities(for: variant.id, region: CostChoice.region(costRegion)) {
             VStack(alignment: .leading, spacing: 22) {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                    Tile(title: L("Bills"), value: money(figures.billUsd), note: L("a year for power and water"), symbol: "creditcard.fill")
+                    Tile(title: L("Bills"), value: money(figures.billUsd), note: figures.heat == nil ? L("a year for power and water") : L("a year for power, water and heat"), symbol: "creditcard.fill")
                     Tile(title: L("Saved"), value: money(figures.savedUsd), note: L("a year by making your own"), symbol: "leaf.fill")
                     Tile(title: L("Connection"), value: L("%@ kW", Format.number(figures.demandKilowatts.rounded(.up))), note: L("the most it draws at once"), symbol: "bolt.fill")
                     Tile(title: L("To lay"), value: money(figures.installUsd), note: L("trenches, pipes and cables"), symbol: "hammer.fill")
                 }
+                if let heat = figures.heat { HeatingCard(heat: heat, currency: currency) { choose($0) } }
                 Button(L("See it under the ground"), systemImage: "square.split.bottomrightquarter") { workspace.scene.showUnderground() }
                 Card(title: L("Under the ground"), note: L("The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.", Format.metres(figures.frostM))) {
                     UtilityRuns(figures: figures, currency: currency)
@@ -408,6 +501,10 @@ struct UtilitiesPanel: View {
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private func choose(_ source: HeatSource) {
+        workspace.store.edit(L("Change the heating")) { workspace.model.updateStructuredInputs { $0.heating = source } }
     }
 
     private var currency: CurrencyCode { CurrencyCode(rawValue: currencyCode) ?? .usd }

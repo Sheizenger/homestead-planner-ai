@@ -36,7 +36,9 @@ import Testing
         #expect(f.used == 1_300 + 4 * 900)
         #expect(abs(f.electricityUsd - f.used * 0.387) < 0.01)
         #expect(f.savedUsd.magnitude < 0.01)
-        #expect(f.demandKilowatts == 8)
+        // The kitchen in full, and half of the heat pump with it.
+        #expect(abs(f.demandKilowatts - 8 - Heating.load(f.heat!) / 2) < 1e-9)
+        #expect(f.billUsd > f.electricityUsd + f.waterUsd)
     }
 
     @Test func whatIsMadeIsEitherUsedOrSpare() {

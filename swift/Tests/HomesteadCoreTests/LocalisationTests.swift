@@ -47,6 +47,7 @@ struct LocalisationTests {
         all.formUnion(ClimateZone.allCases.map(\.rawValue.capitalized))
         all.formUnion(SoilType.allCases.map(\.rawValue.capitalized))
         all.formUnion(Compass.names)
+        all.formUnion(Year.titles + HeatSource.allCases.map(\.label) + ["Heating"])
         all.formUnion(ServiceKind.allCases.map(\.label) + ["Pipes & cables", "Street"])
         all.formUnion(Place.all.map(\.name))
         for region in RegulatoryRegion.allCases {

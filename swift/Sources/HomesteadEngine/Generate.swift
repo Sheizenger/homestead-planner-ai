@@ -16,9 +16,10 @@ public enum Generate {
     public static func label(for mode: PlanningMode) -> String { strategyLabels[mode]! }
 
     /// How much is wrong with a plan. Lower is better; a missing pool outweighs
-    /// any number of things standing a little close together.
+    /// several things standing a little close together, and so does a garden
+    /// cut to a flower bed.
     public static func faults(in layout: Layout) -> Int {
-        layout.warnings.reduce(0) { sum, warning in
+        layout.warnings.reduce(Int((shortfall(in: layout) * 40).rounded())) { sum, warning in
             switch warning.severity {
             case .critical: return sum + 100
             case .caution: return sum + 10
@@ -38,6 +39,10 @@ public enum Generate {
         }?.element
     }
 
+    /// How many starts a plan is worth. On a small plot the pieces only just go
+    /// together, and one try there costs next to nothing.
+    public static func tries(for plot: Plot) -> Int { Polygon.area(plot.boundary) < 1_600 ? 14 : 6 }
+
     /// `measurement` defaults to the corrected `.footprints` reading of every
     /// separation and setback rule. The golden fixtures pass `.centers` to pin
     /// the frozen web app's behaviour — see `Constraints.SeparationPolicy`.
@@ -46,20 +51,68 @@ public enum Generate {
         brief: Brief,
         mode: PlanningMode,
         seed: Int,
-        policy: Constraints.SeparationPolicy = .corrected
+        policy: Constraints.SeparationPolicy = .corrected,
+        keeping kept: [PlanObject] = []
     ) -> Layout {
         let region = plot.regulatoryRegion ?? .generic
         let extraction = TextParser.parse(brief.freeText)
         let mergedInputs = TextParser.merge(brief.structuredInputs, with: extraction)
-        let program = Sizing.buildProgram(mergedInputs, mode: mode)
-        var placed = Placement.placeObjects(plot: plot, program: program, mode: mode, seed: seed, region: region, policy: policy)
-        if policy == .corrected, !placed.unplaced.isEmpty {
-            // Keeping every distance spreads things out. On a small plot that
-            // can cost something its place, and leaving out the gazebo is a
-            // worse answer than standing it a little near the hens.
-            let closer = Placement.placeObjects(plot: plot, program: program, mode: mode, seed: seed, region: region, policy: policy, keepsEveryRule: false)
-            if closer.unplaced.count < placed.unplaced.count { placed = closer }
+        // What already stands, or was pinned where it is, is not built again.
+        let standing = Set(plot.existingObjects.map(\.type) + kept.map(\.typeId)), isHoused = !standing.isDisjoint(with: ObjectLibrary.houseTypeIDs)
+        let program = Sizing.buildProgram(mergedInputs, mode: mode).filter {
+            policy == .frozen || !(standing.contains($0.typeId) || isHoused && ObjectLibrary.houseTypeIDs.contains($0.typeId))
         }
+        func layout(_ packing: Placement.Packing) -> Layout {
+            // The land that can be built on: a river is not.
+            let taken = plot.existingObjects.map(\.transform) + kept.map(\.transform)
+            let ground = Polygon.area(plot.boundary) - (WaterfrontModel.bounds(of: plot).map { $0.width * $0.height } ?? 0)
+                - taken.reduce(0) { $0 + $1.width * $1.height }
+            let items = packing == .tight ? Sizing.fitted(program, to: ground) : program
+            var placed = Placement.placeObjects(plot: plot, program: items, mode: mode, seed: seed, region: region, policy: policy, packing: packing, keeping: kept)
+            if policy == .corrected {
+                placed.objects = noting(program, in: Placement.spread(placed.objects, program: program, plot: plot, region: region))
+            }
+            return assemble(placed, plot: plot, inputs: mergedInputs, mode: mode, seed: seed, region: region, policy: policy)
+        }
+        let roomy = layout(.roomy)
+        guard policy == .corrected, roomy.warnings.contains(where: { $0.ruleId == "capacity-overflow" }) || shortfall(in: roomy) > 0.5 else { return roomy }
+        // Keeping every distance spreads things out. On a small plot that
+        // costs something its place or the garden its ground, and that is a
+        // worse answer than standing the gazebo a little near the hens.
+        return best(of: [roomy, layout(.close), layout(.tight)]) ?? roomy
+    }
+
+    /// The plot with nothing on it but what is there already.
+    public static func asItStands(plot: Plot, brief: Brief, mode: PlanningMode) -> Layout {
+        let region = plot.regulatoryRegion ?? .generic
+        let placed = Placement.placeObjects(plot: plot, program: [], mode: mode, seed: 0, region: region)
+        return assemble(placed, plot: plot, inputs: TextParser.merge(brief.structuredInputs, with: TextParser.parse(brief.freeText)), mode: mode, seed: 0, region: region, policy: .corrected)
+    }
+
+    /// How many beds' worth of what was asked for there was no ground for.
+    static func shortfall(in layout: Layout) -> Double {
+        layout.objects.reduce(0) { sum, object in
+            guard let asked = object.metadata["askedArea"]?.doubleValue, asked > 0 else { return sum }
+            return sum + max(0, 1 - object.transform.width * object.transform.height / asked)
+        }
+    }
+
+    /// Writes on every bed that came out smaller what was asked for.
+    private static func noting(_ program: [Sizing.ProgramItem], in objects: [PlanObject]) -> [PlanObject] {
+        objects.map { object in
+            guard object.category == .foodAnnual || object.category == .foodPerennial,
+                  let asked = program.first(where: { $0.typeId == object.typeId }).map({ $0.size.width * $0.size.height }),
+                  object.transform.width * object.transform.height < asked * 0.95 else { return object }
+            var object = object
+            object.metadata["askedArea"] = .number(asked.rounded())
+            return object
+        }
+    }
+
+    private static func assemble(
+        _ placed: Placement.Result, plot: Plot, inputs mergedInputs: StructuredInputs, mode: PlanningMode, seed: Int,
+        region: RegulatoryRegion, policy: Constraints.SeparationPolicy
+    ) -> Layout {
         let paths = PathsAndFences.synthesizePaths(objects: placed.objects, plot: plot, policy: policy)
         let fences = PathsAndFences.synthesizeFences(objects: placed.objects, plot: plot, policy: policy)
         let zones = FutureExpansionZone.build(plot: plot, objects: placed.objects, mode: mode, policy: policy)

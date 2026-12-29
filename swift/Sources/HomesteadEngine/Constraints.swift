@@ -47,8 +47,7 @@ public struct BoundarySetback: Equatable, Sendable {
 /// before relying on it for real construction.
 public enum RegulatoryRegion: String, CaseIterable, Codable, Sendable {
     case generic
-    /// Russia/CIS — SanPiN/SP planning distances for a rural or garden
-    /// plot (SP 53.13330 and the fire-safety separations in SP 4.13130).
+    /// Russia: the sanitary distances of SP 53.13330 for a garden plot.
     case ruSanPiN = "ru-sanpin"
     /// Germany — `Abstandsflächenrecht`, the building-to-boundary setback
     /// each `Landesbauordnung` sets, which actually scales with wall
@@ -59,6 +58,8 @@ public enum RegulatoryRegion: String, CaseIterable, Codable, Sendable {
     /// (Plan General de Ordenación Urbana) typically sets for detached
     /// rural/residential construction; varies by municipality.
     case esGeneric = "es-generic"
+    /// The United States, where it is the county and the state that decide.
+    case usGeneric = "us-generic"
 }
 
 public enum Constraints {
@@ -485,29 +486,46 @@ public enum Constraints {
             return ([], [], [], [])
 
         case .ruSanPiN:
-            // Replaces the generic flat 8 m fire-separation guidance: SP
-            // 4.13130 actually tiers this by both buildings' construction
-            // class (roughly 6 m masonry-masonry, 8-10 m one timber, 15 m
-            // both timber). This planner has no construction-material field
-            // on objects to pick a tier with, so it uses the conservative
-            // both-timber case as a single number rather than guess a
-            // lighter one that could be wrong for an actual wooden shed.
+            // Between buildings on one plot SP 4.13130 sets no fire distance:
+            // its 6-15 m are for the neighbour's. What is left is sanitary,
+            // from SP 53.13330, and it is what decides a plan on 600 m².
+            func apart(_ id: String, _ subject: [String], _ related: [String], _ metres: Double, _ message: String) -> Constraint {
+                Constraint(id: id, kind: .separation, subjectTypes: subject, relatedTypes: related, minDistance: metres, maxDistance: nil, hard: false, severity: .caution, message: message)
+            }
             return (
-                ["fire-house-outbuilding-separation"],
+                ["fire-house-outbuilding-separation", "fire-outbuilding-mutual-separation", "animal-residential-separation", "well-tank-water-quality"],
                 [
-                    Constraint(
-                        id: "ru-sanpin-fire-house-outbuilding-separation",
-                        kind: .safety,
-                        subjectTypes: ["house", "house-l"],
-                        relatedTypes: ["barn", "shed", "woodshed", "goat-shelter", "poultry-coop", "banya", "smokehouse"],
-                        minDistance: 15,
-                        maxDistance: nil,
-                        hard: false,
-                        severity: .caution,
-                        message: "SanPiN/SP 4.13130 planning guidance: fire separation between a house and this outbuilding runs roughly 6-15 m depending on both buildings' construction class (about 6 m if both are non-combustible, up to 15 m if both are timber). This is an orientation using the conservative all-timber figure, not certified compliance — confirm the distance for your actual materials against the current SP 4.13130 text before building."
-                    ),
+                    apart("ru-animals-house", ["goat-shelter", "goat-paddock", "poultry-coop"], ["house", "house-l"], 12, "SP 53.13330 keeps animals at least 12 m from the house."),
+                    apart("ru-banya-house", ["banya"], ["house", "house-l"], 8, "SP 53.13330 keeps a bathhouse at least 8 m from the house."),
+                    apart("ru-well-compost", ["well"], ["compost"], 8, "SP 53.13330 keeps compost at least 8 m from the well."),
+                    apart("ru-septic-house", ["septic"], ["house", "house-l"], 5, "A septic tank is usually kept at least 5 m from the foundations."),
                 ],
-                [], []
+                ["setback-outbuilding"],
+                [
+                    BoundarySetback(id: "ru-setback-animals", appliesTo: ["animal"], minDistanceM: 4, severity: .caution, message: "is closer to the neighbours than the 4 m SP 53.13330 asks for animals."),
+                    BoundarySetback(id: "ru-setback-outbuilding", appliesTo: ["storage", "banya", "garage"], minDistanceM: 1, severity: .caution, message: "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings."),
+                ]
+            )
+
+        case .usGeneric:
+            // There is no national figure: zoning is the county's and the
+            // septic code the state's. These are the common ones.
+            func apart(_ id: String, _ subject: [String], _ related: [String], _ metres: Double, _ kind: ConstraintKind, _ message: String) -> Constraint {
+                Constraint(id: id, kind: kind, subjectTypes: subject, relatedTypes: related, minDistance: metres, maxDistance: nil, hard: false, severity: .caution, message: message)
+            }
+            let outbuildings = ["barn", "shed", "woodshed", "goat-shelter", "poultry-coop", "banya", "smokehouse"]
+            return (
+                ["fire-house-outbuilding-separation", "fire-outbuilding-mutual-separation"],
+                [
+                    apart("us-fire-house-outbuilding", ["house", "house-l"], outbuildings, 3, .safety, "Most US codes want about 10 ft (3 m) between a house and an outbuilding, or a fire-rated wall. Check with the county."),
+                    apart("us-fire-outbuilding-mutual", outbuildings, outbuildings, 3, .safety, "Most US codes want about 10 ft (3 m) between outbuildings, or a fire-rated wall. Check with the county."),
+                    apart("us-well-drainfield", ["well"], ["septic"], 30, .separation, "Most US states want 100 ft (30 m) between a private well and a septic drain field. Check the state’s septic code."),
+                ],
+                ["setback-outbuilding", "setback-septic"],
+                [
+                    BoundarySetback(id: "us-setback-outbuilding", appliesTo: ["storage", "animal", "banya"], minDistanceM: 1.5, severity: .caution, message: "is closer to the property line than the 5 ft (1.5 m) most US zoning asks for outbuildings."),
+                    BoundarySetback(id: "us-setback-septic", appliesTo: ["septic"], minDistanceM: 3, severity: .caution, message: "is closer to the property line than the 10 ft (3 m) most US septic codes ask for."),
+                ]
             )
 
         case .deGeneric:

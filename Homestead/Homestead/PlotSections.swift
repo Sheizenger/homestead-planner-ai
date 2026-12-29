@@ -35,6 +35,10 @@ struct PlotSection: View {
             if isDrawn { drawn } else { measured }
             Button(isDrawn ? L("Change the outline…") : L("Draw any shape…"), systemImage: "skew") { workspace.chooseLand(on: isPlaced ? .map : .paper) }
             Button(isPlaced ? L("Move it on the map…") : L("Find a real plot…"), systemImage: "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
+            Button(L("Something already stands here…"), systemImage: "building.2") { workspace.setOutWhatStands() }
+            if !plot.existingObjects.isEmpty {
+                LabeledContent(L("Already there")) { Text(plot.existingObjects.count, format: .number) }
+            }
         }
     }
 

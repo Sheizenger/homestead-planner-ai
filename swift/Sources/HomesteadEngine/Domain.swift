@@ -151,6 +151,9 @@ public struct StructuredInputs: Equatable, Codable, Sendable {
     public var aestheticPreference: Double
     public var houseSizePreset: HouseSizePreset
     public var houseShape: HouseShape
+    /// `nil` is one storey, and whatever is usual to heat with here.
+    public var houseFloors: Int?
+    public var heating: HeatSource?
 
     public init(
         householdSize: Int = 2,
@@ -200,12 +203,15 @@ public struct ExistingObject: Equatable, Codable, Sendable {
     public var type: String
     public var transform: Transform
     public var label: String
+    /// Of a house with more than one storey.
+    public var floors: Int?
 
-    public init(id: String, type: String, transform: Transform, label: String) {
+    public init(id: String, type: String, transform: Transform, label: String, floors: Int? = nil) {
         self.id = id
         self.type = type
         self.transform = transform
         self.label = label
+        self.floors = floors
     }
 }
 
@@ -221,13 +227,15 @@ public struct Site: Equatable, Codable, Sendable {
     /// Millimetres a year, and what a kilowatt of panels gives in a year.
     public var rainMm: Double?
     public var sunHours: Double?
+    /// Mean temperature of each month, January first.
+    public var warmth: [Double]?
 
     public init(
         name: String, latitude: Double? = nil, longitude: Double? = nil, freezing: Double,
-        country: String? = nil, rainMm: Double? = nil, sunHours: Double? = nil
+        country: String? = nil, rainMm: Double? = nil, sunHours: Double? = nil, warmth: [Double]? = nil
     ) {
         self.name = name; self.latitude = latitude; self.longitude = longitude; self.freezing = freezing
-        self.country = country; self.rainMm = rainMm; self.sunHours = sunHours
+        self.country = country; self.rainMm = rainMm; self.sunHours = sunHours; self.warmth = warmth
     }
 }
 

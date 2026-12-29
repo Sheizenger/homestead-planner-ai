@@ -64,15 +64,23 @@ struct SidebarView: View {
                 LabeledContent(L("People")) { Text(inputs.householdSize, format: .number) }
             }
             Picker(L("House"), selection: binding(\.houseSizePreset)) {
-                Text(L("Small")).tag(HouseSizePreset.small)
-                Text(L("Medium")).tag(HouseSizePreset.medium)
-                Text(L("Large")).tag(HouseSizePreset.large)
+                Text(sized(L("Small"), .small)).tag(HouseSizePreset.small)
+                Text(sized(L("Medium"), .medium)).tag(HouseSizePreset.medium)
+                Text(sized(L("Large"), .large)).tag(HouseSizePreset.large)
+            }
+            Picker(L("Storeys"), selection: Binding(get: { inputs.houseFloors ?? 1 }, set: { binding(\.houseFloors).wrappedValue = $0 > 1 ? $0 : nil })) {
+                Text(L("One")).tag(1)
+                Text(L("Two, on half the ground")).tag(2)
             }
             Picker(L("Shape"), selection: binding(\.houseShape)) {
                 Text(L("Straight")).tag(HouseShape.rect)
                 Text(L("L-shaped, with a courtyard")).tag(HouseShape.lshape)
             }
         }
+    }
+
+    private func sized(_ name: String, _ preset: HouseSizePreset) -> String {
+        name + " · " + Format.area(Sizing.houseArea(preset, shape: inputs.houseShape))
     }
 
     private var animals: some View {
@@ -125,9 +133,10 @@ struct SidebarView: View {
                 set: { region in workspace.store.edit(L("Change rules")) { model.updateRegulatoryRegion(region) } }
             )) {
                 Text(L("General")).tag(RegulatoryRegion.generic)
-                Text(L("Russia (SanPiN, SP)")).tag(RegulatoryRegion.ruSanPiN)
+                Text(L("Russia (SP 53.13330)")).tag(RegulatoryRegion.ruSanPiN)
                 Text(L("Germany")).tag(RegulatoryRegion.deGeneric)
                 Text(L("Spain")).tag(RegulatoryRegion.esGeneric)
+                Text(L("United States")).tag(RegulatoryRegion.usGeneric)
             }
             LabeledContent(L("Look")) {
                 Slider(value: binding(\.aestheticPreference), in: 0...100, step: 5) { EmptyView() } minimumValueLabel: { Text(L("Plain")) } maximumValueLabel: { Text(L("Decorative")) }

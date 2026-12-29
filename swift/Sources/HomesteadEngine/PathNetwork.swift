@@ -169,8 +169,10 @@ enum PathNetwork {
                     let p = Point(x: origin.x + (Double(c) + 0.5) * cell, y: origin.y + (Double(r) + 0.5) * cell)
                     if !Polygon.contains(p, polygon: plot.boundary) { base[r * columns + c] = PathNetwork.throughWater; continue }
                     // Not along the fence: room for the posts, and for a mower.
-                    let edge = min(p.x - bounds.minX, bounds.maxX - p.x, p.y - bounds.minY, bounds.maxY - p.y)
-                    if edge < 2.6 { base[r * columns + c] = edge < 1.6 ? 5 : 2.5 }
+                    // Closer than half a path's width it would be under the
+                    // fence itself: only the way in from the gate goes there.
+                    let edge = Polygon.distanceToBoundary(p, polygon: plot.boundary) ?? 0
+                    if edge < 2.6 { base[r * columns + c] = edge < 0.75 ? 40 : edge < 1.6 ? 5 : 2.5 }
                     if let water, p.x > water.minX, p.x < water.maxX, p.y > water.minY, p.y < water.maxY {
                         base[r * columns + c] = PathNetwork.throughWater
                     }

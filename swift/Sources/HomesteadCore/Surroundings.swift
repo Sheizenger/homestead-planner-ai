@@ -240,7 +240,7 @@ extension Surroundings {
             case .water: water += area("water")
             case let .cover(kind): cover += area(kind, within: 2)
             case let .building(height):
-                // What stands on the plot now is not on the plan.
+                // What stands on the plot itself is on the plan: `Standing`.
                 let middle = Point(x: points.reduce(0) { $0 + $1.x } / Double(points.count), y: points.reduce(0) { $0 + $1.y } / Double(points.count))
                 guard abs(middle.x - box.midX) < reach, abs(middle.y - box.midY) < reach, !Polygon.contains(middle, polygon: boundary), !points.contains(where: { Polygon.contains($0, polygon: boundary) }) else { continue }
                 buildings.append(Area(kind: "building", points: Self.tidy(points, within: 0.3), height: height))

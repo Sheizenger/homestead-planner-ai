@@ -155,6 +155,16 @@
         }
       }
     },
+    "%@ m³ stacked": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ м³ в поленнице"
+          }
+        }
+      }
+    },
     "%@ needs a fence round it.": {
       "extractionState": "manual",
       "localizations": {
@@ -173,6 +183,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@: нужна вода рядом, а на этом участке её нет. Добавьте берег или уберите объект из списка."
+          }
+        }
+      }
+    },
+    "%@ of house need about %@ kWh of heat a year, and %@ kW on the coldest days.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На %@ дома уходит около %@ кВт·ч тепла в год, в самые холодные дни нужно %@ кВт."
+          }
+        }
+      }
+    },
+    "%@ of the beds you asked for found no room. It gives %@ back to the garden.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ грядок не поместились. Второй этаж вернёт огороду %@."
           }
         }
       }
@@ -239,6 +269,27 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дом, огород и несколько кур"
+          }
+        }
+      }
+    },
+    "A second storey": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Второй этаж"
+          }
+        }
+      }
+    },
+    "A septic tank is usually kept at least 5 m from the foundations.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Септик обычно ставят не ближе 5 м от фундамента."
           }
         }
       }
@@ -342,6 +393,16 @@
         }
       }
     },
+    "Add what already stands, put each thing where it is, and switch on “Already there”. Then make a plan round it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавьте то, что уже стоит, поставьте на своё место и включите «Уже стоит». Потом составьте план вокруг этого."
+          }
+        }
+      }
+    },
     "Add…": {
       "extractionState": "manual",
       "localizations": {
@@ -415,6 +476,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вдоль дороги"
+          }
+        }
+      }
+    },
+    "Already there": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже стоит"
           }
         }
       }
@@ -558,6 +629,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вокруг участка"
+          }
+        }
+      }
+    },
+    "As it is now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как сейчас"
           }
         }
       }
@@ -881,6 +962,16 @@
         }
       }
     },
+    "Bring in the grain": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать зерно"
+          }
+        }
+      }
+    },
     "Bucharest": {
       "extractionState": "manual",
       "localizations": {
@@ -921,6 +1012,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Постройки и системы"
+          }
+        }
+      }
+    },
+    "Built on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Застроено"
           }
         }
       }
@@ -1046,6 +1147,16 @@
         }
       }
     },
+    "Change the heating": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смена отопления"
+          }
+        }
+      }
+    },
     "Change the outline…": {
       "extractionState": "manual",
       "localizations": {
@@ -1097,6 +1208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменение берега"
+          }
+        }
+      }
+    },
+    "Change what it is": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смена типа постройки"
           }
         }
       }
@@ -1218,6 +1339,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Климат"
+          }
+        }
+      }
+    },
+    "Close the pool for winter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Законсервировать бассейн на зиму"
           }
         }
       }
@@ -1398,6 +1529,16 @@
         }
       }
     },
+    "Cut and stack firewood": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наколоть и сложить дрова"
+          }
+        }
+      }
+    },
     "Cutting the hedge": {
       "extractionState": "manual",
       "localizations": {
@@ -1552,6 +1693,16 @@
         }
       }
     },
+    "Do it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать"
+          }
+        }
+      }
+    },
     "Dock": {
       "extractionState": "manual",
       "localizations": {
@@ -1607,6 +1758,16 @@
         }
       }
     },
+    "Drain the garden pipes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Слить воду из садовых труб"
+          }
+        }
+      }
+    },
     "Drains": {
       "extractionState": "manual",
       "localizations": {
@@ -1647,6 +1808,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нарисовать участок"
+          }
+        }
+      }
+    },
+    "Drawing for CAD (DXF)…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чертёж для САПР (DXF)…"
           }
         }
       }
@@ -1695,6 +1866,16 @@
         }
       }
     },
+    "Electric heaters": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Электрообогреватели"
+          }
+        }
+      }
+    },
     "Electrical safety codes require clearance between pools and mains-connected electrical equipment.": {
       "extractionState": "manual",
       "localizations": {
@@ -1717,6 +1898,16 @@
         }
       }
     },
+    "Empty the septic tank": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откачать септик"
+          }
+        }
+      }
+    },
     "Energy": {
       "extractionState": "manual",
       "localizations": {
@@ -1735,6 +1926,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт"
+          }
+        }
+      }
+    },
+    "Export Drawing (DXF)…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт чертежа (DXF)…"
           }
         }
       }
@@ -1860,6 +2061,16 @@
         }
       }
     },
+    "Fill and start the pool": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Наполнить и запустить бассейн"
+          }
+        }
+      }
+    },
     "Fill in the form": {
       "extractionState": "manual",
       "localizations": {
@@ -1915,6 +2126,16 @@
         }
       }
     },
+    "Firewood": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дрова"
+          }
+        }
+      }
+    },
     "Fit the plot": {
       "extractionState": "manual",
       "localizations": {
@@ -1959,6 +2180,16 @@
         }
       }
     },
+    "Food would go from %@ of the year to %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своей еды станет не %@ года, а %@."
+          }
+        }
+      }
+    },
     "Footprints": {
       "extractionState": "manual",
       "localizations": {
@@ -1966,6 +2197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Размеры построек"
+          }
+        }
+      }
+    },
+    "For a house insulated as new ones have to be. An old one takes twice as much.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для дома, утеплённого по нормам для новых. Старому нужно вдвое больше."
           }
         }
       }
@@ -2366,6 +2607,26 @@
         }
       }
     },
+    "Heat pump": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тепловой насос"
+          }
+        }
+      }
+    },
+    "Heating": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отопление"
+          }
+        }
+      }
+    },
     "Hedge": {
       "extractionState": "manual",
       "localizations": {
@@ -2553,6 +2814,16 @@
         }
       }
     },
+    "It is": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что это"
+          }
+        }
+      }
+    },
     "It may not be a homestead plan, or it was made by a newer version.": {
       "extractionState": "manual",
       "localizations": {
@@ -2630,6 +2901,16 @@
         }
       }
     },
+    "Kept in its place on every plan, and left out of the cost": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остаётся на своём месте в каждом плане и не входит в смету"
+          }
+        }
+      }
+    },
     "Khabarovsk": {
       "extractionState": "manual",
       "localizations": {
@@ -2648,6 +2929,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Харьков"
+          }
+        }
+      }
+    },
+    "Kids are born, milk begins": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Окот, начинается молоко"
           }
         }
       }
@@ -2806,6 +3097,16 @@
         }
       }
     },
+    "Lengths in %@. Print at full size to measure from it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размеры в %@. Чтобы мерить по чертежу, печатайте в 100 %%."
+          }
+        }
+      }
+    },
     "Level ground": {
       "extractionState": "manual",
       "localizations": {
@@ -2813,6 +3114,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ровный участок"
+          }
+        }
+      }
+    },
+    "Lift the potatoes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкопать картофель"
           }
         }
       }
@@ -2927,6 +3238,16 @@
         }
       }
     },
+    "Look into the hives": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осмотреть ульи"
+          }
+        }
+      }
+    },
     "Los Angeles": {
       "extractionState": "manual",
       "localizations": {
@@ -2971,6 +3292,16 @@
         }
       }
     },
+    "Mains gas": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Магистральный газ"
+          }
+        }
+      }
+    },
     "Make a plan": {
       "extractionState": "manual",
       "localizations": {
@@ -2989,6 +3320,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ещё один вариант"
+          }
+        }
+      }
+    },
+    "Make hay": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заготовить сено"
           }
         }
       }
@@ -3191,6 +3532,39 @@
         }
       }
     },
+    "Most US codes want about 10 ft (3 m) between a house and an outbuilding, or a fire-rated wall. Check with the county.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В США между домом и постройкой обычно требуют около 3 м (10 футов) или огнестойкую стену. Уточните в округе."
+          }
+        }
+      }
+    },
+    "Most US codes want about 10 ft (3 m) between outbuildings, or a fire-rated wall. Check with the county.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В США между постройками обычно требуют около 3 м (10 футов) или огнестойкую стену. Уточните в округе."
+          }
+        }
+      }
+    },
+    "Most US states want 100 ft (30 m) between a private well and a septic drain field. Check the state’s septic code.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В большинстве штатов от колодца до поля фильтрации требуют 30 м (100 футов). Уточните нормы штата."
+          }
+        }
+      }
+    },
     "Most berries prefer it cooler and wetter than it is here.": {
       "extractionState": "manual",
       "localizations": {
@@ -3286,6 +3660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Мой участок"
+          }
+        }
+      }
+    },
+    "N": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С"
           }
         }
       }
@@ -3411,6 +3795,16 @@
         }
       }
     },
+    "No frost from about %@ to %@: %lld days.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без заморозков примерно с %@ по %@: %lld дн."
+          }
+        }
+      }
+    },
     "No small move fixes that. Try another plan, or a bigger plot.": {
       "extractionState": "manual",
       "localizations": {
@@ -3473,6 +3867,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не выбран"
+          }
+        }
+      }
+    },
+    "Not there yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё не стоит"
+          }
+        }
+      }
+    },
+    "Nothing here needs a season.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сезонных работ здесь нет."
           }
         }
       }
@@ -3609,6 +4023,16 @@
         }
       }
     },
+    "One": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Один"
+          }
+        }
+      }
+    },
     "Open ground": {
       "extractionState": "manual",
       "localizations": {
@@ -3726,6 +4150,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обзор"
+          }
+        }
+      }
+    },
+    "Own power would go from %@ of the year to %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своего электричества станет не %@ годового расхода, а %@."
           }
         }
       }
@@ -3884,6 +4318,56 @@
         }
       }
     },
+    "Pick the berries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собирать ягоды"
+          }
+        }
+      }
+    },
+    "Pick the fruit": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собирать фрукты"
+          }
+        }
+      }
+    },
+    "Pick the grapes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собрать виноград"
+          }
+        }
+      }
+    },
+    "Pick the vegetables": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собирать овощи"
+          }
+        }
+      }
+    },
+    "Pick tomatoes and cucumbers": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собирать помидоры и огурцы"
+          }
+        }
+      }
+    },
     "Picket fence": {
       "extractionState": "manual",
       "localizations": {
@@ -4001,6 +4485,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Созданные планы"
+          }
+        }
+      }
+    },
+    "Plant out seedlings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высадить рассаду в грядки"
+          }
+        }
+      }
+    },
+    "Plant out under glass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высадить рассаду в теплицу"
+          }
+        }
+      }
+    },
+    "Plant the potatoes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посадить картофель"
           }
         }
       }
@@ -4155,6 +4669,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Цены"
+          }
+        }
+      }
+    },
+    "Prune the berries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обрезать ягодники"
+          }
+        }
+      }
+    },
+    "Prune the fruit trees": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обрезать плодовые деревья"
+          }
+        }
+      }
+    },
+    "Prune the vines": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обрезать виноград"
           }
         }
       }
@@ -4489,13 +5033,46 @@
         }
       }
     },
-    "Russia (SanPiN, SP)": {
+    "Russia (SP 53.13330)": {
       "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Россия (СанПиН, СП)"
+            "value": "Россия (СП 53.13330)"
+          }
+        }
+      }
+    },
+    "SP 53.13330 keeps a bathhouse at least 8 m from the house.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По СП 53.13330 баня стоит не ближе 8 м от дома."
+          }
+        }
+      }
+    },
+    "SP 53.13330 keeps animals at least 12 m from the house.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По СП 53.13330 животных держат не ближе 12 м от дома."
+          }
+        }
+      }
+    },
+    "SP 53.13330 keeps compost at least 8 m from the well.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По СП 53.13330 компост держат не ближе 8 м от колодца."
           }
         }
       }
@@ -4551,17 +5128,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сан-Франциско"
-          }
-        }
-      }
-    },
-    "SanPiN/SP 4.13130 planning guidance: fire separation between a house and this outbuilding runs roughly 6-15 m depending on both buildings' construction class (about 6 m if both are non-combustible, up to 15 m if both are timber). This is an orientation using the conservative all-timber figure, not certified compliance — confirm the distance for your actual materials against the current SP 4.13130 text before building.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "По СП 4.13130 противопожарное расстояние между домом и этой постройкой — примерно 6–15 м: около 6 м, если обе негорючие, и до 15 м, если обе деревянные. Здесь взята цифра для дерева. Это ориентир, перед стройкой сверьтесь с действующим текстом СП."
           }
         }
       }
@@ -4639,6 +5205,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сохранено: %@"
+          }
+        }
+      }
+    },
+    "Saves about %@ a year.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экономит около %@ в год."
           }
         }
       }
@@ -4731,6 +5307,16 @@
         }
       }
     },
+    "Set out what’s there": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расставить то, что стоит"
+          }
+        }
+      }
+    },
     "Seville": {
       "extractionState": "manual",
       "localizations": {
@@ -4815,6 +5401,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сторон"
+          }
+        }
+      }
+    },
+    "Site plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "План участка"
           }
         }
       }
@@ -4951,6 +5547,16 @@
         }
       }
     },
+    "Something already stands here…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Здесь уже что-то стоит…"
+          }
+        }
+      }
+    },
     "South": {
       "extractionState": "manual",
       "localizations": {
@@ -4980,6 +5586,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Юго-запад"
+          }
+        }
+      }
+    },
+    "Sow carrots, onions and peas": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посеять морковь, лук и горох"
+          }
+        }
+      }
+    },
+    "Sow salads and herbs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеять салат и зелень"
+          }
+        }
+      }
+    },
+    "Sow seedlings indoors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посеять рассаду дома"
+          }
+        }
+      }
+    },
+    "Sow the grain": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посеять зерно"
           }
         }
       }
@@ -5083,6 +5729,16 @@
         }
       }
     },
+    "Storeys": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этажи"
+          }
+        }
+      }
+    },
     "Straight": {
       "extractionState": "manual",
       "localizations": {
@@ -5138,6 +5794,16 @@
         }
       }
     },
+    "Sweep the chimney, check the heating": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почистить дымоход, проверить отопление"
+          }
+        }
+      }
+    },
     "Swimming pool is a long way from the house — a wet walk, and nobody can keep an eye on it.": {
       "extractionState": "manual",
       "localizations": {
@@ -5189,6 +5855,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обратите внимание"
+          }
+        }
+      }
+    },
+    "Take the advice": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Принять совет"
+          }
+        }
+      }
+    },
+    "Take the honey": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откачать мёд"
           }
         }
       }
@@ -5391,6 +6077,16 @@
         }
       }
     },
+    "The map shows buildings on the plot, and they are on the plan: %lld. Select one to say what it is, or that it isn’t there.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На карте на участке есть постройки, они уже на плане: %lld. Выберите постройку, чтобы уточнить, что это, или отметить, что её нет."
+          }
+        }
+      }
+    },
     "The plan is %lld%% bigger than the plot.": {
       "extractionState": "manual",
       "localizations": {
@@ -5468,6 +6164,16 @@
         }
       }
     },
+    "The year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Год на участке"
+          }
+        }
+      }
+    },
     "There is no free ground left for that.": {
       "extractionState": "manual",
       "localizations": {
@@ -5475,6 +6181,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для этого не осталось свободного места."
+          }
+        }
+      }
+    },
+    "There was room for this much. %@ would feed everyone as you asked.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поместилось столько. Чтобы хватило всем, как вы просили, нужно %@."
           }
         }
       }
@@ -5629,6 +6345,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Тверь"
+          }
+        }
+      }
+    },
+    "Two": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Два"
+          }
+        }
+      }
+    },
+    "Two, on half the ground": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Два, вдвое меньше пятно"
           }
         }
       }
@@ -6084,6 +6820,26 @@
         }
       }
     },
+    "What was locked stayed where it was: %lld.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закреплённое осталось на месте: %lld."
+          }
+        }
+      }
+    },
+    "What would help": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что улучшит план"
+          }
+        }
+      }
+    },
     "What would you like to build?": {
       "extractionState": "manual",
       "localizations": {
@@ -6183,17 +6939,6 @@
         }
       }
     },
-    "Without electric heating.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Без электрического отопления."
-          }
-        }
-      }
-    },
     "Without heating the house. What is spare is sold or lost, depending on your grid.": {
       "extractionState": "manual",
       "localizations": {
@@ -6201,6 +6946,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Без отопления дома. Излишек продаётся или пропадает — зависит от вашей сети."
+          }
+        }
+      }
+    },
+    "Without heating: that is under Services.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без отопления: оно на вкладке «Сети»."
           }
         }
       }
@@ -6392,6 +7147,16 @@
         }
       }
     },
+    "a year for power, water and heat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в год за свет, воду и тепло"
+          }
+        }
+      }
+    },
     "all from the grid": {
       "extractionState": "manual",
       "localizations": {
@@ -6399,6 +7164,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "всё из сети"
+          }
+        }
+      }
+    },
+    "already there": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "уже стоит"
           }
         }
       }
@@ -6524,6 +7299,50 @@
         }
       }
     },
+    "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к соседям, чем 1 м, который СП 53.13330 требует для хозпостроек."
+          }
+        }
+      }
+    },
+    "is closer to the neighbours than the 4 m SP 53.13330 asks for animals.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к соседям, чем 4 м, которые СП 53.13330 требует для построек с животными."
+          }
+        }
+      }
+    },
+    "is closer to the property line than the 10 ft (3 m) most US septic codes ask for.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к границе, чем 3 м (10 футов), обычные для септика в США."
+          }
+        }
+      }
+    },
+    "is closer to the property line than the 5 ft (1.5 m) most US zoning asks for outbuildings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ": ближе к границе, чем 1,5 м (5 футов), обычные для построек в США."
+          }
+        }
+      }
+    },
     "m": {
       "extractionState": "manual",
       "localizations": {
@@ -6608,6 +7427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "от годового расхода"
+          }
+        }
+      }
+    },
+    "on the roof": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "на крыше"
           }
         }
       }

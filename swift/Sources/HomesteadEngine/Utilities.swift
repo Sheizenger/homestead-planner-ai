@@ -44,7 +44,9 @@ public struct UtilityFigures: Equatable, Sendable {
     public let savedUsd: Double
 
     public var installUsd: Double { runs.reduce(0) { $0 + $1.installUsd } }
-    public var billUsd: Double { electricityUsd + waterUsd }
+    /// Of the house, when there is one.
+    public let heat: HeatFigures?
+    public var billUsd: Double { electricityUsd + waterUsd + (heat?.chosen.usd ?? 0) }
 }
 
 /// US dollars for a kilowatt-hour, and for a cubic metre of water in and out.
@@ -95,7 +97,7 @@ public enum Utilities {
         }
     }
 
-    public static func figures(objects: [PlanObject], plot: Plot, services: [ServiceLine], statistics: PlanStatistics, household: Int, region: CostRegion) -> UtilityFigures {
+    public static func figures(objects: [PlanObject], plot: Plot, services: [ServiceLine], statistics: PlanStatistics, household: Int, region: CostRegion, heating: HeatSource? = nil) -> UtilityFigures {
         let runs = ServiceKind.allCases.compactMap { kind -> UtilityFigures.Run? in
             let lines = services.filter { $0.kind == kind }
             guard !lines.isEmpty else { return nil }
@@ -122,6 +124,8 @@ public enum Utilities {
                 loads.append(.init(key: object.typeId, label: ObjectLibrary[object.typeId]?.label ?? object.typeId, kilowatts: kilowatts))
             }
         }
+        let heat = Heating.figures(objects: objects, plot: plot, source: heating, region: region)
+        if let heat, Heating.load(heat) > 0 { loads.append(.init(key: "heating", label: "Heating", kilowatts: Heating.load(heat))) }
         loads.sort { $0.kilowatts > $1.kilowatts }
         // The largest in full, and half of the others with it.
         let demand = (loads.first?.kilowatts ?? 0) + loads.dropFirst().reduce(0) { $0 + $1.kilowatts } * 0.5
@@ -150,7 +154,8 @@ public enum Utilities {
             made: energy.produced, used: energy.used, bought: bought, spare: max(0, energy.produced - own),
             waterBought: waterBought,
             electricityUsd: electricityUsd, waterUsd: waterUsd,
-            savedUsd: energy.used * tariff.power + water.demand * tariff.water - electricityUsd - waterUsd
+            savedUsd: energy.used * tariff.power + water.demand * tariff.water - electricityUsd - waterUsd,
+            heat: heat
         )
     }
 }

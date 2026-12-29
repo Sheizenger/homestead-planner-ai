@@ -28,7 +28,9 @@ function house(b, c) {
   const look = HOUSES[Math.floor(c.roll() * HOUSES.length)];
   const siding = mat.siding(look.wall), roof = mat.shingle(look.roof), trim = mat.trim();
   const porch = clamp(c.d * 0.17, 1.2, 2);
-  const w = c.w - 0.7, d = c.d - 0.7 - porch, wall = clamp(2.75 + d * 0.09, 3, 3.8), rise = (d / 2) * 0.84;
+  const w = c.w - 0.7, d = c.d - 0.7 - porch, first = clamp(2.75 + d * 0.09, 3, 3.8), rise = (d / 2) * 0.84;
+  // A second storey is the first again, a little lower, under the same roof.
+  const upper = c.object.floors > 1 ? 2.75 : 0, wall = first + upper;
   b.at(0, 0, -porch / 2, 0, () => {
     const base = plinth(b, c, w + 0.16, d + 0.16, 0.42);
     gabled(b, { w, d, wall, rise, along: 'x', base, walls: siding, roof, trim, over: 0.5, gableOver: 0.45 });
@@ -40,19 +42,21 @@ function house(b, c) {
         const bays = Math.max(1, Math.floor((width / 2 - 1.3) / 2.3));
         for (let i = 0; i < bays; i += 1) for (const s of [-1, 1]) {
           windowAt(b, s * (1.35 + (width / 2 - 1.7) * (i + 0.6) / bays), 0.85, 1.05, 1.4, { shutters });
+          if (upper) windowAt(b, s * (1.35 + (width / 2 - 1.7) * (i + 0.6) / bays), first + 0.75, 1.05, 1.3, { shutters });
         }
+        if (upper) windowAt(b, 0, first + 0.75, 1.05, 1.3, { shutters });
       });
       walls(b, w, d, [2], (width) => {
         const n = Math.max(2, Math.round(width / 3));
-        for (let i = 0; i < n; i += 1) windowAt(b, (i - (n - 1) / 2) * (width - 1.6) / n, 0.85, 1.1, 1.3);
+        for (let i = 0; i < n; i += 1) for (const y of upper ? [0, first - 0.1] : [0]) windowAt(b, (i - (n - 1) / 2) * (width - 1.6) / n, y + 0.85, 1.1, 1.3);
       });
       walls(b, w, d, [1, 3], (width) => {
-        for (const s of [-1, 1]) windowAt(b, s * width * 0.24, 0.85, 1, 1.35, { shutters });
+        for (const s of [-1, 1]) for (const y of upper ? [0, first - 0.1] : [0]) windowAt(b, s * width * 0.24, y + 0.85, 1, 1.35, { shutters });
         if (rise > 2) windowAt(b, 0, wall + 0.35, 0.95, 1.15);
       });
       // Dormers, one over each front bay.
       const pitch = rise / (d / 2);
-      const n = c.panels === 1 ? 0 : w > 9 ? 2 : 1;
+      const n = upper || c.panels === 1 ? 0 : w > 9 ? 2 : 1;
       for (let i = 0; i < n; i += 1) {
         const x = n === 1 ? 0 : (i ? 1 : -1) * w * 0.27, out = d / 2 - 0.55, y = wall + 0.55 * pitch - 0.1;
         const deep = Math.min(1.45 / pitch + 0.55, d / 2 - 0.4);
@@ -95,7 +99,9 @@ function house(b, c) {
 function houseL(b, c) {
   const look = HOUSES[Math.floor(c.roll() * HOUSES.length)];
   const siding = mat.siding(look.wall), roof = mat.shingle(look.roof), trim = mat.trim();
-  const wing = Math.min(c.w, c.d) * 0.45, wall = 3.1, rise = (wing / 2) * 0.86, base = 0.42, o = 0.2;
+  const wing = Math.min(c.w, c.d) * 0.45, first = 3.1, upper = c.object.floors > 1 ? 2.75 : 0, wall = first + upper, rise = (wing / 2) * 0.86, base = 0.42, o = 0.2;
+  // The same row of windows on each storey.
+  const storeys = upper ? [0, first - 0.1] : [0], rows = (x, y, w, h, more) => { for (const up of storeys) windowAt(b, x, y + up, w, h, more); };
   const nz = -c.d / 2 + wing / 2, wx = -c.w / 2 + wing / 2;
   const bar = (w, d, x, z) => b.box(mat.stone(), w, base - c.low + 0.25, d, x, c.low - 0.25, z);
   bar(c.w - o, wing - o + 0.12, 0, nz);
@@ -113,15 +119,19 @@ function houseL(b, c) {
     doorAt(b, -court * 0.28, 1.02, 2.12, { door: mat.boards(look.door), glazed: true });
     // As many glass doors as the wall right of the entrance really has room for.
     const free = court * 0.78 - 1.15, n = Math.max(1, Math.floor(free / 2)), left = court * -0.28 + 0.75;
-    for (let i = 0; i < n; i += 1) windowAt(b, left + free * (i + 0.5) / n, 0.15, Math.min(1.6, free / n - 0.4), 2.1, { sill: false });
+    for (let i = 0; i < n; i += 1) {
+      windowAt(b, left + free * (i + 0.5) / n, 0.15, Math.min(1.6, free / n - 0.4), 2.1, { sill: false });
+      if (upper) windowAt(b, left + free * (i + 0.5) / n, first + 0.75, Math.min(1.1, free / n - 0.4), 1.3);
+    }
+    if (upper) windowAt(b, -court * 0.28, first + 0.75, 1, 1.3);
   });
   face(-c.w / 2 + wing - o / 2, (wing) / 2, Math.PI / 2, () => {
-    for (let i = 0; i < Math.max(1, Math.floor((c.d - wing) / 2.8)); i += 1) windowAt(b, (i - (Math.floor((c.d - wing) / 2.8) - 1) / 2) * 2.4, 0.75, 1.1, 1.4);
+    for (let i = 0; i < Math.max(1, Math.floor((c.d - wing) / 2.8)); i += 1) rows((i - (Math.floor((c.d - wing) / 2.8) - 1) / 2) * 2.4, 0.75, 1.1, 1.4);
   });
-  face(wx, c.d / 2 - o, 0, () => { windowAt(b, 0, 0.8, 1.5, 1.45, { shutters }); windowAt(b, 0, wall + 0.2, 0.85, 0.95); });
-  face(0, -c.d / 2 + o / 2, Math.PI, () => { for (let x = -c.w / 2 + 1.8; x < c.w / 2 - 1; x += 2.7) windowAt(b, x, 0.85, 1.05, 1.3); });
-  face(-c.w / 2 + o / 2, 0, -Math.PI / 2, () => { for (let x = -c.d / 2 + 1.8; x < c.d / 2 - 1; x += 2.7) windowAt(b, x, 0.85, 1.05, 1.3); });
-  face(c.w / 2 - o, nz, Math.PI / 2, () => { windowAt(b, 0, 0.8, 1.3, 1.4, { shutters }); windowAt(b, 0, wall + 0.2, 0.85, 0.95); });
+  face(wx, c.d / 2 - o, 0, () => { rows(0, 0.8, 1.5, 1.45, { shutters }); windowAt(b, 0, wall + 0.2, 0.85, 0.95); });
+  face(0, -c.d / 2 + o / 2, Math.PI, () => { for (let x = -c.w / 2 + 1.8; x < c.w / 2 - 1; x += 2.7) rows(x, 0.85, 1.05, 1.3); });
+  face(-c.w / 2 + o / 2, 0, -Math.PI / 2, () => { for (let x = -c.d / 2 + 1.8; x < c.d / 2 - 1; x += 2.7) rows(x, 0.85, 1.05, 1.3); });
+  face(c.w / 2 - o, nz, Math.PI / 2, () => { rows(0, 0.8, 1.3, 1.4, { shutters }); windowAt(b, 0, wall + 0.2, 0.85, 0.95); });
   // The terrace in the corner.
   const tw = court - 0.6, td = c.d - wing - 0.6, tx = -c.w / 2 + wing + tw / 2, tz = -c.d / 2 + wing + td / 2;
   b.box(mat.deck(0xb08a5e), tw, 0.24 - c.low, td, tx, c.low, tz);

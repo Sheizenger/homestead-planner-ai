@@ -18,6 +18,17 @@ public enum Placement {
         public var unplaced: [Sizing.ProgramItem]
     }
 
+    /// How closely a plan may be packed.
+    public enum Packing: CaseIterable, Sendable {
+        /// Every distance kept, and room to breathe where the plot allows.
+        case roomy
+        /// Only the distances that must be kept.
+        case close
+        /// Things stand a path's width apart and the ground is shared out, so
+        /// that on 600 m² there is still a garden.
+        case tight
+    }
+
     private struct ModeWeights {
         var access: Double
         var separation: Double
@@ -136,7 +147,8 @@ public enum Placement {
         seed: Int,
         region: RegulatoryRegion = .generic,
         policy: Constraints.SeparationPolicy = .corrected,
-        keepsEveryRule: Bool = true
+        packing: Packing = .roomy,
+        keeping kept: [PlanObject] = []
     ) -> Result {
         let rand = RandomStream(seed: seed)
         let bounds = plot.bounds ?? Rect(minX: 0, minY: 0, width: 0, height: 0)
@@ -153,7 +165,7 @@ public enum Placement {
         let programArea = program.reduce(0.0) { $0 + $1.size.width * $1.size.height * Double($1.count) }
         let slackRatio = plotArea > 0 ? min(1, max(0, (plotArea - programArea) / plotArea)) : 0
         let layout = LayoutParams(
-            spacingPad: 1.2 + slackRatio * 5,
+            spacingPad: packing == .tight ? 1.2 : 1.2 + slackRatio * 5,
             comfortDist: 10 + slackRatio * 8,
             compactPullScale: 0.15 * (1 - slackRatio * 0.75)
         )
@@ -168,7 +180,18 @@ public enum Placement {
             if areaDiff != 0 { return areaDiff < 0 }
             return lhs.offset < rhs.offset
         }.map(\.element)
+        if packing == .tight {
+            // What is hardest to site, then the beds, then everything small.
+            let rank = Dictionary(uniqueKeysWithValues: (["septic", "well"] as [String]).map { ($0, 1) })
+            func turn(_ item: Sizing.ProgramItem) -> Int {
+                let entry = ObjectLibrary[item.typeId]
+                if ObjectLibrary.houseTypeIDs.contains(item.typeId) || item.typeId == "garage" { return 0 }
+                return rank[item.typeId] ?? (entry?.category == .foodAnnual || entry?.category == .foodPerennial ? 2 : 3)
+            }
+            sorted = (0...3).flatMap { now in sorted.filter { turn($0) == now } }
+        }
         if policy == .corrected { sorted = anchored(sorted) }
+        let cares: [Care] = policy == .frozen || packing == .close ? [.hardRules] : packing == .tight ? [.distancesAndTies, .distances, .hardRules] : [.distancesAndTies, .tiesCloseIn, .distances, .hardRules]
 
         var placed: [PlanObject] = plot.existingObjects.map { existing in
             let category = ObjectLibrary[existing.type]?.category ?? .residential
@@ -180,9 +203,9 @@ public enum Placement {
                 label: existing.label,
                 locked: true,
                 layerId: category,
-                metadata: [:]
+                metadata: existing.floors.map { $0 > 1 ? ["floors": .number(Double($0))] : [:] } ?? [:]
             )
-        }
+        } + kept
         var unplaced: [Sizing.ProgramItem] = []
 
         var houseCenter: Transform? = placed.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }?.transform
@@ -269,10 +292,13 @@ public enum Placement {
             }
 
             if item.typeId == "solar-array", let house = houseCenter {
+                // An L has its panels on the longer wing, not over the courtyard.
+                let isL = policy == .corrected && placed.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }?.typeId == "house-l"
+                let house = isL ? LShape.wings(of: house).main : house
                 let roofArea = house.width * house.height * roofUsableFraction
                 if width * height <= roofArea {
-                    let roofW = min(width, house.width * 0.8)
                     let roofH = min(height, house.height * 0.8)
+                    let roofW = isL ? min(house.width * 0.9, width * height / roofH) : min(width, house.width * 0.8)
                     var metadata = item.metadata
                     metadata["roofMounted"] = .bool(true)
                     metadata["rationaleTokens"] = .array([.string("roofMounted")])
@@ -314,7 +340,7 @@ public enum Placement {
             // nowhere else at all.
             search: for clear in approaches.isEmpty ? [approaches] : [approaches, []] {
                 for shrink in [1, 0.8, 0.6, 0.45] {
-                    for care in policy == .corrected && keepsEveryRule ? [Care.distancesAndTies, .tiesCloseIn, .distances, .hardRules] : [.hardRules] {
+                    for care in cares {
                         best = searchBestCandidate(
                             plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
                             entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
@@ -418,6 +444,103 @@ public enum Placement {
             }
         }
         return compliant?.transform ?? nearest?.transform
+    }
+
+    /// Beds that came out smaller than asked spread into whatever ground is
+    /// free round them, a step at a time on each side, all of them in turn.
+    /// Nothing gets closer than the rules allow, or closer than a path's width.
+    static func spread(_ objects: [PlanObject], program: [Sizing.ProgramItem], plot: Plot, region: RegulatoryRegion) -> [PlanObject] {
+        let step = 0.5
+        var objects = objects
+        let water = WaterfrontModel.bounds(of: plot), kept = PathsAndFences.approaches(objects: objects, plot: plot)
+        let rules = Constraints.all(for: region, policy: .corrected).filter { ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil }
+        var growing: [(index: Int, asked: Size, margin: Double)] = []
+        for (index, object) in objects.enumerated() where !object.locked {
+            guard let entry = ObjectLibrary[object.typeId], entry.category == .foodAnnual || entry.category == .foodPerennial,
+                  let asked = program.first(where: { $0.typeId == object.typeId })?.size else { continue }
+            let margin = Constraints.boundarySetbacks(for: region).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(boundaryMargin, max)
+            growing.append((index, asked, margin))
+        }
+
+        func fits(_ wanted: Transform, _ index: Int, _ margin: Double) -> Bool {
+            let entry = ObjectLibrary[objects[index].typeId]!, now = objects[index].transform, box = wanted.aabb
+            guard Polygon.contains(wanted, polygon: plot.boundary) else { return false }
+            if let water, box.overlaps(water) { return false }
+            if kept.contains(where: { box.overlaps($0) }) { return false }
+            if let clear = Constraints.boundaryClearance(wanted, boundary: plot.boundary, .corrected), clear < margin { return false }
+            for (i, other) in objects.enumerated() where i != index && !other.isRoofMounted {
+                if box.overlaps(other.transform.aabb, margin: 1.2) { return false }
+                guard let otherEntry = ObjectLibrary[other.typeId] else { continue }
+                let apart = Constraints.separation(wanted, other.transform, .corrected)
+                for rule in rules where apart < rule.minDistance! {
+                    let applies = (Constraints.matches(entry, rule.subjectTypes) && Constraints.matches(otherEntry, rule.relatedTypes))
+                        || (Constraints.matches(entry, rule.relatedTypes) && Constraints.matches(otherEntry, rule.subjectTypes))
+                    // Too close already is no reason not to grow the other way.
+                    if applies, apart < Constraints.separation(now, other.transform, .corrected) - 1e-9 { return false }
+                }
+            }
+            return true
+        }
+
+        var isGrowing = true
+        while isGrowing {
+            isGrowing = false
+            for (index, asked, margin) in growing {
+                let now = objects[index].transform, area = asked.width * asked.height, longest = max(asked.width, asked.height) * 1.5
+                for side in 0..<4 {
+                    let t = objects[index].transform
+                    guard t.width * t.height < area - 1 else { break }
+                    let along = side < 2, sign = side % 2 == 0 ? 1.0 : -1.0
+                    guard (along ? t.width : t.height) + step <= longest else { continue }
+                    // A corner in the way is stepped round: half a metre aside
+                    // is often all there is to it.
+                    for aside in [0, step, -step, step * 2, -step * 2] {
+                        let wanted = Transform(
+                            x: t.x + (along ? sign * step / 2 : aside), y: t.y + (along ? aside : sign * step / 2),
+                            width: t.width + (along ? step : 0), height: t.height + (along ? 0 : step), rotationDeg: t.rotationDeg
+                        )
+                        if fits(wanted, index, margin) { objects[index].transform = wanted; break }
+                    }
+                }
+                // Wedged between two corners: narrower may be a good deal
+                // longer, and more ground all told.
+                if objects[index].transform == now, let better = reshaped(now, upTo: area, longest: longest, fits: { fits($0, index, margin) }) {
+                    objects[index].transform = better
+                }
+                if objects[index].transform != now { isGrowing = true }
+            }
+        }
+        return objects
+    }
+
+    /// The same bed with a strip taken off one side and as much as there is room
+    /// for added at an end, if that comes to at least a tenth more.
+    private static func reshaped(_ t: Transform, upTo area: Double, longest: Double, fits: (Transform) -> Bool) -> Transform? {
+        var best: Transform?, most = t.width * t.height * 1.1
+        guard most < area else { return nil }
+        for side in 0..<4 {
+            let along = side < 2, sign = side % 2 == 0 ? 1.0 : -1.0
+            for cut in stride(from: 0.5, through: 3, by: 0.5) {
+                let across = (along ? t.height : t.width) - cut
+                guard across >= 2 else { break }
+                for from in [1.0, -1.0] {
+                    var length = along ? t.width : t.height, last: Transform?
+                    while length + 0.5 <= min(longest, across * 3.5) {
+                        length += 0.5
+                        let more = length - (along ? t.width : t.height)
+                        let wanted = Transform(
+                            x: t.x + (along ? sign * more / 2 : from * cut / 2), y: t.y + (along ? from * cut / 2 : sign * more / 2),
+                            width: along ? length : across, height: along ? across : length, rotationDeg: t.rotationDeg
+                        )
+                        guard fits(wanted) else { break }
+                        last = wanted
+                        if length * across >= area { break }
+                    }
+                    if let last, last.width * last.height > most { best = last; most = last.width * last.height }
+                }
+            }
+        }
+        return best
     }
 
     /// What belongs beside something is placed straight after it, while there

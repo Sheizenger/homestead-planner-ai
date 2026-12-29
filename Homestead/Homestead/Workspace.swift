@@ -85,29 +85,34 @@ final class Workspace {
 
     /// Several starts, and the best of them: placement is greedy, so where the
     /// house lands decides whether the last few things fit.
-    func generate(seeds: [Int]? = nil) {
+    ///
+    /// What is pinned in the plan on screen stays where it is, unless the plan
+    /// is for other land.
+    func generate(seeds: [Int]? = nil, onNewLand: Bool = false) {
         guard !isGenerating else { return }
         isGenerating = true
+        let kept = onNewLand ? [] : model.pinned
         let plot = model.document.plot, brief = model.document.brief, mode = mode
-        let seeds = seeds ?? (0..<6).map { _ in Int.random(in: 0..<1_000_000) }
+        let seeds = seeds ?? (0..<Generate.tries(for: plot)).map { _ in Int.random(in: 0..<1_000_000) }
         Task {
-            let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds)
+            let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds, keeping: kept)
             isGenerating = false
             // The plot was changed meanwhile: this one is for land that is gone.
-            guard plot == model.document.plot else { return generate() }
+            guard plot == model.document.plot else { return generate(onNewLand: onNewLand) }
             guard let layout else { return }
             store.edit(L("Generate plan")) {
                 model.setActiveVariant(model.append(layout, plot: plot, brief: brief))
             }
             selectedObjectID = nil
             selectedWarningID = nil
+            if !kept.isEmpty { say(L("What was locked stayed where it was: %lld.", kept.count), symbol: "lock.fill") }
         }
     }
 
-    private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int]) async -> HomesteadEngine.Layout? {
+    private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int], keeping kept: [PlanObject]) async -> HomesteadEngine.Layout? {
         await withTaskGroup(of: (Int, HomesteadEngine.Layout).self) { group in
             for (index, seed) in seeds.enumerated() {
-                group.addTask(priority: .userInitiated) { (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)) }
+                group.addTask(priority: .userInitiated) { (index, Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed, keeping: kept)) }
             }
             var layouts: [(Int, HomesteadEngine.Layout)] = []
             for await result in group { layouts.append(result) }
@@ -181,7 +186,10 @@ final class Workspace {
             }
             say(L("Some of it couldn’t be read just now: %@. Choose the plot again later to add it.", names.formatted(.list(type: .and))), symbol: "wifi.exclamationmark")
         }
-        generate()
+        generate(onNewLand: true)
+        if !land.standing.isEmpty, land.survey.missing.isEmpty {
+            say(L("The map shows buildings on the plot, and they are on the plan: %lld. Select one to say what it is, or that it isn’t there.", land.standing.count), symbol: "building.2")
+        }
     }
 
     func useDrawing(_ drawing: PlotDrawing, town: Place?) {
@@ -191,7 +199,7 @@ final class Workspace {
             if let town { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
         }
         if let town { usePrices(of: town.country) }
-        generate()
+        generate(onNewLand: true)
     }
 
     /// Prices and tariffs of the country the plot is in.
@@ -282,6 +290,39 @@ final class Workspace {
         selectedObjectID = id
     }
 
+    // MARK: - What is there already
+
+    /// An empty plan to set out what stands on the plot, before planning the
+    /// rest round it.
+    func setOutWhatStands() {
+        store.edit(L("Set out what’s there")) {
+            model.setActiveVariant(model.appendAsItStands(mode: mode, titled: L("As it is now")))
+        }
+        selectedObjectID = nil
+        say(L("Add what already stands, put each thing where it is, and switch on “Already there”. Then make a plan round it."), symbol: "building.2")
+    }
+
+    func setExisting(_ exists: Bool) {
+        guard let variant, let object = selectedObject else { return }
+        store.edit(exists ? L("Already there") : L("Not there yet")) { model.setExisting(exists, object.id, in: variant.id) }
+    }
+
+    func retypeSelected(to typeId: String) {
+        guard let variant, let object = selectedObject else { return }
+        store.edit(L("Change what it is")) { model.retype(object.id, to: typeId, in: variant.id) }
+    }
+
+    func setFloors(_ floors: Int) {
+        guard let variant, let object = selectedObject else { return }
+        store.edit(L("Storeys")) { model.setFloors(floors, of: object.id, in: variant.id) }
+    }
+
+    func take(_ advice: Advice) {
+        store.edit(L("Take the advice")) { model.take(advice) }
+        if case .heating = advice.change { return }
+        generate()
+    }
+
     // MARK: - Issues
 
     func look(at warning: Warning) {
@@ -350,6 +391,12 @@ final class Workspace {
                   let data = Report.pdf(facts) else { return alert(L("Couldn’t export"), "") }
             write(data, to: url)
         }
+    }
+
+    /// For a surveyor's or an architect's program.
+    func exportDrawing() {
+        guard let variant, let type = UTType(filenameExtension: "dxf"), let url = chooseFile(named: model.document.name + ".dxf", type: type) else { return }
+        write(Data(DXF.text(plot: model.document.plot, variant: variant, label: { L($0) }).utf8), to: url)
     }
 
     private func write(_ data: Data, to url: URL) {

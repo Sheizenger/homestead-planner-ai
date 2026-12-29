@@ -2,7 +2,8 @@
 //  Report.swift
 //  Homestead
 //
-//  The plan on paper: the picture and the figures, on two A4 pages.
+//  The plan on paper, on A4: the picture, the drawing to scale, what is under
+//  the ground, the figures and the year.
 //
 
 import SwiftUI
@@ -22,6 +23,9 @@ enum Report {
         let warnings: [Warning]
         let people: Int
         let currency: CurrencyCode
+        let plot: Plot
+        let variant: Variant
+        let jobs: [Year.Job]
 
         init?(model: ProjectModel, variant: Variant, title: String, region: CostRegion, currency: CurrencyCode, picture: NSImage?) {
             guard let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
@@ -37,6 +41,9 @@ enum Report {
             self.warnings = model.warnings(for: variant.id)
             self.people = model.effectiveInputs.householdSize
             self.currency = currency
+            self.plot = model.document.plot
+            self.variant = variant
+            self.jobs = model.jobs(for: variant.id)
         }
     }
 
@@ -46,16 +53,160 @@ enum Report {
         let data = NSMutableData()
         var box = CGRect(origin: .zero, size: page)
         guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return nil }
-        for sheet in [AnyView(FirstPage(facts: facts)), AnyView(SecondPage(facts: facts))] {
-            let renderer = ImageRenderer(content: sheet.frame(width: page.width, height: page.height).background(.white).environment(\.colorScheme, .light))
+        func sheet(_ content: some View, drawing: SitePlan? = nil) {
+            let renderer = ImageRenderer(content: content.frame(width: page.width, height: page.height, alignment: .top).background(.white).environment(\.colorScheme, .light))
             renderer.render { _, draw in
                 context.beginPDFPage(nil)
                 draw(context)
+                // Straight onto the page, so that it is lines and not a picture
+                // of them, and to scale.
+                if let drawing { ink(drawing, in: context) }
                 context.endPDFPage()
             }
         }
+        sheet(FirstPage(facts: facts))
+        let words = SitePlan.Words(length: { Format.number($0 * Format.lengthFactor, digits: 1) }, north: L("N"))
+        let rows = (facts.variant.objects.count + 1) / 2
+        let room = Size(width: 515, height: page.height - margin - drawingTop - 24 - 14 * Double(rows))
+        let layout = SitePlan(plot: facts.plot, variant: facts.variant, on: room, words: words)
+        sheet(DrawingPage(facts: facts, drawing: layout), drawing: layout)
+        sheet(SecondPage(facts: facts))
+        let services = SitePlan(plot: facts.plot, variant: facts.variant, subject: .services, on: Size(width: 515, height: 500), words: words)
+        sheet(ServicesPage(facts: facts, drawing: services), drawing: services)
+        if !facts.jobs.isEmpty { sheet(YearPage(facts: facts)) }
         context.closePDF()
         return data as Data
+    }
+
+    private static let margin = 40.0
+    /// How far down the page a drawing starts, below its title.
+    private static let drawingTop = 84.0
+
+    /// The marks of a drawing, in ink.
+    private static func ink(_ drawing: SitePlan, in context: CGContext) {
+        func colour(_ ink: SitePlan.Ink) -> CGColor {
+            let hex = Int((SitePlan.colours[ink] ?? "#000000").dropFirst(), radix: 16) ?? 0
+            return CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+        // A PDF page counts up from the bottom.
+        func at(_ p: Point) -> CGPoint { CGPoint(x: margin + p.x, y: page.height - drawingTop - p.y) }
+        context.saveGState()
+        context.setLineJoin(.round)
+        for mark in drawing.marks {
+            switch mark {
+            case let .area(points, fill, line, width):
+                guard points.count > 2 else { continue }
+                let path = CGMutablePath()
+                path.addLines(between: points.map(at))
+                path.closeSubpath()
+                if let fill { context.setFillColor(colour(fill)); context.addPath(path); context.fillPath() }
+                if let line { context.setStrokeColor(colour(line)); context.setLineWidth(width); context.addPath(path); context.strokePath() }
+            case let .line(points, ink, width, dashed):
+                context.setStrokeColor(colour(ink))
+                context.setLineWidth(width)
+                context.setLineDash(phase: 0, lengths: dashed ? [4, 3] : [])
+                context.addLines(between: points.map(at))
+                context.strokePath()
+                context.setLineDash(phase: 0, lengths: [])
+            case let .text(text, place, size, angle, bold):
+                let words = NSAttributedString(string: text, attributes: [
+                    .font: NSFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular),
+                    .foregroundColor: NSColor(cgColor: colour(.text)) ?? .black,
+                ])
+                let line = CTLineCreateWithAttributedString(words)
+                let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+                context.saveGState()
+                let middle = at(place)
+                context.translateBy(x: middle.x, y: middle.y)
+                context.rotate(by: -angle * .pi / 180)
+                context.textMatrix = .identity
+                // Capitals and figures are some seven tenths of the size tall.
+                context.textPosition = CGPoint(x: -width / 2, y: -size * 0.36)
+                CTLineDraw(line, context)
+                context.restoreGState()
+            }
+        }
+        context.restoreGState()
+    }
+
+    private struct Title: View {
+        let text: String
+        let note: String
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(text).font(.system(size: 17, weight: .semibold))
+                Text(note).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The drawing to scale, and the list its numbers refer to.
+    private struct DrawingPage: View {
+        let facts: Facts
+        let drawing: SitePlan
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Title(text: L("Site plan"), note: facts.name + " · " + L("Lengths in %@. Print at full size to measure from it.", Format.lengthUnit))
+                Color.clear.frame(height: drawing.size.height + drawingTop - margin - 38)
+                Spacer(minLength: 0)
+                let half = (drawing.items.count + 1) / 2
+                HStack(alignment: .top, spacing: 24) {
+                    column(drawing.items.prefix(half))
+                    column(drawing.items.dropFirst(half))
+                }
+            }
+            .font(.system(size: 9))
+            .padding(margin)
+        }
+
+        private func column(_ items: ArraySlice<SitePlan.Item>) -> some View {
+            VStack(spacing: 0) {
+                ForEach(items) { item in
+                    HStack(spacing: 5) {
+                        Text(item.number, format: .number).fontWeight(.semibold).frame(width: 15, alignment: .trailing)
+                        Text(L(item.label) + (item.isExisting ? " · " + L("already there") : "")).lineLimit(1)
+                        Spacer(minLength: 4)
+                        Text(item.isOnRoof ? L("on the roof") : Format.number(item.width * Format.lengthFactor, digits: 1) + " × " + Format.number(item.depth * Format.lengthFactor, digits: 1))
+                            .monospacedDigit().foregroundStyle(.secondary)
+                    }
+                    .frame(height: 14)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private struct ServicesPage: View {
+        let facts: Facts
+        let drawing: SitePlan
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                Title(text: L("Under the ground"), note: L("The ground here freezes to %@. House water runs half a metre below that, drains fall two centimetres in every metre.", Format.metres(facts.utilities.frostM)))
+                Color.clear.frame(height: drawing.size.height + drawingTop - margin - 38)
+                Spacer(minLength: 0)
+                UtilityRuns(figures: facts.utilities, currency: facts.currency)
+            }
+            .font(.system(size: 9))
+            .padding(margin)
+        }
+    }
+
+    private struct YearPage: View {
+        let facts: Facts
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 16) {
+                Title(text: L("The year"), note: facts.name)
+                YearCalendar(jobs: facts.jobs, plot: facts.plot, marksToday: false)
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 11))
+            .padding(margin)
+        }
     }
 
     private struct FirstPage: View {
@@ -108,18 +259,18 @@ enum Report {
                     }
                 }
                 HStack(alignment: .top, spacing: 24) {
-                    Card(title: L("Under the ground")) { UtilityRuns(figures: facts.utilities, currency: facts.currency) }
                     Card(title: L("Bills")) {
                         line(L("Electricity"), Format.money(facts.utilities.electricityUsd, in: facts.currency))
                         line(L("Water"), Format.money(facts.utilities.waterUsd, in: facts.currency))
+                        if let heat = facts.utilities.heat { line(L("Heating") + " · " + L(heat.chosen.source.label), Format.money(heat.chosen.usd, in: facts.currency)) }
                         line(L("A year"), Format.money(facts.utilities.billUsd, in: facts.currency)).fontWeight(.semibold)
                         line(L("Connection"), L("%@ kW", Format.number(facts.utilities.demandKilowatts.rounded(.up))))
                         line(L("Ground freezes to"), Format.metres(facts.utilities.frostM))
                     }
-                }
-                Card(title: L("Footprints")) {
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible())], spacing: 4) {
-                        ForEach(Array(facts.materials.structures.enumerated()), id: \.offset) { _, item in line(L(item.label), Format.area(item.areaM2)) }
+                    Card(title: L("Land")) {
+                        line(L("Built on"), Format.area(facts.figures.land.buildings))
+                        line(L("Growing"), Format.area(facts.figures.land.growing))
+                        line(L("Open ground"), Format.area(facts.figures.land.open))
                     }
                 }
                 if !facts.warnings.isEmpty {

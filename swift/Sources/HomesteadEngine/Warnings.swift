@@ -59,11 +59,13 @@ public enum Warnings {
         ]
     }
 
-    public static func householdAreaWarning(totalAreaM2: Double, householdSize: Int) -> Warning? {
+    public static func householdAreaWarning(totalAreaM2: Double, householdSize: Int, policy: Constraints.SeparationPolicy = .corrected) -> Warning? {
         let recommended = householdSize * RECOMMENDED_M2_PER_PERSON
         guard totalAreaM2 < Double(recommended) else { return nil }
         let shortfall = Int((Double(recommended) - totalAreaM2).rounded(.up))
-        let severity: WarningSeverity = totalAreaM2 < Double(recommended) * 0.6 ? .critical : .caution
+        // Nearly every garden plot is too small to live off, and hardly anybody
+        // means to: worth knowing, and not a fault of the plan.
+        let severity: WarningSeverity = policy == .corrected ? .info : totalAreaM2 < Double(recommended) * 0.6 ? .critical : .caution
         let recommendedText = NumberFormatting.usGrouped(recommended)
         let shortfallText = NumberFormatting.usGrouped(shortfall)
         return Warning(
@@ -132,7 +134,7 @@ public enum Warnings {
     ) -> [Warning] {
         var warnings: [Warning] = []
 
-        if let household = householdAreaWarning(totalAreaM2: analytics.totalAreaM2, householdSize: householdSize) {
+        if let household = householdAreaWarning(totalAreaM2: analytics.totalAreaM2, householdSize: householdSize, policy: policy) {
             warnings.append(household)
         }
         warnings.append(contentsOf: climateCropWarnings(climateZone: climateZone, crops: crops))

@@ -190,6 +190,7 @@ struct ContentView: View {
                 Button(L("Report with figures…")) {
                     workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
                 }
+                Button(L("Drawing for CAD (DXF)…")) { workspace.exportDrawing() }
             } label: {
                 Label(L("Export"), systemImage: "square.and.arrow.up")
             }

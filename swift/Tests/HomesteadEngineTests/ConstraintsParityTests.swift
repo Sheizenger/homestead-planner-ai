@@ -79,17 +79,33 @@ private struct ReferenceData: Decodable {
     #expect(Constraints.boundarySetbacks(for: .generic) == Constraints.boundarySetbacks)
 }
 
-/// SanPiN/RF replaces the generic flat fire-separation guidance with its
-/// own (a different id, a stricter distance) rather than adding a second,
-/// redundant warning alongside it — proving the override half of the
-/// contract, not just the additive half `.generic` exercises above.
-@Test func sanPiNOverridesTheGenericFireSeparationRule() {
-    let sanPiN = Constraints.all(for: .ruSanPiN, policy: .frozen)
-    #expect(!sanPiN.contains { $0.id == "fire-house-outbuilding-separation" })
-    let override = sanPiN.first { $0.id == "ru-sanpin-fire-house-outbuilding-separation" }
-    #expect(override?.minDistance == 15)
-    // Every other baseline constraint is untouched.
-    #expect(sanPiN.count == Constraints.all.count)
+/// On one plot SP 4.13130 sets no fire distance between the house and the
+/// sheds: the 6-15 m of its table are for the neighbour's buildings. Asked for
+/// here, they left a 20 m wide plot with nowhere to grow anything.
+@Test func russianRulesAskOnlyForSanitaryDistancesWithinThePlot() {
+    let rules = Constraints.all(for: .ruSanPiN)
+    #expect(!rules.contains { $0.id.contains("fire-house-outbuilding") || $0.id.contains("outbuilding-mutual") })
+    #expect(rules.first { $0.id == "ru-banya-house" }?.minDistance == 8)
+    #expect(rules.first { $0.id == "ru-animals-house" }?.minDistance == 12)
+    let shed = ObjectLibrary["shed"]!, goats = ObjectLibrary["goat-shelter"]!
+    func setback(_ entry: ObjectLibrary.Entry) -> Double {
+        Constraints.boundarySetbacks(for: .ruSanPiN).filter { Constraints.matches(entry, $0.appliesTo) }.map(\.minDistanceM).max() ?? 0
+    }
+    #expect(setback(shed) == 1)
+    #expect(setback(goats) == 4)
+}
+
+@Test func americanRulesGoByTheCommonCountyFigures() {
+    let rules = Constraints.all(for: .usGeneric)
+    #expect(rules.first { $0.id == "us-well-drainfield" }?.minDistance == 30)
+    // The flat minimum stays a filter: 30 m is asked for, 15 m insisted on.
+    #expect(rules.contains { $0.id == "well-septic-separation" && $0.hard })
+}
+
+/// No rule may exist twice under two names in one country.
+@Test(arguments: RegulatoryRegion.allCases) func everyRuleIsThereOnce(_ region: RegulatoryRegion) {
+    let ids = Constraints.all(for: region).map(\.id) + Constraints.boundarySetbacks(for: region).map(\.id)
+    #expect(Set(ids).count == ids.count)
 }
 
 /// Germany and Spain both override the generic house boundary setback

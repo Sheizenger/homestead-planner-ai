@@ -40,6 +40,7 @@ struct HomesteadApp: App {
                 workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
             }
             .keyboardShortcut("p").disabled(workspace.variant == nil)
+            Button(L("Export Drawing (DXF)…")) { workspace.exportDrawing() }.disabled(workspace.variant == nil)
         }
         CommandGroup(replacing: .undoRedo) {
             Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)

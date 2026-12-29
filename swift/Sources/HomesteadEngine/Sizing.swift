@@ -99,6 +99,13 @@ public enum Sizing {
         .large: 1.65,
     ]
 
+    /// Square metres of rooms a house of this size has, all storeys together.
+    public static func houseArea(_ preset: HouseSizePreset, shape: HouseShape) -> Double {
+        let size = ObjectLibrary[shape == .lshape ? "house-l" : "house"]!.defaultSize
+        let box = Transform(x: 0, y: 0, width: size.width, height: size.height)
+        return (shape == .lshape ? LShape.area(of: box) : size.width * size.height) * (houseSizeScale[preset] ?? 1)
+    }
+
     /// Staple crops (potato/grain/vegetable) scale to household subsistence
     /// need and are held level across modes; surplus/quality-of-life zones
     /// (orchard, berries, vineyard, greenhouse) are what "production-max"
@@ -114,7 +121,9 @@ public enum Sizing {
         let foodModeScale = modeScale[mode] ?? 1
 
         let houseTypeId = inputs.houseShape == .lshape ? "house-l" : "house"
-        items.append(sized(houseTypeId, scale: houseSizeScale[inputs.houseSizePreset] ?? 1))
+        // The same rooms on two storeys stand on half the ground.
+        let floors = inputs.houseFloors ?? 1
+        items.append(sized(houseTypeId, scale: (houseSizeScale[inputs.houseSizePreset] ?? 1) / Double(max(1, floors)), metadata: floors > 1 ? ["floors": .number(Double(floors))] : [:]))
         if inputs.aestheticPreference >= 35 { items.append(sized("patio", scale: 1)) }
         items.append(sized("shed", scale: 1))
 
@@ -159,6 +168,36 @@ public enum Sizing {
         }
 
         return items
+    }
+
+    /// The same program cut to the plot. Beds and pens give way first, all in
+    /// the same proportion, because a smaller one of each is still a garden;
+    /// buildings only when that is not enough, and the house not at all.
+    static func fitted(_ program: [ProgramItem], to ground: Double) -> [ProgramItem] {
+        func area(_ items: [ProgramItem]) -> Double { items.reduce(0) { $0 + $1.size.width * $1.size.height * Double($1.count) } }
+        func gives(_ item: ProgramItem) -> Bool {
+            guard let entry = ObjectLibrary[item.typeId] else { return false }
+            return entry.category == .foodAnnual || entry.category == .foodPerennial || item.typeId == "goat-paddock"
+        }
+        func scaled(_ items: [ProgramItem], by share: Double) -> [ProgramItem] {
+            items.map { item in
+                guard let least = ObjectLibrary[item.typeId]?.minimumSize else { return item }
+                var item = item
+                item.size.width = max(least.width, item.size.width * share.squareRoot())
+                item.size.height = max(least.height, item.size.height * share.squareRoot())
+                return item
+            }
+        }
+        // A little over half: the rest is paths, setbacks and the drive.
+        let room = ground * 0.52
+        guard area(program) > room else { return program }
+        let house = program.filter { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        let growing = program.filter(gives), buildings = program.filter { !gives($0) && !ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        let left = room - area(house)
+        let forBuildings = area(buildings) > left / 2 ? scaled(buildings, by: max(0.55, left / 2 / area(buildings))) : buildings
+        let forGrowing = growing.isEmpty ? [] : scaled(growing, by: min(1, max(0.12, (left - area(forBuildings)) / area(growing))))
+        let smaller = forBuildings + forGrowing
+        return program.map { item in smaller.first { $0.typeId == item.typeId && $0.metadata == item.metadata } ?? item }
     }
 
     private static func sized(_ typeId: String, scale: Double, metadata: [String: JSONValue] = [:]) -> ProgramItem {

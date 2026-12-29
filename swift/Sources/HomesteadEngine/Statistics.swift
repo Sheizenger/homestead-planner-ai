@@ -233,7 +233,7 @@ public enum Statistics {
                 if id == "hydroponic-tower" { power.add(id, area * 180) }
                 if id == "greenhouse" { power.add(id, area * 6) }
             }
-            if let time = upkeep[id] { tasks.add(id, time.fixed + time.perM2 * area) }
+            if let time = upkeep[id] { tasks.add(id, time.fixed + time.perM2 * object.floorAreaM2) }
             if roofed.contains(id) { roofs += area }
 
             switch id {

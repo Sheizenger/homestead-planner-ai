@@ -97,8 +97,14 @@ public final class ProjectModel {
         guard let variant = variant(variantID), let statistics = statistics(for: variantID) else { return nil }
         return Utilities.figures(
             objects: variant.objects, plot: document.plot, services: services(for: variantID),
-            statistics: statistics, household: effectiveInputs.householdSize, region: region
+            statistics: statistics, household: effectiveInputs.householdSize, region: region,
+            heating: document.brief.structuredInputs.heating
         )
+    }
+
+    /// The work of a year on this plan.
+    public func jobs(for variantID: Variant.ID) -> [Year.Job] {
+        variant(variantID).map { Year.jobs(objects: $0.objects, plot: document.plot) } ?? []
     }
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
@@ -117,10 +123,16 @@ public final class ProjectModel {
     /// stale; there's nothing to prompt about.
     public func isStale(_ variantID: Variant.ID) -> Bool {
         guard let variant = variant(variantID) else { return false }
-        if variant.generatedFromBrief != document.brief { return true }
+        // What it is heated with changes the bills and not the plan.
+        var brief = variant.generatedFromBrief
+        brief.structuredInputs.heating = document.brief.structuredInputs.heating
+        if brief != document.brief { return true }
         if var plot = variant.generatedFromPlot {
             // How deep it freezes moves the pipes, and the fence only itself.
             plot.enclosure = document.plot.enclosure
+            // Marking what is on the plan as already there does not date it.
+            let shown = Set(variant.objects.map(\.id))
+            if document.plot.existingObjects.allSatisfy({ shown.contains($0.id) }) { plot.existingObjects = document.plot.existingObjects }
             plot.site = document.plot.site; plot.frostDepthM = document.plot.frostDepthM; plot.terrain = document.plot.terrain
             return plot != document.plot
         }
@@ -179,6 +191,7 @@ public final class ProjectModel {
 
     public func updatePlotBoundary(_ boundary: [Point]) {
         document.plot.boundary = boundary
+        document.plot.existingObjects.removeAll { !Polygon.contains($0.transform.center, polygon: boundary) }
         plotChanged()
     }
 
@@ -205,9 +218,21 @@ public final class ProjectModel {
     /// the bottom of the page and the page is turned to suit, so north is
     /// wherever it comes.
     public func updateLand(_ land: LandChoice) {
+        // The same land outlined afresh keeps what its owner said stands on it.
+        let kept = document.frame.map { old in
+            document.plot.existingObjects.compactMap { object -> ExistingObject? in
+                var object = object
+                let middle = land.frame.point(old.coordinate(object.transform.center))
+                guard Polygon.contains(middle, polygon: land.boundary) else { return nil }
+                object.transform.x = middle.x; object.transform.y = middle.y
+                object.transform.rotationDeg = (object.transform.rotationDeg + land.frame.turnDeg - old.turnDeg).truncatingRemainder(dividingBy: 360)
+                return object
+            }
+        } ?? []
         document.frame = land.frame
         document.surroundings = land.surroundings
         document.plot.boundary = land.boundary
+        document.plot.existingObjects = kept.isEmpty ? land.standing : kept
         document.plot.northAngleDeg = land.frame.turnDeg
         document.plot.terrain = land.surroundings.terrain
         document.plot.elevation = land.surroundings.terrain.flatMap { ElevationModel.plane(of: $0, over: land.boundary) }
@@ -221,6 +246,7 @@ public final class ProjectModel {
     public func updateDrawing(_ boundary: [Point], turnDeg: Double) {
         forgetPlace()
         document.plot.boundary = boundary
+        document.plot.existingObjects.removeAll { !Polygon.contains($0.transform.center, polygon: boundary) }
         document.plot.northAngleDeg = turnDeg
         plotChanged()
     }
@@ -271,7 +297,70 @@ public final class ProjectModel {
     /// including a re-roll of the same mode.
     @discardableResult
     public func generateVariant(mode: PlanningMode, seed: Int) -> Variant.ID {
-        append(Generate.variant(plot: document.plot, brief: document.brief, mode: mode, seed: seed), plot: document.plot, brief: document.brief)
+        append(Generate.variant(plot: document.plot, brief: document.brief, mode: mode, seed: seed, keeping: pinned), plot: document.plot, brief: document.brief)
+    }
+
+    /// What something that stands there really is: the map can only guess.
+    public func retype(_ objectID: String, to typeId: String, in variantID: Variant.ID) {
+        guard let entry = ObjectLibrary[typeId], let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) else { return }
+        document.plot.existingObjects[index].type = typeId
+        document.plot.existingObjects[index].label = entry.label
+        if !ObjectLibrary.houseTypeIDs.contains(typeId) { document.plot.existingObjects[index].floors = nil }
+        withVariant(variantID) { variant in
+            guard let index = variant.objects.firstIndex(where: { $0.id == objectID }) else { return }
+            let old = variant.objects[index]
+            variant.objects[index] = PlanObject(
+                id: old.id, typeId: typeId, category: entry.category, transform: old.transform, label: entry.label,
+                locked: old.locked, layerId: entry.category, metadata: ObjectLibrary.houseTypeIDs.contains(typeId) ? old.metadata : [:]
+            )
+        }
+        refreshDerived(variantID)
+        touch()
+    }
+
+    public func setFloors(_ floors: Int, of objectID: String, in variantID: Variant.ID) {
+        if let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) { document.plot.existingObjects[index].floors = floors > 1 ? floors : nil }
+        withVariant(variantID) { variant in
+            guard let index = variant.objects.firstIndex(where: { $0.id == objectID && ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return }
+            variant.objects[index].metadata["floors"] = floors > 1 ? .number(Double(floors)) : nil
+        }
+        touch()
+    }
+
+    /// A plan with nothing on it but what is there already, to put the rest of
+    /// what stands on it by hand before planning round it.
+    @discardableResult
+    public func appendAsItStands(mode: PlanningMode, titled title: String) -> Variant.ID {
+        var layout = Generate.asItStands(plot: document.plot, brief: document.brief, mode: mode)
+        layout.strategyLabel = title
+        return append(layout, plot: document.plot, brief: document.brief)
+    }
+
+    /// What the next plan leaves where it is: everything pinned in the plan
+    /// being looked at. What already stands is the plot's own business, and
+    /// so is not in here.
+    public var pinned: [PlanObject] {
+        let standing = Set(document.plot.existingObjects.map(\.id))
+        return (activeVariant?.objects ?? []).filter { object in
+            object.locked && !standing.contains(object.id) && !object.isRoofMounted && Polygon.contains(object.transform.center, polygon: document.plot.boundary)
+        }
+    }
+
+    public func isExisting(_ objectID: String) -> Bool { document.plot.existingObjects.contains { $0.id == objectID } }
+
+    /// Marks something as standing there already, or takes that back. It is
+    /// then on every plan made from now on, in its place, and on no bill.
+    public func setExisting(_ exists: Bool, _ objectID: String, in variantID: Variant.ID) {
+        guard let object = variant(variantID)?.objects.first(where: { $0.id == objectID }), exists != isExisting(objectID) else { return }
+        if exists {
+            document.plot.existingObjects.append(ExistingObject(id: object.id, type: object.typeId, transform: object.transform, label: object.label, floors: object.floors > 1 ? object.floors : nil))
+        } else {
+            document.plot.existingObjects.removeAll { $0.id == objectID }
+        }
+        withVariant(variantID) { variant in
+            if let index = variant.objects.firstIndex(where: { $0.id == objectID }) { variant.objects[index].locked = exists }
+        }
+        touch()
     }
 
     /// The second half of `generateVariant`, for a caller that ran the
@@ -359,6 +448,7 @@ public final class ProjectModel {
             }
             variant.objects = kept
         }
+        document.plot.existingObjects.removeAll { removed.contains($0.id) }
         if !removed.isEmpty { refreshDerived(variantID) }
         return removed
     }
@@ -562,6 +652,7 @@ public final class ProjectModel {
                 }
             }
         }
+        if let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) { document.plot.existingObjects[index].transform = after }
         refreshDerived(variantID)
     }
 }

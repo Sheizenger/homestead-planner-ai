@@ -23,6 +23,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         public var d: Double
         public var rot: Double
         public var locked: Bool
+        /// Storeys, of a house with more than one.
+        public var floors: Int?
         /// Which of the footprint's own sides the front is on.
         public var front: Side
         /// Animals kept here, when the object keeps any.
@@ -164,6 +166,7 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
                 d: object.transform.height,
                 rot: object.transform.rotationDeg,
                 locked: object.locked,
+                floors: object.floors > 1 ? object.floors : nil,
                 front: Self.front(of: object.transform, towards: target),
                 animals: object.metadata["animalCount"]?.doubleValue.map { Int($0) },
                 roofOf: object.metadata["roofMounted"]?.boolValue == true

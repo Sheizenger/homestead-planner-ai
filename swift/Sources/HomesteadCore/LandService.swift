@@ -59,10 +59,14 @@ public struct LandService: Sendable {
             survey.site.freezing = Services.freezing(months: weather.temperatures)
             survey.site.rainMm = weather.rain.rounded()
             survey.site.sunHours = weather.sun.rounded()
+            survey.site.warmth = weather.temperatures
             survey.climate = weather.climate
         } else {
             survey.missing.append(.climate)
             survey.site.freezing = near?.freezing ?? 0
+            survey.site.rainMm = near?.rainMm
+            survey.site.sunHours = near?.sunHours
+            survey.site.warmth = near?.warmth
             survey.climate = near?.climate
         }
         if let soil = await soil { survey.soil = soil } else { survey.missing.append(.soil) }
@@ -243,6 +247,8 @@ public struct LandChoice: Sendable {
     public var frame: LandFrame
     public var surroundings: Surroundings
     public var survey: LandService.Survey
+    /// What the map shows standing on it now.
+    public var standing: [ExistingObject]
 
     /// Turns the drawing to the road, the one marked or else the nearest.
     public init?(_ drawing: PlotDrawing, at origin: Coordinate, survey: LandService.Survey) {
@@ -252,6 +258,7 @@ public struct LandChoice: Sendable {
         boundary = plan.boundary; frame = plan.frame
         self.survey = survey
         surroundings = Surroundings(features: survey.features, heights: survey.heights, frame: frame, boundary: boundary, reach: survey.reach)
+        standing = Standing.objects(features: survey.features, frame: frame, boundary: boundary)
     }
 
     /// How far to look round a plot: wide enough to see the hill it is on.
