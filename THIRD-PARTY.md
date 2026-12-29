@@ -43,3 +43,4 @@ None of it is kept in this repository.
 - Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), from SRTM, 3DEP, EU-DEM and others.
 - Weather: [NASA POWER](https://power.larc.nasa.gov/).
 - Soil: [SoilGrids](https://soilgrids.org/), ISRIC, CC BY 4.0.
+- Boundaries, when asked for: IGN and DGFiP (France), Dirección General del Catastro (Spain), Kadaster through PDOK (the Netherlands), ČÚZK (Czechia), swisstopo and the cantons (Switzerland), Kartverket (Norway), Maa- ja Ruumiamet (Estonia), GURS (Slovenia), and the states of North Carolina, Vermont, Massachusetts, Connecticut, New Jersey, Maine, Ohio, Wisconsin, North Dakota and Florida.

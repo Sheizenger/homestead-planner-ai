@@ -21,9 +21,10 @@ country gets the general set.
 
 - Separation rules are enforced as scoring penalties, not filters (only
   `hard` ones filter), so a plan on a plot too small for its program still
-  ships with real violations — correctly reported, but present. Making more
-  of them hard trades that for unplaced items; the sweep in
-  `SeparationQualityTests` is the place to test any change.
+  ships with real violations — correctly reported, but present. `Settling`
+  goes over plots under 24 ares again and leaves few of them: on six ares it
+  is how near the hens are. Making more of them hard trades that for unplaced
+  items; the sweep in `SeparationQualityTests` is the place to test any change.
 - Adjacency rules now also measure between footprints, which is right for a
   cable or a path run but was never separately verified against the frozen
   app's intent.
@@ -32,10 +33,13 @@ country gets the general set.
 
 - Tariffs for power and water are one household price a country, spring 2026;
   water outside the US and the EU average is an estimate.
-- Gas is the household price of 2026 where a source has one; for Russia,
-  Kazakhstan, Poland, Canada and the United States, and for firewood
-  everywhere, it is an estimate. Heat is for a house insulated as new ones
-  are.
+- Gas is the household price of 2026 where a source has one; for Kazakhstan,
+  Poland, Canada and the United States it is an estimate, and so is firewood
+  outside the United States, Germany, France, Poland and Russia. Heat is for a
+  house insulated as new ones are.
+- What a thing costs to build is a general table times an index of the
+  country. A septic tank and a sauna in Russia, and a septic system in the
+  United States, go by asking prices of 2026: `CostData.local`.
 - The calendar goes by monthly means. It knows the climate, not the year.
 - What a building on the map is, is guessed by its size.
 - Frost is worked out from monthly means, for bare ground without snow or
@@ -45,16 +49,18 @@ country gets the general set.
 - Prices and upkeep of fences are one figure a kind, before the region's
   factor. How tall or how solid a fence may be is up to local rules; the app
   only reminds of them.
-- Parcel boundaries are not read from any land register: the outline is drawn
-  by hand over the satellite picture.
+- The boundary comes from a land register where one answers without a key:
+  `LandRegister`. The Russian one does not, and Poland's could not be tried.
+  An extract gives a local grid, whose place on the Earth is not worked out:
+  the shape is exact, and the user drags it to where it lies.
 
 ## Deferred
 
 - The app is signed for this Mac only: notarising needs a paid developer
-  account, and without it the first launch goes through System Settings.
+  account, and without it the first launch goes through System Settings. The
+  release does it by itself once the five secrets named in `release.yml` are
+  set; that part has never been run.
 - iPad: separate input model, separate panel layout.
-- Object palette with drag-and-drop onto the canvas. The search palette from
-  stage 7 covers the need; dragging adds a whole layer.
 - Free-text brief parsing and rationale phrasing via an LLM (`PRD.md` §9.5
   still describes this as V2).
 

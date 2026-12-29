@@ -3,6 +3,29 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.3.0 — 2026-12-29
+
+Your plot as it is on paper.
+
+### Added
+
+- The boundary of the plot out of a file: an extract from the Russian land register, GeoJSON, KML, GPX, GML, or rows of coordinates copied from a paper. Drop the file on the window where the plot is chosen.
+- The boundary straight from the land register in France, Spain, the Netherlands, Czechia, Switzerland, Norway, Estonia, Slovenia and ten of the United States.
+- Drag things out of the list onto the plan, right to where they should stand.
+- The whole outline of a plot moves by a handle in the middle of it.
+
+### Changed
+
+- Small plots are gone over once more after everything has been placed: what breaks a rule finds a better spot and the beds make way for it. On six ares every distance to the neighbours and the road is kept now.
+- A new plan starts with the winters and the building rules of the town your Mac's clock points to. You can choose another on the start screen.
+- The app is now under a licence of its own: free for your own plot and for study, business by agreement.
+
+### Fixed
+
+- A septic tank in Russia was put at half as much again as it costs, and a sauna at two thirds. Both now go by what is asked for them in 2026, and so does firewood in Russia, Germany, France and Poland.
+- “Move closer” moved things without bringing them any closer.
+- A file dropped on the 3D view took the place of the plan.
+
 ## 1.2.0 — 2026-12-29
 
 Build it stage by stage, at your own prices.

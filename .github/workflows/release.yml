@@ -1,6 +1,13 @@
 name: Release
 
 # A tag vX.Y.Z builds the app and puts it on the releases page.
+#
+# With these secrets set the app is signed and notarised by Apple, and opens
+# without a word on any Mac; without them it is signed for nobody in particular:
+#   MACOS_CERTIFICATE           a Developer ID Application certificate, .p12 in base64
+#   MACOS_CERTIFICATE_PASSWORD  what the .p12 was exported with
+#   APPLE_ID, APPLE_TEAM_ID     the account and its team
+#   APPLE_APP_PASSWORD          an app-specific password of that account
 on:
   push:
     tags: ['v*']
@@ -11,6 +18,8 @@ permissions:
 jobs:
   release:
     runs-on: macos-26
+    env:
+      MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
     steps:
       - uses: actions/checkout@v4
       - name: The tag is the version
@@ -22,6 +31,29 @@ jobs:
         run: |
           set -o pipefail
           ./build_app.sh 2>&1 | tee build.log | grep -E "error:|BUILD|==>|built:" | sort -u
+      - name: Sign
+        if: env.MACOS_CERTIFICATE != ''
+        env:
+          PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          app=build/xcode/Build/Products/Release/Homestead.app
+          chain="$RUNNER_TEMP/signing.keychain-db" key=$(openssl rand -hex 16)
+          printf %s "$MACOS_CERTIFICATE" | base64 -d > "$RUNNER_TEMP/certificate.p12"
+          security create-keychain -p "$key" "$chain"
+          security set-keychain-settings -lut 3600 "$chain"
+          security unlock-keychain -p "$key" "$chain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$chain" -P "$PASSWORD" -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$key" "$chain" > /dev/null
+          security list-keychains -d user -s "$chain" login.keychain-db
+          codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "Developer ID Application" "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Homestead.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/Homestead.zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$app"
       - name: Pack
         run: |
           app=build/xcode/Build/Products/Release/Homestead.app
@@ -37,7 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 scripts/release.py --notes > notes.md
-          cat >> notes.md <<'NOTE'
+          [ -n "$MACOS_CERTIFICATE" ] || cat >> notes.md <<'NOTE'
 
           ---
 

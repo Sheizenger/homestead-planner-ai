@@ -16,8 +16,9 @@ app, in English and Russian.
 - **On a real plot.** Paste a listing, a map link, coordinates or an address.
   The hills, roads, houses, woods and water around it come from open data, and
   so do the climate and the soil.
-- **Any shape.** Draw the outline on the map or on squared paper, type the
-  lengths of the sides, mark where the road is.
+- **Any shape.** Take the outline from the land register or out of a file, or
+  draw it on the map or on squared paper, type the lengths of the sides, mark
+  where the road is.
 - **Under the ground.** Water, garden water, drains and cables, laid below the
   frost of that very place, in a section you slide through the plot.
 - **What stands already.** Buildings on the map are on the plan. Mark your own,
@@ -75,7 +76,16 @@ contributors, heights from
 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), weather from
 [NASA POWER](https://power.larc.nasa.gov/), soil from
 [SoilGrids](https://soilgrids.org/). An address goes to
-[Nominatim](https://nominatim.org/) to be found.
+[Nominatim](https://nominatim.org/) to be found. When you ask for the boundary,
+the coordinates go to the land register of the country or the state, where
+there is an open one: France, Spain, the Netherlands, Czechia, Switzerland,
+Norway, Estonia, Slovenia; North Carolina, Vermont, Massachusetts, Connecticut,
+New Jersey, Maine, Ohio, Wisconsin, North Dakota and Florida.
+
+Everywhere else the outline can come from a file: an extract from the Russian
+land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates. A paper
+that gives a local grid has the shape right and says nothing of the place;
+drag the outline to where it lies.
 
 ## Licence
 
