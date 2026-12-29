@@ -77,7 +77,7 @@ struct StandingTests {
         }
         let found = Standing.objects(features: [building(5, 5, 3, 4, 3), building(15, 15, 10, 9, 7), building(60, 5, 12, 12, 5), building(1, 30, 1.5, 1.5, 3)], frame: frame, boundary: boundary)
         #expect(found.map(\.type) == ["house", "shed"])
-        #expect(found.first?.floors == 2)
+        #expect(found.first?.metadata?["floors"]?.doubleValue == 2)
         #expect(abs((found.first?.transform.width ?? 0) - 10) < 0.05)
     }
 }
@@ -135,5 +135,37 @@ extension StandingTests {
         #expect(!model.warnings(for: id).contains { $0.ruleId == "object-overlap" })
         _ = model.addObject(typeId: "shed", transform: Transform(x: 15, y: 11, width: 5, height: 3, rotationDeg: 80), in: id)
         #expect(model.warnings(for: id).contains { $0.ruleId == "object-overlap" })
+    }
+}
+
+extension StandingTests {
+    /// The goats that are there go on giving milk.
+    @Test func animalsThatAreThereStay() throws {
+        let model = model(), first = model.appendAsItStands(mode: .beautyBalanced, titled: "")
+        model.setActiveVariant(first)
+        let id = try #require(model.addObject(typeId: "goat-paddock", transform: Transform(x: 12, y: 14, width: 9, height: 8), in: first))
+        model.setExisting(true, id, in: first)
+        let next = model.generateVariant(mode: .beautyBalanced, seed: 1)
+        let now = try #require(model.variant(first)?.objects.first { $0.id == id }), then = try #require(model.variant(next)?.objects.first { $0.id == id })
+        #expect((now.metadata["animalCount"]?.doubleValue ?? 0) > 0)
+        #expect(now.metadata["animalCount"] == then.metadata["animalCount"])
+    }
+
+    /// A saved plan comes back with all of it.
+    @Test func whatStandsIsKeptInTheFile() throws {
+        let model = model(), first = model.appendAsItStands(mode: .beautyBalanced, titled: "")
+        let id = try #require(model.addObject(typeId: "house", transform: Transform(x: 12, y: 14, width: 9, height: 8), in: first))
+        model.setExisting(true, id, in: first)
+        model.setFloors(2, of: id, in: first)
+        let read = try PlanDocumentCodec.decode(PlanDocumentCodec.encode(model.document))
+        #expect(read.plot == model.document.plot && read.plot.existingObjects.first?.metadata?["floors"] == .number(2))
+        #expect(read.variants.first?.objects == model.document.variants.first?.objects)
+    }
+
+    /// The figures are worked out while the window waits.
+    @Test func adviceIsQuick() throws {
+        let model = ProjectModel(document: PlanTemplate.farm.document(named: "")), id = model.generateVariant(mode: .productionMax, seed: 1)
+        let time = ContinuousClock().measure { for _ in 0..<5 { _ = model.advice(for: id, region: CostData.region(id: "de-national")) } }
+        #expect(time / 5 < .milliseconds(400))
     }
 }

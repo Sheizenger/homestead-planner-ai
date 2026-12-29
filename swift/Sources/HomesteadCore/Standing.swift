@@ -26,7 +26,7 @@ enum Standing {
             if !hasHouse, area >= 28 { type = "house"; hasHouse = true } else { type = area >= 45 ? "barn" : area >= 16 ? "workshop" : "shed" }
             return ExistingObject(
                 id: "standing-\(index + 1)", type: type, transform: found.box, label: ObjectLibrary[type]!.label,
-                floors: type == "house" && found.height >= 6.5 ? 2 : nil
+                metadata: type == "house" && found.height >= 6.5 ? ["floors": .number(2)] : nil
             )
         }
     }

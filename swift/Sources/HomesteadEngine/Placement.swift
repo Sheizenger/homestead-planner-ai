@@ -203,7 +203,7 @@ public enum Placement {
                 label: existing.label,
                 locked: true,
                 layerId: category,
-                metadata: existing.floors.map { $0 > 1 ? ["floors": .number(Double($0))] : [:] } ?? [:]
+                metadata: existing.metadata ?? [:]
             )
         } + kept
         var unplaced: [Sizing.ProgramItem] = []

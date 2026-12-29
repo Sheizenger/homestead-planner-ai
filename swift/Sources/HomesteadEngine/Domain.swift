@@ -203,15 +203,15 @@ public struct ExistingObject: Equatable, Codable, Sendable {
     public var type: String
     public var transform: Transform
     public var label: String
-    /// Of a house with more than one storey.
-    public var floors: Int?
+    /// What a plan knows of it besides its place: storeys, animals.
+    public var metadata: [String: JSONValue]?
 
-    public init(id: String, type: String, transform: Transform, label: String, floors: Int? = nil) {
+    public init(id: String, type: String, transform: Transform, label: String, metadata: [String: JSONValue]? = nil) {
         self.id = id
         self.type = type
         self.transform = transform
         self.label = label
-        self.floors = floors
+        self.metadata = metadata
     }
 }
 

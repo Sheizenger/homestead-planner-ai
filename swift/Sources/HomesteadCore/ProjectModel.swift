@@ -305,13 +305,15 @@ public final class ProjectModel {
         guard let entry = ObjectLibrary[typeId], let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) else { return }
         document.plot.existingObjects[index].type = typeId
         document.plot.existingObjects[index].label = entry.label
-        if !ObjectLibrary.houseTypeIDs.contains(typeId) { document.plot.existingObjects[index].floors = nil }
+        let isHouse = ObjectLibrary.houseTypeIDs.contains(typeId), was = document.plot.existingObjects[index].metadata ?? [:]
+        let metadata = isHouse ? was.filter { $0.key == "floors" } : startingMetadata(for: typeId)
+        document.plot.existingObjects[index].metadata = metadata
         withVariant(variantID) { variant in
             guard let index = variant.objects.firstIndex(where: { $0.id == objectID }) else { return }
             let old = variant.objects[index]
             variant.objects[index] = PlanObject(
                 id: old.id, typeId: typeId, category: entry.category, transform: old.transform, label: entry.label,
-                locked: old.locked, layerId: entry.category, metadata: ObjectLibrary.houseTypeIDs.contains(typeId) ? old.metadata : [:]
+                locked: old.locked, layerId: entry.category, metadata: metadata
             )
         }
         refreshDerived(variantID)
@@ -319,10 +321,15 @@ public final class ProjectModel {
     }
 
     public func setFloors(_ floors: Int, of objectID: String, in variantID: Variant.ID) {
-        if let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) { document.plot.existingObjects[index].floors = floors > 1 ? floors : nil }
+        let storeys: JSONValue? = floors > 1 ? .number(Double(floors)) : nil
+        if let index = document.plot.existingObjects.firstIndex(where: { $0.id == objectID }) {
+            var metadata = document.plot.existingObjects[index].metadata ?? [:]
+            metadata["floors"] = storeys
+            document.plot.existingObjects[index].metadata = metadata
+        }
         withVariant(variantID) { variant in
             guard let index = variant.objects.firstIndex(where: { $0.id == objectID && ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return }
-            variant.objects[index].metadata["floors"] = floors > 1 ? .number(Double(floors)) : nil
+            variant.objects[index].metadata["floors"] = storeys
         }
         touch()
     }
@@ -353,7 +360,7 @@ public final class ProjectModel {
     public func setExisting(_ exists: Bool, _ objectID: String, in variantID: Variant.ID) {
         guard let object = variant(variantID)?.objects.first(where: { $0.id == objectID }), exists != isExisting(objectID) else { return }
         if exists {
-            document.plot.existingObjects.append(ExistingObject(id: object.id, type: object.typeId, transform: object.transform, label: object.label, floors: object.floors > 1 ? object.floors : nil))
+            document.plot.existingObjects.append(ExistingObject(id: object.id, type: object.typeId, transform: object.transform, label: object.label, metadata: object.metadata.filter { ["floors", "animalCount", "animalType"].contains($0.key) }))
         } else {
             document.plot.existingObjects.removeAll { $0.id == objectID }
         }

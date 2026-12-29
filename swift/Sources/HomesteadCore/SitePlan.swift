@@ -42,10 +42,10 @@ public struct SitePlan: Sendable {
     public let items: [Item]
 
     /// How lengths are written, which the screen and the language decide.
-    public struct Words: Sendable {
-        public var length: @Sendable (Double) -> String
+    public struct Words {
+        public var length: (Double) -> String
         public var north: String
-        public init(length: @escaping @Sendable (Double) -> String = { String(format: "%.1f", $0) }, north: String = "N") {
+        public init(length: @escaping (Double) -> String = { String(format: "%.1f", $0) }, north: String = "N") {
             self.length = length; self.north = north
         }
     }

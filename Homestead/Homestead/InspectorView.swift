@@ -286,12 +286,12 @@ struct AdviceCard: View {
         }
     }
 
-    private func type(_ key: String, in terms: [Sizing.VocabularyTerm]) -> Sizing.VocabularyTerm? { terms.first { $0.key == key } }
+    private func term(_ key: String, in terms: [Sizing.VocabularyTerm]) -> Sizing.VocabularyTerm? { terms.first { $0.key == key } }
 
     private func name(_ item: Advice) -> String {
         switch item.change {
-        case let .crop(key): return L(type(key, in: Sizing.cropVocabulary)?.label ?? key)
-        case let .system(key): return L(type(key, in: Sizing.infrastructureVocabulary)?.label ?? key)
+        case let .crop(key): return L(term(key, in: Sizing.cropVocabulary)?.label ?? key)
+        case let .system(key): return L(term(key, in: Sizing.infrastructureVocabulary)?.label ?? key)
         case .secondStorey: return L("A second storey")
         case let .heating(source): return L(source.label)
         }
@@ -299,8 +299,8 @@ struct AdviceCard: View {
 
     private func symbol(_ item: Advice) -> String {
         switch item.change {
-        case let .crop(key): return ObjectSymbols.name(forType: type(key, in: Sizing.cropVocabulary)?.typeIds.first ?? "")
-        case let .system(key): return ObjectSymbols.name(forType: type(key, in: Sizing.infrastructureVocabulary)?.typeIds.first ?? "")
+        case let .crop(key): return ObjectSymbols.name(forType: term(key, in: Sizing.cropVocabulary)?.typeIds.first ?? "")
+        case let .system(key): return ObjectSymbols.name(forType: term(key, in: Sizing.infrastructureVocabulary)?.typeIds.first ?? "")
         case .secondStorey: return "house.lodge"
         case .heating: return "thermometer.medium"
         }
