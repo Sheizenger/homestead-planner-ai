@@ -339,7 +339,7 @@ export class Land {
       if (this.walk) line(a, '#f00', this.walk, 1.2, 0.3, 'butt');
     }
     const TILLED = { 'vegetable-area': 0.95, 'potato-area': 1, 'berry-rows': 0.9 };
-    const WORN = { 'goat-paddock': 0.45, 'poultry-coop': 0.8, compost: 0.8, woodshed: 0.6, barn: 0.6, workshop: 0.4, 'goat-shelter': 0.8, apiary: 0.15, generator: 0.6 };
+    const WORN = { 'goat-paddock': 0.45, 'poultry-coop': 0.8, 'cow-pasture': 0.3, pigsty: 1, 'cow-byre': 0.8, 'rabbit-hutches': 0.5, compost: 0.8, woodshed: 0.6, barn: 0.6, workshop: 0.4, 'goat-shelter': 0.8, apiary: 0.15, generator: 0.6 };
     for (const o of this.plan.objects) {
       if (o.roofOf) continue;
       if (TILLED[o.type]) area(a, '#0f0', footprint(o), TILLED[o.type], 0.5);
@@ -487,7 +487,7 @@ export class Land {
 }
 
 /// Nothing here stands tall enough to darken the ground round it.
-const OPEN = new Set(['goat-paddock', 'vegetable-area', 'potato-area', 'grain-field', 'vineyard', 'berry-rows', 'orchard-trees', 'raised-beds', 'apiary', 'septic', 'pool', 'patio', 'dock', 'solar-array', 'poultry-coop', 'house-l']);
+const OPEN = new Set(['goat-paddock', 'cow-pasture', 'pigsty', 'vegetable-area', 'potato-area', 'grain-field', 'vineyard', 'berry-rows', 'orchard-trees', 'raised-beds', 'apiary', 'septic', 'pool', 'patio', 'dock', 'solar-array', 'poultry-coop', 'house-l']);
 
 const GRASS = {
   temperate: [0x86a84e, 0x7a9f48, 0x93b257, 0x9ab35f], continental: [0x8ba650, 0x9aad5a, 0x7e9c49],

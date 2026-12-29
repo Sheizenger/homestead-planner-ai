@@ -146,6 +146,9 @@ public struct PlanDocument: Codable, Equatable, Sendable {
     /// Absent in a plan drawn from nothing, and in older files.
     public var frame: LandFrame?
     public var surroundings: Surroundings?
+    /// The owner's own prices and purse, in place of typical ones.
+    public var prices: PriceBook?
+    public var budget: Budget?
 
     public init(
         schemaVersion: Int = PlanDocument.currentSchemaVersion,

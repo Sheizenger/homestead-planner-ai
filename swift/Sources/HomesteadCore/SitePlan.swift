@@ -89,7 +89,7 @@ public struct SitePlan: Sendable {
         var items: [Item] = []
         for (index, object) in shown.enumerated() {
             let outline = object.typeId == "house-l" ? LShape.footprint(of: object.transform) : object.transform.corners
-            let isBed = [.foodAnnual, .foodPerennial].contains(object.category) || object.typeId == "goat-paddock"
+            let isBed = [.foodAnnual, .foodPerennial].contains(object.category) || Livestock.pastures.contains(object.typeId)
             marks.append(.area(outline.map(at), fill: subject == .services ? nil : isBed ? .bed : object.isRoofMounted ? nil : .building, line: isBed || object.isRoofMounted || subject == .services ? .faint : .boundary, width: isBed || subject == .services ? 0.5 : 0.9))
             items.append(Item(
                 number: index + 1, objectID: object.id, typeId: object.typeId, label: object.label,
@@ -266,7 +266,7 @@ public enum DXF {
         poly(plot.boundary, "BOUNDARY", closed: true)
         if let shore = WaterfrontModel.shoreline(of: plot) { poly(shore, "WATER", closed: true) }
         for object in variant.objects {
-            let isBed = [.foodAnnual, .foodPerennial].contains(object.category) || object.typeId == "goat-paddock"
+            let isBed = [.foodAnnual, .foodPerennial].contains(object.category) || Livestock.pastures.contains(object.typeId)
             poly(object.typeId == "house-l" ? LShape.footprint(of: object.transform) : object.transform.corners, isBed ? "PLANTING" : "BUILDINGS", closed: true)
             write(label(object.label), object.transform.center, "LABELS", 0.5)
         }

@@ -2,25 +2,6 @@ import Foundation
 import Observation
 import HomesteadEngine
 
-/// What `ProjectModel.applyQuickEdit` did with a parsed command. A semantic
-/// result rather than a message string — the (future) panel maps this to
-/// localized text, so Core never has to know what language is on screen.
-public enum EditCommandOutcome: Equatable, Sendable {
-    /// The text didn't parse as any known verb + object mention — including
-    /// naming a type absent from the plan: `EditCommands.parse`'s
-    /// candidates are built only from types actually present, so an absent
-    /// type is never recognized as a mention in the first place, and there
-    /// is no separate "named but not found" outcome to report.
-    case notUnderstood
-    /// The type exists, but only as the wrong lock state for this verb —
-    /// e.g. "unlock the well" when every well present is already unlocked.
-    case allMatchesLocked
-    /// A move-near/away command found a reference object but nowhere on the
-    /// plot fit the subject without overlapping something else.
-    case noRoom
-    case applied(verb: EditVerb, objectIds: [String])
-}
-
 /// The running state of one open project. Owns a `PlanDocument` and exposes
 /// every mutation as a plain, undoable-by-the-caller method — see AGENTS.md
 /// on why undo itself is not this class's job.
@@ -109,7 +90,64 @@ public final class ProjectModel {
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
-        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: Set(document.plot.existingObjects.map(\.id)))
+        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: standingIDs, prices: document.prices)
+    }
+
+    /// What is there already, and so on no bill.
+    private var standingIDs: Set<String> { Set(document.plot.existingObjects.map(\.id)) }
+
+    /// The plan taken apart into the order it is built in.
+    public func stages(for variantID: Variant.ID, region: CostRegion) -> [BuildStage] {
+        guard let variant = variant(variantID) else { return [] }
+        return Stages.compute(
+            objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID),
+            region: region, prices: document.prices, existing: standingIDs, hasGrid: document.plot.gridPower
+        )
+    }
+
+    /// What stands once a stage is done.
+    public func standing(after stage: BuildStage.Kind, in variantID: Variant.ID) -> Set<String> {
+        variant(variantID).map { Stages.standing(after: stage, objects: $0.objects, existing: standingIDs, hasGrid: document.plot.gridPower) } ?? []
+    }
+
+    /// `nil` puts it back where it usually goes.
+    public func setStage(_ stage: BuildStage.Kind?, of objectID: String, in variantID: Variant.ID) {
+        withVariant(variantID, markEdited: false) { variant in
+            guard let index = variant.objects.firstIndex(where: { $0.id == objectID }) else { return }
+            variant.objects[index].metadata["stage"] = stage.map { .number(Double($0.rawValue)) }
+        }
+    }
+
+    /// `nil` goes back to the typical price.
+    public func setPrice(_ price: Money?, for key: String) {
+        var prices = document.prices ?? PriceBook()
+        prices.each[key] = price
+        document.prices = prices.isEmpty ? nil : prices
+        touch()
+    }
+
+    public func setLandPrice(perM2 price: Money?) {
+        var prices = document.prices ?? PriceBook()
+        prices.landPerM2 = price
+        document.prices = prices.isEmpty ? nil : prices
+        touch()
+    }
+
+    /// What the tables say a thing on the plan costs, whatever its owner does.
+    public func typicalPrice(for key: String, in variantID: Variant.ID, region: CostRegion) -> Double {
+        guard let variant = variant(variantID) else { return 0 }
+        switch key {
+        case Stages.pathsKey, Stages.fenceKey, Stages.servicesKey:
+            return Stages.compute(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), region: region)
+                .flatMap(\.items).filter { $0.key == key }.reduce(0) { $0 + $1.costUsd }
+        default:
+            return variant.objects.first { $0.typeId == key }.flatMap { Costs.price(of: $0, region: region) }?.install ?? 0
+        }
+    }
+
+    public func setBudget(_ budget: Budget?) {
+        document.budget = budget.flatMap { $0.isEmpty ? nil : $0 }
+        touch()
     }
 
     public func materialsTakeoff(for variantID: Variant.ID) -> MaterialsTakeoff? {
@@ -168,7 +206,6 @@ public final class ProjectModel {
     @discardableResult
     public func fillIn(from text: String) -> BriefText.Reading {
         let reading = BriefText.read(text)
-        document.brief.freeText = text
         updateStructuredInputs { reading.apply(to: &$0) }
         if reading.fence != nil || reading.street != nil {
             var enclosure = document.plot.enclosure ?? Enclosure()
@@ -180,6 +217,10 @@ public final class ProjectModel {
     }
 
     public func updateStructuredInputs(_ mutate: (inout StructuredInputs) -> Void) {
+        // Generation adds what a text asks for to what the form does, so a text
+        // that is already in the form would bring back whatever was unticked.
+        document.brief.structuredInputs = effectiveInputs
+        document.brief.freeText = ""
         mutate(&document.brief.structuredInputs)
         // Asked once, under Site, and read in two places.
         let inputs = document.brief.structuredInputs
@@ -315,6 +356,7 @@ public final class ProjectModel {
                 id: old.id, typeId: typeId, category: entry.category, transform: old.transform, label: entry.label,
                 locked: old.locked, layerId: entry.category, metadata: metadata
             )
+            Self.dropLoosePanels(&variant)
         }
         refreshDerived(variantID)
         touch()
@@ -360,7 +402,7 @@ public final class ProjectModel {
     public func setExisting(_ exists: Bool, _ objectID: String, in variantID: Variant.ID) {
         guard let object = variant(variantID)?.objects.first(where: { $0.id == objectID }), exists != isExisting(objectID) else { return }
         if exists {
-            document.plot.existingObjects.append(ExistingObject(id: object.id, type: object.typeId, transform: object.transform, label: object.label, metadata: object.metadata.filter { ["floors", "animalCount", "animalType"].contains($0.key) }))
+            document.plot.existingObjects.append(ExistingObject(id: object.id, type: object.typeId, transform: object.transform, label: object.label, metadata: object.metadata.filter { ["floors", "animalCount", "animalType", "stage"].contains($0.key) }))
         } else {
             document.plot.existingObjects.removeAll { $0.id == objectID }
         }
@@ -385,6 +427,11 @@ public final class ProjectModel {
     public func setActiveVariant(_ id: Variant.ID) {
         guard variant(id) != nil else { return }
         document.activeVariantID = id
+    }
+
+    public func renameDocument(to name: String) {
+        document.name = name
+        touch()
     }
 
     public func renameVariant(_ id: Variant.ID, to label: String) {
@@ -443,6 +490,7 @@ public final class ProjectModel {
     @discardableResult
     public func deleteObjects(_ objectIDs: Set<String>, in variantID: Variant.ID) -> Set<String> {
         var removed: Set<String> = []
+        let types = Set(variant(variantID)?.objects.map(\.typeId) ?? [])
         withVariant(variantID) { variant in
             var kept: [PlanObject] = []
             kept.reserveCapacity(variant.objects.count)
@@ -454,10 +502,25 @@ public final class ProjectModel {
                 }
             }
             variant.objects = kept
+            Self.dropLoosePanels(&variant)
         }
         document.plot.existingObjects.removeAll { removed.contains($0.id) }
         if !removed.isEmpty { refreshDerived(variantID) }
+        let left = Set(variant(variantID)?.objects.map(\.typeId) ?? []), gone = types.subtracting(left)
+        wish(in: variantID) { inputs in
+            for key in Self.wishes(for: gone) {
+                inputs.crops.removeAll { $0 == key }
+                inputs.infrastructure.removeAll { $0 == key }
+                inputs.animals.removeAll { $0.type == key }
+            }
+        }
         return removed
+    }
+
+    /// Panels go with the roof they are on.
+    private static func dropLoosePanels(_ variant: inout Variant) {
+        guard !variant.objects.contains(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return }
+        variant.objects.removeAll(where: \.isRoofMounted)
     }
 
     /// Adds a fresh, unlocked instance of `typeId` at `transform` — the one
@@ -473,6 +536,18 @@ public final class ProjectModel {
         )
         withVariant(variantID) { $0.objects.append(object) }
         refreshDerived(variantID)
+        let heads = Int(object.metadata["animalCount"]?.doubleValue ?? 0)
+        wish(in: variantID) { inputs in
+            for key in Self.wishes(for: [typeId]) {
+                if Livestock.of(key) != nil {
+                    if !inputs.animals.contains(where: { $0.type == key }) { inputs.animals.append(AnimalRequest(type: key, count: max(1, heads))) }
+                } else if Sizing.cropVocabulary.contains(where: { $0.key == key }) {
+                    if !inputs.crops.contains(key) { inputs.crops.append(key) }
+                } else if !inputs.infrastructure.contains(key) {
+                    inputs.infrastructure.append(key)
+                }
+            }
+        }
         return id
     }
 
@@ -492,10 +567,9 @@ public final class ProjectModel {
     /// An empty paddock is a fence round some grass. It starts with as many
     /// animals as the brief keeps, or a few.
     private func startingMetadata(for typeId: String) -> [String: JSONValue] {
-        let kinds = ["goat-paddock": ("goats", 4), "poultry-coop": ("poultry", 8)]
-        guard let (kind, usual) = kinds[typeId] else { return [:] }
-        let asked = effectiveInputs.animals.first { $0.type == kind }?.count ?? 0
-        return ["animalCount": .number(Double(asked > 0 ? asked : usual)), "animalType": .string(kind)]
+        guard let kind = Livestock.on(typeId) else { return [:] }
+        let asked = effectiveInputs.animals.first { $0.type == kind.key }?.count ?? 0
+        return ["animalCount": .number(Double(asked > 0 ? asked : kind.usual)), "animalType": .string(kind.key)]
     }
 
     @discardableResult
@@ -536,71 +610,29 @@ public final class ProjectModel {
         reshape(objectID, in: variantID) { $0.rotationDeg = ($0.rotationDeg + 90).truncatingRemainder(dividingBy: 360) }
     }
 
-    /// Parses and applies a quick-edit command ("move the greenhouse near
-    /// the well") in one step — `EditCommands.parse` plus the mutators
-    /// above, so a caller (the eventual quick-edit panel) needs one method
-    /// rather than re-deriving how a parsed command maps onto edits.
-    ///
-    /// The web app selects `subjects` by "matches `subjectTypeId` and isn't
-    /// locked" *before* branching on the verb — which makes its `unlock`
-    /// branch permanently dead: an object already excluded for being locked
-    /// can never reach the `if (o.locked) toggleLock(o.id)` inside it, yet
-    /// the web app reports success regardless (see BACKLOG.md). Locking
-    /// wants unlocked targets, unlocking wants locked ones — the two are not
-    /// the same filter, so this asks each verb which targets it actually
-    /// wants rather than applying one blanket exclusion up front.
-    @discardableResult
-    public func applyQuickEdit(_ text: String, in variantID: Variant.ID) -> EditCommandOutcome {
-        guard let variant = variant(variantID) else { return .notUnderstood }
-        guard let parsed = EditCommands.parse(text, objectsPresent: variant.objects) else { return .notUnderstood }
+    // MARK: - Private
 
-        // `parsed.subjectTypeId` was matched against candidates built from
-        // this same `variant.objects`, so a type match always exists; the
-        // only way `subjects` can still come up empty is every match having
-        // the wrong lock state for this verb.
-        let wantsLocked = parsed.verb == .unlock
-        let subjects = variant.objects.filter { $0.typeId == parsed.subjectTypeId && $0.locked == wantsLocked }
-        guard !subjects.isEmpty else { return .allMatchesLocked }
-
-        switch parsed.verb {
-        case .delete:
-            let removed = deleteObjects(Set(subjects.map(\.id)), in: variantID)
-            return .applied(verb: parsed.verb, objectIds: Array(removed))
-        case .duplicate:
-            return .applied(verb: parsed.verb, objectIds: duplicateObjects(Set(subjects.map(\.id)), in: variantID))
-        case .rotate:
-            for subject in subjects { rotateObject90(subject.id, in: variantID) }
-            return .applied(verb: parsed.verb, objectIds: subjects.map(\.id))
-        case .lock, .unlock:
-            for subject in subjects { toggleLock(subject.id, in: variantID) }
-            return .applied(verb: parsed.verb, objectIds: subjects.map(\.id))
-        case .enlarge, .shrink:
-            var touched: [String] = []
-            for subject in subjects {
-                guard let entry = ObjectLibrary[subject.typeId] else { continue }
-                let size = EditCommands.resizeTransform(entry: entry, current: subject.transform, grow: parsed.verb == .enlarge)
-                resizeObject(subject.id, in: variantID, to: Transform(x: subject.transform.x, y: subject.transform.y, width: size.width, height: size.height, rotationDeg: subject.transform.rotationDeg))
-                touched.append(subject.id)
-            }
-            return .applied(verb: parsed.verb, objectIds: touched)
-        case .moveNear, .moveAway:
-            // `EditCommands.parse` requires a non-nil `referenceTypeId` for
-            // these two verbs, and — same reasoning as `subjectTypeId`
-            // above — only ever sets it to a type present in this same
-            // `variant.objects`, so both force-unwraps are guaranteed here.
-            let reference = variant.objects.first { $0.typeId == parsed.referenceTypeId! }!
-            let mode: EditCommands.RepositionMode = parsed.verb == .moveNear ? .near : .away
-            var touched: [String] = []
-            for subject in subjects {
-                guard let target = EditCommands.findRepositionTarget(objects: variant.objects, plot: document.plot, subject: subject, reference: reference, mode: mode) else { continue }
-                moveObject(subject.id, in: variantID, to: target)
-                touched.append(subject.id)
-            }
-            return touched.isEmpty ? .noRoom : .applied(verb: parsed.verb, objectIds: touched)
-        }
+    /// What a brief calls these things, going by the one each word is mostly
+    /// about: a solar plant is its panels, not the shed its battery is in.
+    private static func wishes(for types: Set<String>) -> [String] {
+        (Sizing.cropVocabulary + Sizing.infrastructureVocabulary).filter { types.contains($0.typeIds[0]) }.map(\.key)
+            + Livestock.all.filter { types.contains($0.ground) }.map(\.key)
     }
 
-    // MARK: - Private
+    /// Taking a pool off the plan is saying that no pool is wanted: the next
+    /// plan would bring it back otherwise. The plan on screen already has it
+    /// so, and is not out of date for it.
+    private func wish(in variantID: Variant.ID, _ change: (inout StructuredInputs) -> Void) {
+        guard variantID == document.activeVariantID else { return }
+        var now = effectiveInputs
+        let before = now
+        change(&now)
+        guard now != before else { return }
+        let isCurrent = !isStale(variantID)
+        document.brief.structuredInputs = now
+        document.brief.freeText = ""
+        if isCurrent, let index = document.variants.firstIndex(where: { $0.id == variantID }) { document.variants[index].generatedFromBrief = document.brief }
+    }
 
     private func touch() {
         document.updatedAt = Date()

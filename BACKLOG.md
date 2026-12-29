@@ -50,16 +50,11 @@ country gets the general set.
 
 ## Deferred
 
-- `ProjectModel.applyQuickEdit` ("move the shed closer to the house") is in
-  Core and tested, and the new window has no field for it.
 - The app is signed for this Mac only: notarising needs a paid developer
   account, and without it the first launch goes through System Settings.
-- Building in stages, and a budget to keep to.
-- Animals other than hens and goats.
 - iPad: separate input model, separate panel layout.
 - Object palette with drag-and-drop onto the canvas. The search palette from
   stage 7 covers the need; dragging adds a whole layer.
-- Variant thumbnails in the variant list — a second render path.
 - Free-text brief parsing and rationale phrasing via an LLM (`PRD.md` §9.5
   still describes this as V2).
 

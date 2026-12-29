@@ -49,6 +49,10 @@ enum ObjectSymbols {
         "poultry-coop": "bird.fill",
         "goat-shelter": "pawprint.fill",
         "goat-paddock": "pawprint",
+        "rabbit-hutches": "hare.fill",
+        "pigsty": "pawprint.circle.fill",
+        "cow-byre": "pawprint.fill",
+        "cow-pasture": "pawprint",
         "apiary": "hexagon.fill",
 
         "well": "drop.fill",

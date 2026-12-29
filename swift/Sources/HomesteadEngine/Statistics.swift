@@ -169,9 +169,9 @@ public enum Statistics {
 
     /// The roofed buildings, whose roofs shed rain.
     static let roofed: Set<String> = [
-        "house", "house-l", "garage", "barn", "shed", "workshop", "woodshed", "banya", "smokehouse", "goat-shelter", "gazebo", "battery-room",
+        "house", "house-l", "garage", "barn", "shed", "workshop", "woodshed", "banya", "smokehouse", "goat-shelter", "cow-byre", "gazebo", "battery-room",
     ]
-    static let buildings: Set<String> = roofed.union(["cellar", "greenhouse", "inverter-room", "pump", "generator", "micro-hydro", "poultry-coop"])
+    static let buildings: Set<String> = roofed.union(["cellar", "greenhouse", "inverter-room", "pump", "generator", "micro-hydro", "poultry-coop", "rabbit-hutches", "pigsty"])
     static let hard: Set<String> = ["patio", "pool", "septic", "well", "water-tank", "rainwater-cistern", "compost"]
 
     /// Of a goat herd kept for milk, the share in milk at any time, and what a
@@ -270,7 +270,13 @@ public enum Statistics {
             case "garage": power.add(id, 60)
             case "barn": power.add(id, 150)
             case "banya": uses.add("household", 8)
-            default: break
+            default:
+                guard let kind = Livestock.on(id), let keep = kind.keep else { break }
+                let head = animals(object), kilograms = head * keep.kilograms
+                harvest.add(id, kilograms); calories.add(id, kilograms * keep.kilocaloriesPerKilogram)
+                uses.add("animals", head * keep.litresPerDay * 365 / 1_000); thirstyDaily += head * keep.litresPerDay * 1.5 / 1_000
+                feed += head * keep.feedKilograms
+                tasks.add(id, head > 0 ? keep.fixedHours + head * keep.hours : 0)
             }
         }
 
@@ -292,7 +298,7 @@ public enum Statistics {
         let wet = WaterfrontModel.shoreline(of: plot).map { min(plotArea, Polygon.area($0)) } ?? 0
         let built = area { buildings.contains($0.typeId) && !Placement.waterLovingTypes.contains($0.typeId) }
         let growing = area { crops[$0.typeId] != nil && !buildings.contains($0.typeId) }
-        let grazing = area { $0.typeId == "goat-paddock" || $0.typeId == "apiary" }
+        let grazing = area { Livestock.pastures.contains($0.typeId) || $0.typeId == "apiary" }
         let laid = paths.reduce(0.0) { sum, path in
             sum + zip(path.points, path.points.dropFirst()).reduce(0.0) { $0 + distance($1.0, $1.1) } * path.widthM
         }
@@ -309,7 +315,7 @@ public enum Statistics {
         return PlanStatistics(
             food: .init(
                 crops: harvest.order.filter { harvest[$0] > 0 }.map {
-                    .init(typeId: $0, label: Self.produce[$0] ?? label($0), kilograms: harvest[$0], kilocalories: calories[$0])
+                    .init(typeId: $0, label: Self.produce[$0] ?? Livestock.on($0)?.keep?.produce ?? label($0), kilograms: harvest[$0], kilocalories: calories[$0])
                 }.sorted { $0.kilocalories > $1.kilocalories },
                 kilocalories: calories.total,
                 neededKilocalories: people * kilocaloriesPerPersonPerDay * 365,

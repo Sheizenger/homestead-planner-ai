@@ -336,6 +336,7 @@ struct NumberField: View {
     let range: ClosedRange<Double>
     var step = 1.0
     var digits = 0
+    var width = 74.0
     var hasStepper = true
     let change: (Double) -> Void
 
@@ -349,7 +350,7 @@ struct NumberField: View {
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .frame(width: 74)
+                .frame(width: width)
                 .focused($isEditing)
                 .onSubmit(commit)
             Text(unit).foregroundStyle(.secondary)

@@ -41,7 +41,7 @@ public enum BriefText {
             for (type, count) in animals {
                 let kept = inputs.animals.first { $0.type == type }?.count ?? 0
                 inputs.animals.removeAll { $0.type == type }
-                inputs.animals.append(AnimalRequest(type: type, count: min(200, count ?? (kept > 0 ? kept : type == "poultry" ? 10 : 3))))
+                inputs.animals.append(AnimalRequest(type: type, count: min(200, count ?? (kept > 0 ? kept : type == "poultry" ? 10 : min(3, Livestock.of(type)?.usual ?? 3)))))
             }
             inputs.crops.removeAll(where: excluded.contains)
             inputs.infrastructure.removeAll(where: excluded.contains)
@@ -56,7 +56,7 @@ public enum BriefText {
         ("овощ", "vegetable"), ("огород", "vegetable"), ("ягод", "berries"), ("малин", "berries"), ("смородин", "berries"),
         ("клубник", "berries"), ("фруктов", "orchard"), ("яблон", "orchard"), ("сад", "orchard"), ("виноград", "vineyard"),
         ("теплиц", "greenhouse"), ("парник", "greenhouse"), ("гидропон", "hydroponic"), ("вертикальн", "vertical-beds"), ("грядк", "raised-beds"), ("грядок", "raised-beds"),
-        ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"),
+        ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"), ("кролик", "rabbits"), ("крольч", "rabbits"), ("свин", "pigs"), ("поросят", "pigs"), ("поросен", "pigs"), ("хряк", "pigs"), ("коров", "cows"), ("телят", "cows"),
         ("солнечн", "solar"), ("колод", "well"), ("скважин", "well"), ("септик", "septic"), ("канализац", "septic"),
         ("бак", "water-tank"), ("генератор", "generator"), ("компост", "compost"), ("погреб", "cellar"), ("дровник", "woodshed"),
         ("дров", "woodshed"), ("гараж", "garage"), ("амбар", "barn"), ("сара", "barn"), ("бассейн", "pool"), ("беседк", "gazebo"),

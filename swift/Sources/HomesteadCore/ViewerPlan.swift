@@ -126,7 +126,9 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
     public var latitude: Double?
     public var northDeg: Double
 
-    public init(plot: Plot, variant: Variant, surroundings: Surroundings? = nil) {
+    /// `standing` shows only those of the plan's things, as it is part way
+    /// through being built. Everything stays where the finished plan has it.
+    public init(plot: Plot, variant: Variant, surroundings: Surroundings? = nil, standing: Set<String>? = nil) {
         let bounds = plot.bounds ?? Rect(minX: 0, minY: 0, maxX: 0, maxY: 0)
         frameKey = "\(variant.id.uuidString)|\(bounds.minX),\(bounds.minY),\(bounds.maxX),\(bounds.maxY)"
         boundary = plot.boundary
@@ -188,6 +190,7 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
             )
         }
         zones = variant.zones.map { Zone(label: $0.label, points: $0.boundary) }
+        if let standing { keep(standing, of: variant, plot: plot) }
 
         if let waterfront = plot.waterfront, let bank = WaterfrontModel.waterline(of: plot) {
             water = Water(
@@ -200,6 +203,55 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         }
         if let elevation = plot.elevation {
             slope = Slope(highEdge: elevation.highEdge.rawValue, drop: elevation.dropM)
+        }
+    }
+
+    private mutating func keep(_ standing: Set<String>, of variant: Variant, plot: Plot) {
+        objects.removeAll { !standing.contains($0.id) || $0.roofOf.map { !standing.contains($0) } == true }
+        fences.removeAll { fence in fence.type != FenceType.perimeter.rawValue && !standing.contains(String(fence.id.dropFirst("fence-".count))) }
+        let lines = Set(Services.lines(objects: variant.objects, plot: plot).filter { line in [line.from, line.to].allSatisfy { $0.map(standing.contains) ?? true } }.map(\.id))
+        services.removeAll { !lines.contains($0.id) }
+
+        let hasHouse = variant.objects.contains { standing.contains($0.id) && ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        /// How far along a path another sets off from it, and nothing where it
+        /// does not.
+        func branch(_ child: Path, off parent: Path) -> Double? {
+            guard child.id != parent.id, let start = child.points.first else { return nil }
+            var walked = 0.0
+            for (a, b) in zip(parent.points, parent.points.dropFirst()) {
+                let at = Polygon.project(start, onto: a, b)
+                if distance(at, start) < 0.3 { return walked + distance(a, at) }
+                walked += distance(a, b)
+            }
+            return nil
+        }
+        // Down from the gate: what is laid is what leads to something there,
+        // and from the house only once there is one.
+        var laid: [String: Double] = [:]
+        func walk(_ path: Path, seen: Set<String>) -> Double? {
+            let isWanted: Bool
+            switch path.id {
+            case "path-driveway": isWanted = true
+            case "path-entrance", "path-link": isWanted = hasHouse
+            default: isWanted = standing.contains(String(path.id.dropFirst("path-".count)))
+            }
+            var reach = isWanted ? Double.infinity : nil
+            for child in paths where !seen.contains(child.id) {
+                guard let at = branch(child, off: path), walk(child, seen: seen.union([child.id])) != nil else { continue }
+                reach = max(reach ?? 0, at)
+            }
+            if let reach { laid[path.id] = max(laid[path.id] ?? 0, reach) }
+            return reach
+        }
+        for path in paths where !paths.contains(where: { branch(path, off: $0) != nil }) {
+            if !hasHouse, path.id != "path-driveway" { continue }
+            _ = walk(path, seen: [path.id])
+        }
+        paths = paths.compactMap { path in
+            guard let reach = laid[path.id], reach > 0.2 else { return nil }
+            var path = path
+            path.points = path.points.cut(at: reach)
+            return path.points.count > 1 ? path : nil
         }
     }
 
@@ -247,5 +299,24 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
             let box = $0.transform.aabb
             return centre.x >= box.minX && centre.x <= box.maxX && centre.y >= box.minY && centre.y <= box.maxY
         }
+    }
+}
+
+private extension [Point] {
+    /// The line as far as this along it.
+    func cut(at length: Double) -> [Point] {
+        var kept: [Point] = [], walked = 0.0
+        for point in self {
+            guard let last = kept.last else { kept.append(point); continue }
+            let step = hypot(point.x - last.x, point.y - last.y)
+            if walked + step >= length, step > 0 {
+                let share = (length - walked) / step
+                kept.append(Point(x: last.x + (point.x - last.x) * share, y: last.y + (point.y - last.y) * share))
+                return kept
+            }
+            walked += step
+            kept.append(point)
+        }
+        return kept
     }
 }

@@ -9,8 +9,8 @@ import { Build, between, clearGlass, dice, pick, plain, surface } from './kit.js
 import { dots, plants, tufts, wheatClumps } from './plants.js';
 import { waterMaterial } from './land.js';
 import {
-  bales, barnDoors, barrel, car, chimney, doorAt, flue, gabled, goat, hen, leanTo, logs, lounger, mat, parasol, pitched,
-  plinth, pot, rowboat, steps, table, tractor, walls, windowAt,
+  bales, barnDoors, barrel, car, chimney, doorAt, flue, gabled, cow, goat, hen, leanTo, logs, lounger, mat, parasol, pig, pitched,
+  plinth, pot, rabbit, rowboat, steps, table, tractor, walls, windowAt,
 } from './parts.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -694,6 +694,97 @@ function coop(b, c) {
   }
 }
 
+/// Hay for whoever comes for it, over a trough's length of ground.
+function hayRack(b, s = 1) {
+  const wood = mat.post(0x8f6c48);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) b.bar(wood, [x * 0.8 * s, 0, -0.3 * z * s], [x * 0.8 * s, 1.1 * s, 0.3 * z * s], 0.07);
+  for (const z of [-1, 1]) for (let i = 0; i < 9; i += 1) b.bar(wood, [(-0.8 + i * 0.2) * s, 0.55 * s, 0], [(-0.8 + i * 0.2) * s, 1.1 * s, z * 0.3 * s], 0.03);
+  b.ball(surface('timber', 0xd9bd68, { rough: 1 }), s, 0, 0.92 * s, 0, [0.76, 0.24, 0.22], 12);
+}
+
+function trough(b, w = 1.5, h = 0.42, d = 0.55) {
+  b.box(mat.steel(), w, 0.05, d);
+  for (const s of [-1, 1]) { b.box(mat.steel(), w, h, 0.05, 0, 0, s * (d / 2 - 0.025)); b.box(mat.steel(), 0.05, h, d - 0.1, s * (w / 2 - 0.025)); }
+  b.box(plain(0x4f94a6, { rough: 0.08 }), w - 0.1, h - 0.11, d - 0.1, 0, 0.05);
+}
+
+/// Spots at least `gap` apart, and clear of `taken` boxes [x, z, half, half].
+function scattered(c, count, edge, gap, taken = []) {
+  const found = [];
+  for (let tries = 0; found.length < count && tries < count * 40; tries += 1) {
+    const x = between(c.roll, -c.w / 2 + edge, c.w / 2 - edge), z = between(c.roll, -c.d / 2 + edge, c.d / 2 - edge);
+    if (taken.some(([tx, tz, hw, hd]) => Math.abs(x - tx) < hw + edge * 0.7 && Math.abs(z - tz) < hd + edge * 0.7)) continue;
+    if (found.every((p) => Math.hypot(p.x - x, p.z - z) > gap)) found.push({ x, z });
+  }
+  return found;
+}
+
+const COWS = [[0xf3efe6, 0x2c2826], [0x9a5a34, 0xf0e6d4], [0x8a5a3a, 0x8a5a3a], [0xf3efe6, 0x8f4f2c]];
+
+function pasture(b, c) {
+  const rack = [c.w / 2 - 2.4, -c.d / 2 + 1.8], tub = [-c.w / 2 + 2, c.d / 2 - 1.5];
+  const herd = scattered(c, Math.min(10, c.object.animals ?? 1), 2, 2.8, [[...rack, 1.3, 0.8], [...tub, 1.1, 0.6]]), look = Math.floor(c.roll() * COWS.length);
+  herd.forEach((p, i) => { const [coat, patch] = COWS[(look + i) % COWS.length]; cow(b, p.x, c.ground(p.x, p.z), p.z, c.roll() * 6.28, coat, patch, i % 2 === 0); });
+  b.at(rack[0], c.ground(...rack), rack[1], 0, () => hayRack(b, 1.35));
+  b.at(tub[0], c.ground(...tub), tub[1], 0, () => trough(b, 2, 0.55, 0.7));
+  c.add(tufts(Array.from({ length: Math.min(900, c.w * c.d * 1.6 | 0) }, () => { const x = between(c.roll, -c.w / 2, c.w / 2), z = between(c.roll, -c.d / 2, c.d / 2); return { x, z, y: c.ground(x, z), ry: c.roll() * 6, s: between(c.roll, 0.4, 1), color: pick(c.roll, [0x8fae55, 0x7f9f4a, 0xa3b45e]) }; }), { cast: false }));
+}
+
+function byre(b, c) {
+  // Closed on three sides, a wide door in front, hay in the loft.
+  const w = c.w - 0.9, d = c.d - 0.9, base = 0.12, wall = 2.5, rise = d * 0.36, red = mat.boards(0x8a5f41), trim = mat.timber(0xe4d9c2);
+  b.box(mat.concrete(0xb9ad99), w + 0.2, base - c.low, d + 0.2, 0, c.low, 0);
+  gabled(b, { w, d, wall, rise, along: 'x', base, walls: red, roof: mat.shingle(0x5c5a55), trim, over: 0.45, gableOver: 0.35 });
+  b.at(0, base, d / 2, 0, () => {
+    const dw = Math.min(1.8, w * 0.4);
+    b.box(mat.dark(), dw, 2.05, 0.03, -w * 0.18, 0, 0.01); b.box(trim, dw + 0.24, 0.12, 0.06, -w * 0.18, 2.05, 0.03);
+    for (const s of [-1, 1]) b.box(trim, 0.12, 2.05, 0.06, -w * 0.18 + s * (dw / 2 + 0.06), 0, 0.03);
+    // A half door, shut, so that the top stands open.
+    b.box(red, dw, 1.05, 0.05, -w * 0.18, 0.02, 0.05); b.bar(trim, [-w * 0.18 - dw / 2 + 0.05, 0.08, 0.09], [-w * 0.18 + dw / 2 - 0.05, 1.0, 0.09], 0.09, 0.03);
+    windowAt(b, w * 0.27, 1.15, 0.75, 0.6);
+  });
+  for (const s of [-1, 1]) b.at(s * w / 2, base, 0, s * Math.PI / 2, () => { windowAt(b, 0, 1.15, 0.7, 0.55); b.box(mat.dark(), 0.5, 0.5, 0.02, 0, wall + rise * 0.22, 0.01); });
+}
+
+function pigsty(b, c) {
+  const w = c.w - 0.3, d = c.d - 0.3, hw = clamp(w * 0.45, 1.8, 3.6), hd = clamp(d * 0.5, 1.4, 2.8), x = -w / 2 + hw / 2 + 0.12, z = -d / 2 + hd / 2 + 0.12, wood = mat.deck(0x9a7650);
+  // Earth turned over by snouts.
+  const mud = surface('soil', 0xb79d84, { rough: 1 });
+  b.at(x, 0, z, 0, () => {
+    b.box(mat.stone(), hw + 0.08, 0.5 - c.low, hd + 0.08, 0, c.low, 0);
+    leanTo(b, { w: hw, d: hd, front: 1.75, back: 1.35, base: 0.3, walls: mat.boards(0xa5835c), roof: mat.sheet(0x7d6a58), over: 0.28, trim: mat.timber(0x6b4d33) });
+    b.at(0, 0, hd / 2 + 0.05, 0, () => { b.box(mat.dark(), 0.75, 0.95, 0.03, hw * 0.12, 0.1, 0.01); b.box(mat.timber(0x6b4d33), 0.95, 0.09, 0.06, hw * 0.12, 1.05, 0.03); for (const s of [-1, 1]) b.box(mat.timber(0x6b4d33), 0.1, 0.95, 0.06, hw * 0.12 + s * 0.42, 0.1, 0.03); });
+  });
+  // Low, stout boards: a pig goes through anything else.
+  walls(b, w, d, [0, 1, 2, 3], (width) => { const n = Math.max(2, Math.round(width / 1.4)); for (let i = 0; i <= n; i += 1) b.box(mat.post(0x7d5f42), 0.12, 1.12, 0.12, -width / 2 + width * i / n, 0, 0); for (const y of [0.1, 0.42, 0.74]) b.box(wood, width, 0.24, 0.045, 0, y, 0); });
+  const tub = [w / 2 - 0.95, d / 2 - 0.55], wallow = [w * 0.2, -d * 0.18, Math.min(1.1, w * 0.16)];
+  b.at(tub[0], c.ground(...tub), tub[1], 0, () => trough(b, 1.3, 0.3, 0.42));
+  b.at(wallow[0], c.ground(wallow[0], wallow[1]) + 0.012, wallow[1], 0.3, () => { b.ball(mud, wallow[2], 0, 0, 0, [1.25, 0.035, 0.9], 16); b.ball(plain(0x5d4a39, { rough: 0.15 }), wallow[2] * 0.72, 0, 0.012, 0, [1.25, 0.04, 0.85], 16); });
+  for (const p of scattered(c, Math.min(10, c.object.animals ?? 2), 1.05, 1.15, [[x, z, hw / 2, hd / 2], [...tub, 0.65, 0.2]])) pig(b, p.x, c.ground(p.x, p.z), p.z, c.roll() * 6.28, pick(c.roll, [0xeab5a6, 0xe3a797, 0xeec3b4, 0x6e5a50]));
+}
+
+function hutches(b, c) {
+  // Two tiers under one roof, wire in front, the nest box behind boards.
+  const w = c.w - 0.4, d = Math.min(c.d - 0.5, 1), n = Math.max(2, Math.round(w / 0.95)), cell = w / n, post = mat.post(0x8f6c48), boards = mat.boards(0xb98f5c);
+  const wire = plain(0xaab1a8, { transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  let left = Math.min(n * 2, Math.max(2, (c.object.animals ?? 3) * 2));
+  b.at(0, 0, -(c.d - d) / 2 + 0.3, 0, () => {
+    for (let i = 0; i <= n; i += 1) for (const s of [-1, 1]) b.box(post, 0.08, 1.92 - c.low - (s > 0 ? 0.06 : 0), 0.08, -w / 2 + cell * i, c.low, s * (d / 2 - 0.04));
+    for (const [tier, y] of [0.55, 1.25].entries()) {
+      b.box(boards, w, 0.05, d, 0, y, 0); b.box(boards, w, 0.72, 0.04, 0, y, -d / 2 + 0.03);
+      for (let i = 0; i <= n; i += 1) b.box(boards, 0.04, 0.6, d - 0.1, -w / 2 + cell * i, y, 0);
+      for (let i = 0; i < n; i += 1) {
+        const x = -w / 2 + cell * (i + 0.5);
+        b.box(boards, cell * 0.36, 0.6, 0.035, x + cell * 0.3, y + 0.03, d / 2 - 0.02);
+        b.face(wire, [v(x - cell * 0.47, y + 0.05, d / 2), v(x + cell * 0.12, y + 0.05, d / 2), v(x + cell * 0.12, y + 0.6, d / 2), v(x - cell * 0.47, y + 0.6, d / 2)]);
+        if ((i + tier) % 2 === 0 || left > n) { if (left > 0) rabbit(b, x - cell * 0.16, y + 0.05, d * 0.1, between(c.roll, -0.8, 0.8), pick(c.roll, [0xf3efe6, 0x8d8780, 0xb08a62, 0x4b443f])); left -= 1; }
+      }
+    }
+    b.tilt(0, 1.95, 0, 0.12, 0, 0, () => b.box(mat.sheet(0x6f7b6a), w + 0.5, 0.06, d + 0.6, 0, 0, 0.08));
+  });
+  b.at(w / 2 - 0.3, 0, c.d / 2 - 0.35, 0.3, () => barrel(b, 0, 0));
+}
+
 function apiary(b, c) {
   const long = c.w >= c.d, L = long ? c.w : c.d, W = long ? c.d : c.w, n = Math.max(2, Math.floor((L - 0.5) / 1.15)), rows = W > 2.8 ? 2 : 1;
   for (let r = 0; r < rows; r += 1) for (let i = 0; i < n - (r % 2); i += 1) {
@@ -905,7 +996,7 @@ export const BUILDERS = {
   gazebo: [gazebo], patio: [patio], pool: [pool, ANY_WAY], dock: [dock, ANY_WAY], well: [well, ANY_WAY], pump: [pump], 'water-tank': [tank],
   'rainwater-cistern': [cistern], septic: [septic, ANY_WAY], compost: [compost], 'solar-array': [solar, ANY_WAY], 'battery-room': [battery],
   'inverter-room': [inverter], generator: [generator, ANY_WAY], 'micro-hydro': [hydro, ANY_WAY], 'goat-shelter': [goatShelter],
-  'goat-paddock': [paddock, ANY_WAY], 'poultry-coop': [coop, ANY_WAY], apiary: [apiary, ANY_WAY], 'vegetable-area': [vegetables, ANY_WAY],
+  'goat-paddock': [paddock, ANY_WAY], 'poultry-coop': [coop, ANY_WAY], 'rabbit-hutches': [hutches], pigsty: [pigsty, ANY_WAY], 'cow-byre': [byre], 'cow-pasture': [pasture, ANY_WAY], apiary: [apiary, ANY_WAY], 'vegetable-area': [vegetables, ANY_WAY],
   'potato-area': [potatoes, ANY_WAY], 'grain-field': [grain, ANY_WAY], 'orchard-trees': [orchard, ANY_WAY], 'berry-rows': [berries, ANY_WAY],
   vineyard: [vineyard, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY], 'vertical-beds': [verticalBeds, ANY_WAY],
 };
@@ -923,7 +1014,7 @@ export function buildObject(o, land, uniforms, panels = 0) {
   const place = (x, z) => [o.x + x * cos + z * sin, o.y - x * sin + z * cos];
   const w = swapped ? o.d : o.w, d = swapped ? o.w : o.d;
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => land.grade(...place(x * w / 2, z * d / 2)));
-  const field = !o.locked && ['vegetable-area', 'potato-area', 'grain-field', 'orchard-trees', 'berry-rows', 'vineyard', 'goat-paddock', 'apiary', 'raised-beds', 'poultry-coop', 'septic'].includes(o.type);
+  const field = !o.locked && ['vegetable-area', 'potato-area', 'grain-field', 'orchard-trees', 'berry-rows', 'vineyard', 'goat-paddock', 'cow-pasture', 'pigsty', 'apiary', 'raised-beds', 'poultry-coop', 'septic'].includes(o.type);
   const centre = land.grade(o.x, o.y);
   const afloat = land.water && (o.type === 'dock' || o.type === 'micro-hydro');
   // Built to the water, not to the bank above it.

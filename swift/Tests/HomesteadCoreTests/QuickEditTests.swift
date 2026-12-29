@@ -1,125 +1,163 @@
 import Testing
+import Foundation
 import HomesteadEngine
 @testable import HomesteadCore
 
+/// Telling the plan what to do in words, in either language.
 struct QuickEditTests {
     private func model() -> (ProjectModel, Variant.ID) {
-        var doc = PlanDocument.blank(name: "Family Plot", widthM: 50, heightM: 42)
+        var doc = PlanDocument.blank(name: "Family Plot", widthM: 60, heightM: 50)
+        doc.plot.waterfront = Waterfront(type: .river, edge: .north, widthM: 8, flowSpeedMps: 1)
         doc.brief.structuredInputs.householdSize = 3
-        doc.brief.structuredInputs.infrastructure = ["well"]
+        doc.brief.structuredInputs.infrastructure = ["well", "banya", "pool"]
         let m = ProjectModel(document: doc)
         let id = m.generateVariant(mode: .beautyBalanced, seed: 42)
+        m.setActiveVariant(id)
         return (m, id)
     }
 
-    @Test func unrecognizedTextIsReportedAsNotUnderstood() {
-        let (m, id) = model()
-        #expect(m.applyQuickEdit("do something inscrutable", in: id) == .notUnderstood)
+    private func say(_ text: String, _ m: ProjectModel, _ id: Variant.ID) -> PlanCommands.Outcome { m.carryOut(PlanCommands.read(text).commands, in: id) }
+    private func thing(_ type: String, _ m: ProjectModel, _ id: Variant.ID) -> PlanObject? { m.variant(id)?.objects.first { $0.typeId == type } }
+
+    @Test(arguments: ["do something inscrutable", "", "сделай красиво", "Семья из 4 человек, огород, баня и десяток кур"])
+    func whatIsNotACommandIsLeftForTheForm(_ text: String) {
+        let read = PlanCommands.read(text)
+        #expect(read.commands.isEmpty && read.rest == text)
     }
 
-    /// `EditCommands.parse`'s candidates are built only from types present
-    /// in the plan (see `moveNearWithAnAbsentReferenceTypeNeverParses`
-    /// below for the same reasoning on the reference side), so naming an
-    /// absent type is never recognized as a mention at all — this reads as
-    /// `.notUnderstood`, not a distinct "object not found" outcome.
-    @Test func namingAnAbsentTypeNeverParses() {
+    @Test(arguments: ["delete the tool shed", "убери сарай", "Сарай не нужен", "no shed"]) func takesAway(_ text: String) {
         let (m, id) = model()
-        #expect(m.applyQuickEdit("delete the vineyard", in: id) == .notUnderstood)
+        #expect(say(text, m, id).removed == ["shed"])
+        #expect(thing("shed", m, id) == nil)
     }
 
-    @Test func deleteRemovesEveryUnlockedMatchAndReportsItsIds() {
-        let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
-        let outcome = m.applyQuickEdit("delete the tool shed", in: id)
-        #expect(outcome == .applied(verb: .delete, objectIds: [shed.id]))
-        #expect(!m.variant(id)!.objects.contains { $0.id == shed.id })
-    }
-
-    /// The type exists but the only instance of it is locked: distinct from
-    /// "doesn't exist at all" — a locked shed is a real object the user can
-    /// see, just not one this verb may touch.
-    @Test func deleteReportsAllMatchesLockedRatherThanNotFound() {
-        let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
+    @Test func whatIsLockedStays() throws {
+        let (m, id) = model(), shed = try #require(thing("shed", m, id))
         m.toggleLock(shed.id, in: id)
-        #expect(m.applyQuickEdit("delete the tool shed", in: id) == .allMatchesLocked)
-        #expect(m.variant(id)!.objects.contains { $0.id == shed.id })
+        #expect(say("delete the tool shed", m, id).locked == ["shed"])
+        #expect(thing("shed", m, id) != nil)
     }
 
-    @Test func rotateAdds90DegreesAndWrapsAt360() {
+    @Test func whatIsNotThereIsSaidToBeAbsent() {
         let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
-        let before = shed.transform.rotationDeg
-        _ = m.applyQuickEdit("rotate the tool shed", in: id)
-        let after = m.variant(id)!.objects.first { $0.id == shed.id }!.transform.rotationDeg
-        #expect(after == (before + 90).truncatingRemainder(dividingBy: 360))
+        #expect(say("delete the vineyard", m, id).absent == ["vineyard"])
+        #expect(say("поверни теплицу", m, id).absent == ["greenhouse"])
     }
 
-    @Test func enlargeAndShrinkScaleWithinCatalogBounds() {
-        let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
-        let before = shed.transform
+    @Test func rotates() throws {
+        let (m, id) = model(), before = try #require(thing("shed", m, id)).transform.rotationDeg
+        #expect(say("rotate the tool shed", m, id).changed == ["shed"])
+        #expect(thing("shed", m, id)?.transform.rotationDeg == (before + 90).truncatingRemainder(dividingBy: 360))
+    }
 
-        _ = m.applyQuickEdit("make the tool shed bigger", in: id)
-        let grown = m.variant(id)!.objects.first { $0.id == shed.id }!.transform
+    @Test func growsAndShrinksWithinTheCataloguesBounds() throws {
+        let (m, id) = model(), before = try #require(thing("shed", m, id)).transform
+        _ = say("сделай сарай побольше", m, id)
+        let grown = try #require(thing("shed", m, id)).transform
         #expect(grown.width > before.width)
-
-        _ = m.applyQuickEdit("shrink the tool shed", in: id)
-        let shrunk = m.variant(id)!.objects.first { $0.id == shed.id }!.transform
-        #expect(shrunk.width < grown.width)
+        _ = say("shrink the tool shed", m, id)
+        #expect(try #require(thing("shed", m, id)).transform.width < grown.width)
     }
 
-    /// The fix this file exists to prove: unlocking a locked object actually
-    /// unlocks it, unlike the web app's dead `unlock` branch (see
-    /// BACKLOG.md) — "already unlocked" and "locked, now freed" are
-    /// different requests, not the same filter.
-    @Test func lockAndUnlockTargetOppositeLockStates() {
+    @Test func locksAndUnlocks() {
         let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
-
-        // "unlock" when nothing of that type is locked: no eligible target.
-        #expect(m.applyQuickEdit("unlock the tool shed", in: id) == .allMatchesLocked)
-
-        let lockOutcome = m.applyQuickEdit("lock the tool shed", in: id)
-        #expect(lockOutcome == .applied(verb: .lock, objectIds: [shed.id]))
-        #expect(m.variant(id)!.objects.first { $0.id == shed.id }!.locked)
-
-        // Now that it's locked, "lock" again finds nothing eligible...
-        #expect(m.applyQuickEdit("lock the tool shed", in: id) == .allMatchesLocked)
-        // ...but "unlock" does, and actually flips it back.
-        let unlockOutcome = m.applyQuickEdit("unlock the tool shed", in: id)
-        #expect(unlockOutcome == .applied(verb: .unlock, objectIds: [shed.id]))
-        #expect(!m.variant(id)!.objects.first { $0.id == shed.id }!.locked)
+        #expect(say("unlock the tool shed", m, id).locked == ["shed"])
+        #expect(say("закрепи сарай", m, id).changed == ["shed"])
+        #expect(thing("shed", m, id)?.locked == true)
+        #expect(say("lock the tool shed", m, id).locked == ["shed"])
+        #expect(say("открепи сарай", m, id).changed == ["shed"])
+        #expect(thing("shed", m, id)?.locked == false)
     }
 
-    /// `EditCommands.parse`'s candidates are built only from types present
-    /// in the plan, so a reference naming an absent type is never even
-    /// recognized as a mention — the command reads as one mention short of
-    /// what "near"/"away" require, and fails to parse at all rather than
-    /// parsing and then failing to resolve the reference. (The web app's
-    /// QuickEditPanel has an "if reference not found" branch after parsing
-    /// that is dead code for the identical reason — a parsed
-    /// `referenceTypeId` can only ever name a type that was already present
-    /// to be found as a mention.)
-    @Test func moveNearWithAnAbsentReferenceTypeNeverParses() {
-        let (m, id) = model()
-        #expect(m.applyQuickEdit("move the tool shed near the vineyard", in: id) == .notUnderstood)
+    @Test(arguments: ["move the tool shed near the well", "перенеси сарай поближе к колодцу"]) func movesNear(_ text: String) throws {
+        let (m, id) = model(), well = try #require(thing("well", m, id)), shed = try #require(thing("shed", m, id))
+        #expect(say(text, m, id).moved == ["shed"])
+        let after = try #require(thing("shed", m, id))
+        #expect(distance(after.transform.center, well.transform.center) <= distance(shed.transform.center, well.transform.center))
     }
 
-    @Test func moveNearRelocatesTheSubjectTowardTheReference() {
-        let (m, id) = model()
-        let shed = m.variant(id)!.objects.first { $0.typeId == "shed" }!
-        let well = m.variant(id)!.objects.first { $0.typeId == "well" }!
-        let distanceBefore = distance(shed.transform.center, well.transform.center)
+    @Test func movesToTheWaterAndAwayFromTheHouse() throws {
+        let (m, id) = model(), house = try #require(thing("house", m, id)), before = try #require(thing("shed", m, id))
+        #expect(say("сарай подальше от дома", m, id).moved == ["shed"])
+        #expect(distance(try #require(thing("shed", m, id)).transform.center, house.transform.center) > distance(before.transform.center, house.transform.center))
+        #expect(say("перенеси сарай к реке", m, id).moved == ["shed"])
+        #expect(try #require(thing("shed", m, id)).transform.aabb.minY < 14)
+    }
 
-        let outcome = m.applyQuickEdit("move the tool shed near the well", in: id)
-        guard case .applied(let verb, let ids) = outcome else {
-            Issue.record("expected .applied, got \(outcome)")
-            return
+    /// Several things in one breath, and what is for the form set aside.
+    @Test func severalThingsAtOnce() {
+        let read = PlanCommands.read("Добавь теплицу и беседку у ворот, бассейн не нужен, нас 5 человек")
+        #expect(read.commands == [
+            .init(verb: .add, kinds: ["greenhouse"], mark: .gate), .init(verb: .add, kinds: ["gazebo"], mark: .gate), .init(verb: .remove, kinds: ["pool"]),
+        ])
+        #expect(read.rest == "нас 5 человек")
+        let (m, id) = model(), outcome = m.carryOut(read.commands, in: id)
+        #expect(outcome.added == ["greenhouse", "gazebo"] && outcome.removed == ["pool"])
+    }
+
+    @Test func goatsComeWithTheirShed() {
+        let (m, id) = model()
+        #expect(say("заведи коз", m, id).added == ["goat-paddock"])
+        #expect(thing("goat-shelter", m, id) != nil)
+        #expect(m.document.brief.structuredInputs.animals.map(\.type) == ["goats"])
+        _ = say("убери коз", m, id)
+        #expect(thing("goat-shelter", m, id) == nil && thing("goat-paddock", m, id) == nil)
+        #expect(m.document.brief.structuredInputs.animals.isEmpty)
+    }
+
+    /// The next plan is for what is wanted now, and this one is still up to date.
+    @Test func thePlansWishesFollowWhatIsDoneToIt() throws {
+        let (m, id) = model(), pool = try #require(thing("pool", m, id))
+        m.deleteObjects([pool.id], in: id)
+        #expect(!m.document.brief.structuredInputs.infrastructure.contains("pool"))
+        #expect(!m.isStale(id))
+        #expect(m.addObject(typeId: "greenhouse", in: id) != nil)
+        #expect(m.document.brief.structuredInputs.crops.contains("greenhouse"))
+        #expect(!m.isStale(id))
+        let next = try #require(m.variant(m.generateVariant(mode: .beautyBalanced, seed: 1)))
+        #expect(!next.objects.contains { $0.typeId == "pool" } && next.objects.contains { $0.typeId == "greenhouse" })
+    }
+
+    /// Described, then unticked: the description must not bring it back.
+    @Test func whatIsUntickedStaysUnticked() throws {
+        let m = ProjectModel(document: .blank(name: "", widthM: 60, heightM: 50))
+        m.fillIn(from: "A family of 4 with a pool and a garage")
+        #expect(m.effectiveInputs.infrastructure.contains("pool"))
+        m.updateStructuredInputs { $0.infrastructure.removeAll { $0 == "pool" } }
+        #expect(!m.effectiveInputs.infrastructure.contains("pool"))
+        #expect(!(try #require(m.variant(m.generateVariant(mode: .beautyBalanced, seed: 1)))).objects.contains { $0.typeId == "pool" })
+    }
+}
+
+struct PlanLibraryTests {
+    @Test func plansAreKeptAndFound() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("library-\(UUID())")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let library = try #require(PlanLibrary(folder: folder))
+        try library.save(.blank(name: "Empty", widthM: 10, heightM: 10))
+        #expect(library.entries().isEmpty)
+
+        func plan(_ name: String, _ date: Double) throws -> PlanDocument {
+            let model = ProjectModel(document: PlanTemplate.family.document(named: name))
+            model.setActiveVariant(model.generateVariant(mode: .beautyBalanced, seed: 1))
+            var document = model.document
+            document.updatedAt = Date(timeIntervalSince1970: date)
+            // Dates are written to the second.
+            document = try PlanDocumentCodec.decode(PlanDocumentCodec.encode(document))
+            try library.save(document)
+            return document
         }
-        #expect(verb == .moveNear)
-        #expect(ids == [shed.id])
-        let after = m.variant(id)!.objects.first { $0.id == shed.id }!
-        #expect(distance(after.transform.center, well.transform.center) < distanceBefore)
+        let old = try plan("Old", 1_000), new = try plan("New", 2_000)
+        try Data("not a plan".utf8).write(to: folder.appendingPathComponent("x.homestead.json"))
+        #expect(library.entries().map(\.name) == ["New", "Old"])
+        #expect(library.document(old.id) == old)
+
+        // The same plan from a file is itself; one that has since changed is another.
+        #expect(library.adopt(new).id == new.id)
+        var stale = new
+        stale.name = "Older copy"
+        #expect(library.adopt(stale).id != new.id)
+        try library.delete(old.id)
+        #expect(library.entries().map(\.name) == ["New"])
     }
 }

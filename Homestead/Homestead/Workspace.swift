@@ -29,12 +29,25 @@ final class Workspace {
     let store: PlanStore
     let scene = SceneController()
 
-    var selectedObjectID: String? { didSet { if selectedObjectID != oldValue { scene.select(selectedObjectID) } } }
+    var selectedObjectID: String? {
+        didSet {
+            guard selectedObjectID != oldValue else { return }
+            // What is not built yet cannot be pointed at.
+            if let id = selectedObjectID, let standing, !standing.contains(id) { shownStage = nil }
+            scene.select(selectedObjectID)
+        }
+    }
     var selectedWarningID: String?
     var mode: PlanningMode = .beautyBalanced
     var panel: Panel = .overview
     var showsInspector = true
     var showsPalette = false
+    var comparesPlans = false
+    var isRenamingDocument = false
+    /// How far along building the plan is shown. All of it, when there is none.
+    var shownStage: BuildStage.Kind? {
+        didSet { if let id = selectedObjectID, let standing, !standing.contains(id) { selectedObjectID = nil } }
+    }
     /// The sheet a plot is chosen in, when it is open.
     var landGround: LandEditor.Ground?
     private(set) var isGenerating = false
@@ -43,17 +56,24 @@ final class Workspace {
 
     var model: ProjectModel { store.model }
     var variant: Variant? { model.activeVariant }
+    /// Of a plan shown part way through being built, what stands.
+    var standing: Set<String>? {
+        guard let shownStage, let variant else { return nil }
+        return model.standing(after: shownStage, in: variant.id)
+    }
     var selectedObject: PlanObject? { variant?.objects.first { $0.id == selectedObjectID } }
 
     init() {
         let isDemo = UserDefaults.standard.bool(forKey: "demo")
-        store = PlanStore(keepsDraft: !isDemo)
+        store = PlanStore(library: isDemo ? Self.exampleLibrary() : PlanStore.ownLibrary())
         scene.onSelect = { [weak self] id in self?.selectedObjectID = id; self?.selectedWarningID = nil }
         scene.onMove = { [weak self] id, point in self?.move(id, to: point) }
         scene.onKey = { [weak self] key in self?.press(key) }
         if isDemo {
             let name = UserDefaults.standard.string(forKey: "template") ?? ""
-            start(from: PlanTemplate(rawValue: name) ?? .riverside)
+            if name != "none" { start(from: PlanTemplate(rawValue: name) ?? .riverside) }
+            shownStage = BuildStage.Kind(rawValue: UserDefaults.standard.integer(forKey: "stage"))
+            if UserDefaults.standard.bool(forKey: "compare") { Task { await compareAims() } }
             if let panel = UserDefaults.standard.string(forKey: "panel").flatMap(Panel.init) { self.panel = panel }
             if let ground = UserDefaults.standard.string(forKey: "sheet").flatMap(LandEditor.Ground.init) { landGround = ground }
             if UserDefaults.standard.bool(forKey: "underground") { scene.showUnderground() }
@@ -62,6 +82,18 @@ final class Workspace {
             let seconds = UserDefaults.standard.integer(forKey: "look")
             if seconds > 0 { Task { await tellWhatIsSeen(after: seconds) } }
         }
+    }
+
+    /// A few plans to show on the start screen of a demonstration.
+    private static func exampleLibrary() -> PlanLibrary? {
+        guard UserDefaults.standard.string(forKey: "template") == "none" else { return nil }
+        let library = PlanLibrary(folder: FileManager.default.temporaryDirectory.appendingPathComponent("Example-\(ProcessInfo.processInfo.processIdentifier)"))
+        for template in PlanTemplate.allCases {
+            let model = ProjectModel(document: template.document(named: L(template.title)))
+            model.setActiveVariant(model.generateVariant(mode: template.mode, seed: template.seed))
+            try? library?.save(model.document)
+        }
+        return library
     }
 
     /// Writes the report on the standard output and quits, for a look at it
@@ -116,8 +148,28 @@ final class Workspace {
             }
             selectedObjectID = nil
             selectedWarningID = nil
+            shownStage = nil
             if !kept.isEmpty { say(L("What was locked stayed where it was: %lld.", kept.count), symbol: "lock.fill") }
         }
+    }
+
+    /// A plan for every aim there is, side by side. What is pinned stays.
+    func compareAims() async {
+        while isGenerating { try? await Task.sleep(for: .seconds(0.2)) }
+        guard variant != nil else { return }
+        isGenerating = true
+        let kept = model.pinned, plot = model.document.plot, brief = model.document.brief
+        var layouts: [HomesteadEngine.Layout] = []
+        // Those there is a plan for already are not made again.
+        let missing = PlanningMode.allCases.filter { mode in !model.document.variants.contains { $0.mode == mode && !model.isStale($0.id) } }
+        for mode in missing {
+            let seeds = (0..<Generate.tries(for: plot)).map { _ in Int.random(in: 0..<1_000_000) }
+            if let layout = await Self.best(plot: plot, brief: brief, mode: mode, seeds: seeds, keeping: kept) { layouts.append(layout) }
+        }
+        isGenerating = false
+        guard plot == model.document.plot else { return }
+        store.edit(L("Compare plans")) { for layout in layouts { model.append(layout, plot: plot, brief: brief) } }
+        comparesPlans = true
     }
 
     private nonisolated static func best(plot: Plot, brief: Brief, mode: PlanningMode, seeds: [Int], keeping kept: [PlanObject]) async -> HomesteadEngine.Layout? {
@@ -153,6 +205,31 @@ final class Workspace {
         if reading.isEmpty { say(L("Nothing in that was recognised. Name what you want: a greenhouse, goats, a sauna…"), symbol: "questionmark.circle") }
     }
 
+    /// What was said about the plan on screen: done to it where it can be, and
+    /// put in the form where it is about something else.
+    func follow(_ words: String) {
+        guard let variant else { return fillIn(from: words) }
+        let read = PlanCommands.read(words)
+        guard !read.commands.isEmpty else { return fillIn(from: words) }
+        var outcome = PlanCommands.Outcome()
+        shownStage = nil
+        store.edit(L("Do as told")) {
+            outcome = model.carryOut(read.commands, in: variant.id)
+            if !read.rest.isEmpty {
+                let reading = model.fillIn(from: read.rest)
+                if let wanted = reading.mode { mode = wanted }
+            }
+        }
+        func names(_ types: [String]) -> String { types.map { L(ObjectLibrary[$0]?.label ?? $0) }.formatted(.list(type: .and)) }
+        let parts: [(String, [String])] = [
+            (L("Added: %@."), outcome.added), (L("Taken away: %@."), outcome.removed), (L("Moved: %@."), outcome.moved), (L("Changed: %@."), outcome.changed),
+            (L("No room for: %@."), outcome.noRoom), (L("Locked, so left alone: %@."), outcome.locked), (L("Not on this plan: %@."), outcome.absent),
+        ]
+        let told = parts.filter { !$0.1.isEmpty }.map { $0.0.replacingOccurrences(of: "%@", with: names($0.1)) }
+        say(told.joined(separator: " "), symbol: outcome.didSomething ? "checkmark.circle" : "exclamationmark.triangle")
+        if let type = (outcome.moved + outcome.added + outcome.changed).first, let object = model.variant(variant.id)?.objects.last(where: { $0.typeId == type }) { selectedObjectID = object.id }
+    }
+
     /// Two plans of the same kind are told apart by number.
     func title(of variant: Variant) -> String {
         let custom = !PlanningMode.allCases.contains { Generate.label(for: $0) == variant.strategyLabel }
@@ -164,6 +241,7 @@ final class Workspace {
 
     func show(_ id: Variant.ID) {
         model.setActiveVariant(id)
+        shownStage = nil
         selectedObjectID = nil
         selectedWarningID = nil
     }
@@ -323,6 +401,13 @@ final class Workspace {
         store.edit(L("Change what it is")) { model.retype(object.id, to: typeId, in: variant.id) }
     }
 
+    func setStage(_ stage: BuildStage.Kind) {
+        guard let variant, let object = selectedObject else { return }
+        store.edit(L("Change the stage")) {
+            model.setStage(stage == Stages.usual(for: object.typeId, hasGrid: model.document.plot.gridPower) ? nil : stage, of: object.id, in: variant.id)
+        }
+    }
+
     func setFloors(_ floors: Int) {
         guard let variant, let object = selectedObject else { return }
         store.edit(L("Storeys")) { model.setFloors(floors, of: object.id, in: variant.id) }
@@ -357,19 +442,44 @@ final class Workspace {
     // MARK: - Files
 
     func newPlan() {
-        guard confirmDiscarding() else { return }
         store.replace(with: PlanStore.blank())
         selectedObjectID = nil
+        shownStage = nil
+    }
+
+    /// One of the plans kept here.
+    func open(_ id: UUID) {
+        guard let document = store.library?.document(id) else { return alert(L("Couldn’t open that plan"), "") }
+        store.replace(with: document)
+        selectedObjectID = nil
+        shownStage = nil
+    }
+
+    /// Asks first: a plan kept here has nowhere else to come back from.
+    func forget(_ entry: PlanLibrary.Entry) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L("Delete “%@”?", entry.name)
+        alert.informativeText = L("It can’t be brought back. Files you saved elsewhere stay.")
+        alert.addButton(withTitle: L("Delete")).hasDestructiveAction = true
+        alert.addButton(withTitle: L("Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
+        return (try? store.library?.delete(entry.id)) != nil
+    }
+
+    func renameDocument(to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        store.edit(L("Rename")) { model.renameDocument(to: trimmed) }
     }
 
     func openPlan() {
-        guard confirmDiscarding() else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try store.open(from: url)
             selectedObjectID = nil
+            shownStage = nil
         } catch {
             alert(L("Couldn’t open that plan"), L("It may not be a homestead plan, or it was made by a newer version."))
         }
@@ -424,18 +534,6 @@ final class Workspace {
         panel.allowedContentTypes = [type]
         panel.nameFieldStringValue = name
         return panel.runModal() == .OK ? panel.url : nil
-    }
-
-    /// Discarding is the one thing here that cannot be taken back, so it
-    /// always asks.
-    private func confirmDiscarding() -> Bool {
-        guard store.hasUnsavedChanges else { return true }
-        let alert = NSAlert()
-        alert.messageText = L("Discard the plan you’re working on?")
-        alert.informativeText = L("It has changes that haven’t been saved to a file.")
-        alert.addButton(withTitle: L("Discard"))
-        alert.addButton(withTitle: L("Cancel"))
-        return alert.runModal() == .alertFirstButtonReturn
     }
 
     private func alert(_ title: String, _ detail: String) {

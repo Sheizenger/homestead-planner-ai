@@ -81,10 +81,7 @@ public enum Sizing {
     /// `buildProgram`'s animal switch, which is hardcoded rather than
     /// table-driven — `animalVocabularyMatchesBuildProgram` holds these two
     /// against it so a new case there can't silently miss the UI.
-    public static let animalVocabulary: [VocabularyTerm] = [
-        VocabularyTerm(key: "goats", typeIds: ["goat-shelter", "goat-paddock"]),
-        VocabularyTerm(key: "poultry", typeIds: ["poultry-coop"]),
-    ]
+    public static let animalVocabulary: [VocabularyTerm] = Livestock.all.map { VocabularyTerm(key: $0.key, typeIds: $0.typeIds) }
 
     private static let modeScale: [PlanningMode: Double] = [
         .productionMax: 1.3,
@@ -153,7 +150,10 @@ public enum Sizing {
                     metadata: ["animalCount": .number(Double(animal.count)), "animalType": "poultry"]
                 ))
             default:
-                break
+                guard let kind = Livestock.of(animal.type), animal.count > 0 else { break }
+                let scale = max(1, Double(animal.count) / Double(kind.usual))
+                if let shelter = kind.shelter { items.append(sized(shelter, scale: scale)) }
+                items.append(sized(kind.ground, scale: scale, metadata: ["animalCount": .number(Double(animal.count)), "animalType": .string(kind.key)]))
             }
         }
 
@@ -177,7 +177,7 @@ public enum Sizing {
         func area(_ items: [ProgramItem]) -> Double { items.reduce(0) { $0 + $1.size.width * $1.size.height * Double($1.count) } }
         func gives(_ item: ProgramItem) -> Bool {
             guard let entry = ObjectLibrary[item.typeId] else { return false }
-            return entry.category == .foodAnnual || entry.category == .foodPerennial || item.typeId == "goat-paddock"
+            return entry.category == .foodAnnual || entry.category == .foodPerennial || Livestock.pastures.contains(item.typeId)
         }
         func scaled(_ items: [ProgramItem], by share: Double) -> [ProgramItem] {
             items.map { item in

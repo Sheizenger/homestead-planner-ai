@@ -39,9 +39,34 @@ public enum Costs {
         } * region.laborIndex
     }
 
-    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
+    /// What one thing costs to build and to keep a year, or `nil` when there
+    /// is nothing to pay for.
+    public static func price(of object: PlanObject, region: CostRegion, prices: PriceBook? = nil, policy: Constraints.SeparationPolicy = .corrected) -> (install: Double, annual: Double)? {
+        guard object.category.zoneCategory != nil, let entry = CostData.objectCostTable[object.typeId] ?? CostData.objectCategoryFallbackCost[object.category] else { return nil }
+        // An upper storey needs no roof and no ground works of its own.
+        let areaM2 = object.areaM2(policy) * (policy == .corrected ? 1 + 0.85 * Double(object.floors - 1) : 1)
+        let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
+        return (
+            prices?.each[object.typeId]?.usd ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.laborIndex,
+            ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
+        )
+    }
+
+    static func price(of path: PathEntity, region: CostRegion) -> (install: Double, annual: Double) {
+        let cost = CostData.pathCostPerM2[path.surfaceType] ?? CostData.pathCostPerM2[.gravel]!, areaM2 = polylineLength(path.points) * path.widthM
+        return (cost.install * areaM2 * region.laborIndex, cost.annual * areaM2 * region.maintenanceIndex)
+    }
+
+    static func price(of fence: Fence, region: CostRegion, policy: Constraints.SeparationPolicy = .corrected) -> (install: Double, annual: Double) {
+        let cost = fence.style?.costPerM ?? CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
+        guard let first = fence.points.first else { return (0, 0) }
+        let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
+        return (cost.install * lengthM * region.laborIndex, cost.annual * lengthM * region.maintenanceIndex)
+    }
+
+    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
-        let landCostUsd = landAreaM2 * region.landPricePerM2Usd
+        let landCostUsd = landAreaM2 * (prices?.landPerM2?.usd ?? region.landPricePerM2Usd)
 
         // A JavaScript Map accumulates in first-insertion order; the two
         // running sums below (construction/annual totals) read from this in
@@ -60,32 +85,25 @@ public enum Costs {
             // that off `locked`, which the user also sets to pin something in
             // place — and pinning the house took it off the bill.
             if policy == .corrected ? existing.contains(object.id) : object.locked { continue }
-            guard let category = object.category.zoneCategory else { continue }
-            guard let entry = CostData.objectCostTable[object.typeId] ?? CostData.objectCategoryFallbackCost[object.category] else { continue }
-            // An upper storey needs no roof and no ground works of its own.
-            let areaM2 = object.areaM2(policy) * (policy == .corrected ? 1 + 0.85 * Double(object.floors - 1) : 1)
-            let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
-            let install = ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.laborIndex
-            let annual = ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
-            add(category, install: install, annual: annual)
+            guard let category = object.category.zoneCategory, let price = price(of: object, region: region, prices: prices, policy: policy) else { continue }
+            add(category, install: price.install, annual: price.annual)
         }
 
         var pathInstall = 0.0, pathAnnual = 0.0
         for path in paths {
-            let cost = CostData.pathCostPerM2[path.surfaceType] ?? CostData.pathCostPerM2[.gravel]!
-            let areaM2 = polylineLength(path.points) * path.widthM
-            pathInstall += cost.install * areaM2 * region.laborIndex
-            pathAnnual += cost.annual * areaM2 * region.maintenanceIndex
+            let cost = price(of: path, region: region)
+            pathInstall += cost.install
+            pathAnnual += cost.annual
         }
 
         var fenceInstall = 0.0, fenceAnnual = 0.0
         for fence in fences {
-            let cost = fence.style?.costPerM ?? CostData.fenceCostPerM[fence.fenceType] ?? CostData.fenceCostPerM[.garden]!
-            guard let first = fence.points.first else { continue }
-            let lengthM = policy == .corrected ? fence.lengthM : polylineLength(fence.points + [first])
-            fenceInstall += cost.install * lengthM * region.laborIndex
-            fenceAnnual += cost.annual * lengthM * region.maintenanceIndex
+            let cost = price(of: fence, region: region, policy: policy)
+            fenceInstall += cost.install
+            fenceAnnual += cost.annual
         }
+        if pathInstall > 0, let own = prices?.each[Stages.pathsKey]?.usd { pathInstall = own }
+        if fenceInstall > 0, let own = prices?.each[Stages.fenceKey]?.usd { fenceInstall = own }
 
         var rows: [CostRow] = ZONE_CATEGORY_ORDER.compactMap { category -> CostRow? in
             guard let entry = byCategory[category] else { return nil }
@@ -99,7 +117,7 @@ public enum Costs {
         }
 
         if !services.isEmpty {
-            rows.append(CostRow(label: "Pipes & cables", category: nil, special: .services, installUsd: install(services, region: region), annualUsd: 0))
+            rows.append(CostRow(label: "Pipes & cables", category: nil, special: .services, installUsd: prices?.each[Stages.servicesKey]?.usd ?? install(services, region: region), annualUsd: 0))
         }
 
         let constructionTotalUsd = rows.reduce(0.0) { $0 + $1.installUsd }

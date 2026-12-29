@@ -56,6 +56,8 @@ enum Format {
 
     static func weight(_ kg: Double) -> String { isUS ? L("%@ lb", rough(kg * 2.20462)) : L("%@ kg", rough(kg)) }
 
+    static func symbol(_ currency: CurrencyCode) -> String { Currency.symbols[currency] ?? currency.rawValue }
+
     static func money(_ usd: Double, in currency: CurrencyCode) -> String {
         let value = Currency.convert(fromUsd: usd, to: currency)
         let step = value >= 100_000 ? 1_000.0 : value >= 10_000 ? 100 : 10

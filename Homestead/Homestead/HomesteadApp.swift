@@ -40,6 +40,7 @@ struct HomesteadApp: App {
         CommandGroup(replacing: .saveItem) {
             Button(L("Save")) { workspace.savePlan(asking: false) }.keyboardShortcut("s")
             Button(L("Save As…")) { workspace.savePlan(asking: true) }.keyboardShortcut("s", modifiers: [.command, .shift])
+            Button(L("Rename Homestead…")) { workspace.isRenamingDocument = true }.disabled(workspace.variant == nil)
             Divider()
             Button(L("Export Picture…")) { workspace.exportPicture() }.keyboardShortcut("e").disabled(workspace.variant == nil)
             Button(L("Export Report…")) {
@@ -60,6 +61,7 @@ struct HomesteadApp: App {
         }
         CommandMenu(L("Plan")) {
             Button(L("Generate")) { workspace.generate() }.keyboardShortcut("g").disabled(workspace.isGenerating)
+            Button(L("Compare plans…")) { workspace.comparesPlans = true }.keyboardShortcut("k").disabled(workspace.variant == nil)
             Button(L("Add…")) { workspace.showsPalette = true }.keyboardShortcut("a", modifiers: [.command, .shift]).disabled(workspace.variant == nil)
             Divider()
             Group {

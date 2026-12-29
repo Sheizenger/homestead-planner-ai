@@ -21,6 +21,17 @@ public struct Constraint: Equatable, Sendable {
     public let message: String
 }
 
+extension Constraint {
+    /// What goes for the goats' shelter goes for a sty and a byre.
+    var withNewShelters: Constraint {
+        func more(_ types: [String]) -> [String] { types.contains("goat-shelter") ? types + Livestock.newShelters : types }
+        return Constraint(
+            id: id, kind: kind, subjectTypes: more(subjectTypes), relatedTypes: more(relatedTypes), minDistance: minDistance,
+            maxDistance: maxDistance, hard: hard, severity: severity, message: message
+        )
+    }
+}
+
 public enum ConstraintKind: String, CaseIterable, Codable, Sendable {
     case adjacency, separation, sunlight, access, safety
 }
@@ -449,6 +460,28 @@ public enum Constraints {
             message: "Vertical beds are a long way from the house, and they are picked from every day."
         ),
         Constraint(
+            id: "goats-roof-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["goat-shelter"],
+            relatedTypes: ["goat-paddock"],
+            minDistance: nil,
+            maxDistance: 4,
+            hard: false,
+            severity: .info,
+            message: "Goat shelter stands away from the paddock, and has to be next to it."
+        ),
+        Constraint(
+            id: "cows-roof-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["cow-byre"],
+            relatedTypes: ["cow-pasture"],
+            minDistance: nil,
+            maxDistance: 4,
+            hard: false,
+            severity: .info,
+            message: "The byre stands away from the pasture, and has to be next to it."
+        ),
+        Constraint(
             id: "pool-cultivation-separation",
             kind: .separation,
             subjectTypes: ["pool"],
@@ -462,7 +495,7 @@ public enum Constraints {
     ]
 
     public static func all(for region: RegulatoryRegion, policy: SeparationPolicy = .corrected) -> [Constraint] {
-        all(for: region) + (policy == .corrected ? correctedAdditions : [])
+        policy == .frozen ? all(for: region) : all(for: region).map(\.withNewShelters) + correctedAdditions
     }
 
     private static func all(for region: RegulatoryRegion) -> [Constraint] {
@@ -495,7 +528,7 @@ public enum Constraints {
             return (
                 ["fire-house-outbuilding-separation", "fire-outbuilding-mutual-separation", "animal-residential-separation", "well-tank-water-quality"],
                 [
-                    apart("ru-animals-house", ["goat-shelter", "goat-paddock", "poultry-coop"], ["house", "house-l"], 12, "SP 53.13330 keeps animals at least 12 m from the house."),
+                    apart("ru-animals-house", ["animal"], ["house", "house-l"], 12, "SP 53.13330 keeps animals at least 12 m from the house."),
                     apart("ru-banya-house", ["banya"], ["house", "house-l"], 8, "SP 53.13330 keeps a bathhouse at least 8 m from the house."),
                     apart("ru-well-compost", ["well"], ["compost"], 8, "SP 53.13330 keeps compost at least 8 m from the well."),
                     apart("ru-septic-house", ["septic"], ["house", "house-l"], 5, "A septic tank is usually kept at least 5 m from the foundations."),

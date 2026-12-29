@@ -22,6 +22,11 @@ app, in English and Russian.
   frost of that very place, in a section you slide through the plot.
 - **What stands already.** Buildings on the map are on the plan. Mark your own,
   lock what you like, and the next plan goes round them.
+- **Stage by stage.** What to build first, what each stage costs at typical
+  prices or your own, in what year there will be money for it, and what the
+  place looks like in between.
+- **By word of mouth.** "Move the sauna to the river, no pool" is done to the
+  plan on screen. Several plans can be laid side by side.
 - **What it adds up to.** Food, power, water, heating, hours of work, the
   connection to ask for, a year of bills and the cost of building it, and what
   would make each better.

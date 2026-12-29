@@ -353,7 +353,7 @@ public enum PathsAndFences {
     /// a child can fall into; a tank and a well have lids.
     public static func needsFence(_ typeId: String, policy: Constraints.SeparationPolicy) -> Bool {
         guard ObjectLibrary[typeId]?.requiresFence == true else { return false }
-        return policy == .frozen || typeId == "goat-paddock" || typeId == "pool"
+        return policy == .frozen || Livestock.pastures.contains(typeId) || typeId == "pool"
     }
 
     public static func synthesizeFences(
@@ -367,7 +367,7 @@ public enum PathsAndFences {
             guard let entry = ObjectLibrary[object.typeId], needsFence(object.typeId, policy: policy) else { continue }
             var aabb = object.transform.aabb
             // A paddock is its fence: what it encloses is what was asked for.
-            let pad = policy == .corrected && object.typeId == "goat-paddock" ? 0 : 0.6
+            let pad = policy == .corrected && Livestock.pastures.contains(object.typeId) ? 0 : 0.6
             if policy == .corrected, let bounds = plot.bounds {
                 // Inside the boundary, not across it.
                 let inset = pad + 0.25

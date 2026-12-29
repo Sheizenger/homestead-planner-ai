@@ -14,27 +14,36 @@ import HomesteadCore
 final class PlanStore {
     let model: ProjectModel
     private(set) var fileURL: URL?
-    private(set) var savedDocument: PlanDocument
     private var history = EditHistory<PlanDocument>()
     @ObservationIgnored private var draftTask: Task<Void, Never>?
-    /// Off for the example shown by `-demo YES`, which must not replace what
-    /// someone was working on.
-    @ObservationIgnored let keepsDraft: Bool
+    /// Where plans are kept as they are worked on. None for the example shown
+    /// by `-demo YES`, which must not mix with somebody's own.
+    @ObservationIgnored let library: PlanLibrary?
+    /// Somebody was here before.
+    @ObservationIgnored let hadPlans: Bool
 
-    init(keepsDraft: Bool = true) {
-        self.keepsDraft = keepsDraft
-        let document = (keepsDraft ? Self.readDraft() : nil) ?? Self.blank()
-        model = ProjectModel(document: document)
-        savedDocument = document.variants.isEmpty ? document : Self.blank()
-        hadDraft = !document.variants.isEmpty
+    private static let openKey = "openPlan"
+
+    init(library: PlanLibrary?) {
+        self.library = library
+        var document: PlanDocument?
+        if library != nil, let url = Self.sketchURL, let data = try? Data(contentsOf: url), let sketch = try? PlanDocumentCodec.decode(data) {
+            document = sketch
+        }
+        // Only an older version left a whole plan there.
+        if let library, let old = document, !old.variants.isEmpty, (try? library.save(old)) != nil {
+            if let url = Self.sketchURL { try? FileManager.default.removeItem(at: url) }
+        } else if let library, let id = UserDefaults.standard.string(forKey: Self.openKey).flatMap(UUID.init(uuidString:)), let last = library.document(id) {
+            document = last
+        }
+        hadPlans = document != nil
+        model = ProjectModel(document: document ?? Self.blank())
     }
 
-    /// Somebody was here before.
-    @ObservationIgnored private(set) var hadDraft = false
+    /// The user's own plans, unless this is a demonstration.
+    static func ownLibrary() -> PlanLibrary? { support.flatMap { PlanLibrary(folder: $0.appendingPathComponent("Plans", isDirectory: true)) } }
 
     static func blank() -> PlanDocument { .blank(name: L("My homestead"), widthM: 60, heightM: 45) }
-
-    var hasUnsavedChanges: Bool { !model.document.variants.isEmpty && model.document != savedDocument }
 
     var steps: [EditStep] { history.steps }
     var undone: [EditStep] { history.undone }
@@ -63,12 +72,11 @@ final class PlanStore {
         keepDraft()
     }
 
-    /// Starts over with `document`. Deliberately not undoable: the
-    /// confirmation prompt is the safeguard, and an undo stack pointing into a
-    /// discarded document would be a way to half-resurrect it.
+    /// Puts `document` on screen in place of the one there, which is kept in
+    /// the library. Not undoable, because nothing is lost by it.
     func replace(with document: PlanDocument, savedAt url: URL? = nil) {
+        writeDraft()
         model.restore(document)
-        savedDocument = document
         fileURL = url
         history.clear()
         keepDraft()
@@ -77,33 +85,27 @@ final class PlanStore {
     // MARK: - Files
 
     func open(from url: URL) throws {
-        replace(with: try PlanDocumentCodec.decode(Data(contentsOf: url)), savedAt: url)
+        let document = try PlanDocumentCodec.decode(Data(contentsOf: url))
+        // What is on screen may be a newer state of the same plan.
+        writeDraft()
+        replace(with: library?.adopt(document) ?? document, savedAt: url)
     }
 
     func save(to url: URL) throws {
-        let document = model.document
-        try PlanDocumentCodec.encode(document).write(to: url, options: .atomic)
-        savedDocument = document
+        try PlanDocumentCodec.encode(model.document).write(to: url, options: .atomic)
         fileURL = url
     }
 
-    // MARK: - The draft
+    // MARK: - Keeping it
 
-    /// Work in progress is written down as it happens, so that quitting — or
-    /// a crash — costs nothing. It is not the user's file: saving is still
-    /// theirs to do.
-    private static var draftURL: URL? {
-        guard let folder = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else { return nil }
-        return folder.appendingPathComponent("Draft.homestead.json")
-    }
-
-    private static func readDraft() -> PlanDocument? {
-        guard let url = draftURL, let data = try? Data(contentsOf: url) else { return nil }
-        return try? PlanDocumentCodec.decode(data)
-    }
+    /// Work in progress is written down as it happens, so that quitting, a
+    /// crash or starting something else costs nothing.
+    private static let support = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    /// A plot chosen and nothing planned on it yet.
+    private static let sketchURL = support?.appendingPathComponent("Draft.homestead.json")
 
     private func keepDraft() {
-        guard keepsDraft else { return }
+        guard library != nil else { return }
         draftTask?.cancel()
         draftTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(0.8))
@@ -113,7 +115,15 @@ final class PlanStore {
     }
 
     func writeDraft() {
-        guard keepsDraft, let url = Self.draftURL else { return }
-        try? PlanDocumentCodec.encode(model.document).write(to: url, options: .atomic)
+        guard let library else { return }
+        draftTask?.cancel()
+        let document = model.document
+        if document.variants.isEmpty {
+            UserDefaults.standard.removeObject(forKey: Self.openKey)
+            if let url = Self.sketchURL { try? PlanDocumentCodec.encode(document).write(to: url, options: .atomic) }
+        } else {
+            UserDefaults.standard.set(document.id.uuidString, forKey: Self.openKey)
+            try? library.save(document)
+        }
     }
 }

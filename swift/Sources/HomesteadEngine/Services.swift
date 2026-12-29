@@ -214,7 +214,7 @@ public enum Services {
 
     // MARK: - What is joined to what
 
-    private static let drinkers: Set<String> = ["banya", "goat-paddock", "poultry-coop", "hydroponic-tower"]
+    private static let drinkers: Set<String> = Set(["banya", "hydroponic-tower"] + Livestock.all.map(\.ground))
     private static let growers: Set<String> = ["greenhouse", "raised-beds", "vertical-beds", "vegetable-area", "potato-area", "orchard-trees", "berry-rows", "vineyard", "pool"]
     private static let powered: Set<String> = ["garage", "barn", "workshop", "pump", "banya", "greenhouse", "hydroponic-tower", "pool"]
 

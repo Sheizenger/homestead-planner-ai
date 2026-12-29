@@ -3,6 +3,31 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.2.0 — 2026-12-29
+
+Build it stage by stage, at your own prices.
+
+### Added
+
+- Stages: what to build first, what each stage costs and what the place looks like when it is done. Put in what you have and what you can set aside, and see in what year each will be paid for.
+- Your own prices for anything on the plan, and for the land.
+- Rabbits, pigs and cows, with their sheds, feed, water, work and what they give.
+- Tell the plan what to do: “move the sauna to the river, no pool, add goats”.
+- Plans side by side, drawn and in figures, with the best of each marked. One button makes a plan for every aim.
+- Your plans are kept in the app and open from the start screen.
+- How the harvest grows from the first summer, while the trees do.
+
+### Changed
+
+- What you take off a plan stays off the next one, and what you add comes with it.
+- Starting a new plan loses nothing, so the app no longer asks.
+
+### Fixed
+
+- Something named in the description came back into the plan after it was unticked.
+- A patio could land far from the house, and a dock on top of a building by the water.
+- Roof panels stayed in the air when the house was deleted.
+
 ## 1.1.0 — 2026-12-29
 
 Small plots, what already stands, and a drawing to scale.

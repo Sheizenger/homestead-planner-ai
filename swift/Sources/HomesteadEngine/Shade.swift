@@ -13,9 +13,9 @@ enum Shade {
         switch typeId {
         case "house", "house-l": return floors > 1 ? 8.5 : 6
         case "barn": return 6.5
-        case "garage", "workshop", "goat-shelter", "banya": return 4
+        case "garage", "workshop", "goat-shelter", "cow-byre", "banya": return 4
         case "orchard-trees": return 3.5
-        case "shed", "woodshed", "cellar", "battery-room", "poultry-coop": return 2.8
+        case "shed", "woodshed", "cellar", "battery-room", "poultry-coop", "rabbit-hutches", "pigsty": return 2.8
         default: return 0
         }
     }

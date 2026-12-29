@@ -28,6 +28,8 @@ struct ContentView: View {
         var plot: Plot
         var variant: Variant?
         var surroundings: UUID?
+        /// Of a plan shown part way through being built, what stands.
+        var standing: Set<String>?
     }
 
     var body: some View {
@@ -35,15 +37,22 @@ struct ContentView: View {
             .toolbar { toolbar }
             .navigationTitle(model.document.name)
             .navigationSubtitle(subtitle)
-            .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant, surroundings: model.document.surroundings?.id), initial: true) { _, now in
-                workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
+            .onChange(of: Shown(plot: model.document.plot, variant: workspace.variant, surroundings: model.document.surroundings?.id, standing: workspace.standing), initial: true) { _, now in
+                workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0, standing: now.standing) })
             }
             .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
             .onAppear {
                 let isDemo = UserDefaults.standard.bool(forKey: "demo")
-                if isDemo ? UserDefaults.standard.bool(forKey: "news") : Release.hasNews(isNewcomer: !workspace.store.hadDraft) { openWindow(id: WhatsNewView.id) }
+                if isDemo ? UserDefaults.standard.bool(forKey: "news") : Release.hasNews(isNewcomer: !workspace.store.hadPlans) { openWindow(id: WhatsNewView.id) }
             }
             .sheet(item: $workspace.landGround) { LandSheet(workspace: workspace, ground: $0) }
+            .sheet(isPresented: $workspace.comparesPlans) { ComparisonSheet(workspace: workspace) }
+            .alert(L("Name of the homestead"), isPresented: $workspace.isRenamingDocument) {
+                TextField(L("Name"), text: $newName)
+                Button(L("Rename")) { workspace.renameDocument(to: newName) }
+                Button(L("Cancel"), role: .cancel) {}
+            }
+            .onChange(of: workspace.isRenamingDocument) { if workspace.isRenamingDocument { newName = model.document.name } }
             .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField(L("Name"), text: $newName)
                 Button(L("Rename")) { if let renaming { workspace.rename(renaming, to: newName) } }
@@ -81,8 +90,8 @@ struct ContentView: View {
         return Array(Set(warnings.filter { $0.severity == .critical }.flatMap(\.objectIds))).sorted()
     }
 
-    private func viewerPlan(plot: Plot, variant: Variant) -> ViewerPlan {
-        var plan = ViewerPlan(plot: plot, variant: variant, surroundings: model.document.surroundings)
+    private func viewerPlan(plot: Plot, variant: Variant, standing: Set<String>?) -> ViewerPlan {
+        var plan = ViewerPlan(plot: plot, variant: variant, surroundings: model.document.surroundings, standing: standing)
         for index in plan.objects.indices { plan.objects[index].label = L(plan.objects[index].label) }
         for index in plan.zones.indices { plan.zones[index].label = L(plan.zones[index].label) }
         for index in plan.services.indices {
@@ -110,7 +119,11 @@ struct ContentView: View {
         }
         .animation(.easeOut(duration: 0.3), value: workspace.variant == nil)
         .overlay(alignment: .top) {
-            if let variant = workspace.variant, model.isStale(variant.id) { staleBanner }
+            VStack(spacing: 8) {
+                if let variant = workspace.variant, model.isStale(variant.id) { staleBanner }
+                if workspace.variant != nil, workspace.shownStage != nil { StageBar(workspace: workspace) }
+            }
+            .padding(.top, 14)
         }
         .overlay(alignment: .bottom) {
             if let notice = workspace.notice {
@@ -142,7 +155,6 @@ struct ContentView: View {
         .padding(.leading, 14).padding(.trailing, 7).padding(.vertical, 6)
         .background(.regularMaterial, in: .capsule)
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
-        .padding(.top, 14)
     }
 
     // MARK: - Toolbar
@@ -165,6 +177,7 @@ struct ContentView: View {
                         }
                     }
                     Divider()
+                    Button(L("Compare plans…")) { workspace.comparesPlans = true }
                     Button(L("Rename…")) { newName = workspace.title(of: current); renaming = current.id }
                     Button(L("Delete this plan"), role: .destructive) { workspace.deleteVariant(current.id) }
                 } label: {

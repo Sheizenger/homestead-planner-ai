@@ -371,13 +371,12 @@
         }
       }
     },
-    "Add goats and a sauna, no pool…": {
-      "extractionState": "manual",
+    "Add a plan for every aim": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавь коз и баню, бассейн не нужен…"
+            "value": "Добавить план под каждую цель"
           }
         }
       }
@@ -399,6 +398,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавьте то, что уже стоит, поставьте на своё место и включите «Уже стоит». Потом составьте план вокруг этого."
+          }
+        }
+      }
+    },
+    "Added: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавлено: %@."
           }
         }
       }
@@ -432,6 +441,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Все"
+          }
+        }
+      }
+    },
+    "All (%lld)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все (%lld)"
           }
         }
       }
@@ -497,6 +516,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Анкоридж"
+          }
+        }
+      }
+    },
+    "And every year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "И каждый год"
           }
         }
       }
@@ -830,6 +859,16 @@
         }
       }
     },
+    "Beds, fields and trees": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Грядки, поля и сад"
+          }
+        }
+      }
+    },
     "Beehives this close to a house entrance or leisure area risk stings from foraging bees crossing paths with people.": {
       "extractionState": "manual",
       "localizations": {
@@ -907,6 +946,16 @@
         }
       }
     },
+    "Biggest harvest, least work, balanced and safety first, for the same wishes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше урожая, меньше работы, всего поровну и безопасность — при тех же пожеланиях"
+          }
+        }
+      }
+    },
     "Bills": {
       "extractionState": "manual",
       "localizations": {
@@ -914,6 +963,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Счета"
+          }
+        }
+      }
+    },
+    "Bills, a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Счета за год"
           }
         }
       }
@@ -972,6 +1031,16 @@
         }
       }
     },
+    "Bring the piglets home": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привезти поросят"
+          }
+        }
+      }
+    },
     "Bucharest": {
       "extractionState": "manual",
       "localizations": {
@@ -979,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Бухарест"
+          }
+        }
+      }
+    },
+    "Build it at": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строить на этапе"
           }
         }
       }
@@ -1103,6 +1182,16 @@
         }
       }
     },
+    "Change a price": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить цену"
+          }
+        }
+      }
+    },
     "Change rules": {
       "extractionState": "manual",
       "localizations": {
@@ -1121,6 +1210,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменение пожеланий"
+          }
+        }
+      }
+    },
+    "Change the budget": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить бюджет"
           }
         }
       }
@@ -1201,6 +1300,16 @@
         }
       }
     },
+    "Change the stage": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить этап"
+          }
+        }
+      }
+    },
     "Change the water": {
       "extractionState": "manual",
       "localizations": {
@@ -1228,6 +1337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Изменилось"
+          }
+        }
+      }
+    },
+    "Changed: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменено: %@."
           }
         }
       }
@@ -1294,6 +1413,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отступ от границы соблюдён"
+          }
+        }
+      }
+    },
+    "Click a price to put in your own. What stage a thing belongs to can be changed where the thing is selected.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите на цену, чтобы поставить свою. Этап меняется в карточке объекта, когда он выбран."
           }
         }
       }
@@ -1392,6 +1521,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Кёльн"
+          }
+        }
+      }
+    },
+    "Comfort": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удобства"
+          }
+        }
+      }
+    },
+    "Compare plans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить планы"
+          }
+        }
+      }
+    },
+    "Compare plans…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить планы…"
           }
         }
       }
@@ -1517,6 +1676,46 @@
         }
       }
     },
+    "Cow Byre": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коровник"
+          }
+        }
+      }
+    },
+    "Cow Pasture": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пастбище для коров"
+          }
+        }
+      }
+    },
+    "Cows": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коровы"
+          }
+        }
+      }
+    },
+    "Cow’s milk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коровье молоко"
+          }
+        }
+      }
+    },
     "Current": {
       "extractionState": "manual",
       "localizations": {
@@ -1615,6 +1814,26 @@
         }
       }
     },
+    "Delete “%@”?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить «%@»?"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить…"
+          }
+        }
+      }
+    },
     "Denver": {
       "extractionState": "manual",
       "localizations": {
@@ -1681,24 +1900,12 @@
         }
       }
     },
-    "Discard": {
-      "extractionState": "manual",
+    "Do as told": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не сохранять"
-          }
-        }
-      }
-    },
-    "Discard the plan you’re working on?": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Закрыть текущий план без сохранения?"
+            "value": "Команда словами"
           }
         }
       }
@@ -1731,6 +1938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Причал, баня и сад у воды"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
           }
         }
       }
@@ -1828,6 +2045,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чертёж для САПР (DXF)…"
+          }
+        }
+      }
+    },
+    "Drive": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заезд"
           }
         }
       }
@@ -2049,6 +2276,16 @@
         }
       }
     },
+    "Fewer": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свернуть"
+          }
+        }
+      }
+    },
     "Figures": {
       "extractionState": "manual",
       "localizations": {
@@ -2077,17 +2314,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Наполнить и запустить бассейн"
-          }
-        }
-      }
-    },
-    "Fill in the form": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Заполнить форму"
           }
         }
       }
@@ -2146,6 +2372,16 @@
         }
       }
     },
+    "First litters of rabbits": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Первые крольчата"
+          }
+        }
+      }
+    },
     "Fit the plot": {
       "extractionState": "manual",
       "localizations": {
@@ -2200,6 +2436,16 @@
         }
       }
     },
+    "Food for the year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Еды на год"
+          }
+        }
+      }
+    },
     "Food would go from %@ of the year to %@.": {
       "localizations": {
         "ru": {
@@ -2227,6 +2473,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для дома, утеплённого по нормам для новых. Старому нужно вдвое больше."
+          }
+        }
+      }
+    },
+    "For a hundred square metres": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За сотку"
+          }
+        }
+      }
+    },
+    "For all of it on the plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За всё, что на плане"
+          }
+        }
+      }
+    },
+    "For an acre": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За акр"
+          }
+        }
+      }
+    },
+    "For one, built and paid for": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За одну штуку, под ключ"
           }
         }
       }
@@ -2271,6 +2557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Вид сверху"
+          }
+        }
+      }
+    },
+    "From new ground it takes time: %@ of the year’s food the first summer, %@ the third, and all of it by summer number %lld.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На новой земле это не сразу: в первое лето %@ годовой еды, в третье — %@, а всё целиком — к лету № %lld."
           }
         }
       }
@@ -2429,6 +2725,16 @@
         }
       }
     },
+    "Go back to it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть её"
+          }
+        }
+      }
+    },
     "Goat Paddock": {
       "extractionState": "manual",
       "localizations": {
@@ -2462,8 +2768,17 @@
         }
       }
     },
+    "Goat shelter stands away from the paddock, and has to be next to it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Козлятник стоит отдельно от выгула, а должен быть рядом."
+          }
+        }
+      }
+    },
     "Goats": {
-      "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
@@ -2670,7 +2985,6 @@
       }
     },
     "Hens": {
-      "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
@@ -2833,13 +3147,22 @@
         }
       }
     },
-    "It has changes that haven’t been saved to a file.": {
-      "extractionState": "manual",
+    "Issues to look at": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В нём есть изменения, которых нет в файле."
+            "value": "Замечания"
+          }
+        }
+      }
+    },
+    "It can’t be brought back. Files you saved elsewhere stay.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть его будет нельзя. Файлы, которые вы сохранили сами, останутся."
           }
         }
       }
@@ -3072,6 +3395,16 @@
         }
       }
     },
+    "Land at your price": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Земля по вашей цене"
+          }
+        }
+      }
+    },
     "Large": {
       "extractionState": "manual",
       "localizations": {
@@ -3230,6 +3563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Закреплено"
+          }
+        }
+      }
+    },
+    "Locked, so left alone: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закреплено, поэтому не тронуто: %@."
           }
         }
       }
@@ -3528,6 +3871,16 @@
         }
       }
     },
+    "Money put by": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже отложено"
+          }
+        }
+      }
+    },
     "Montreal": {
       "extractionState": "manual",
       "localizations": {
@@ -3638,6 +3991,26 @@
         }
       }
     },
+    "Move the sauna to the river, no pool, add goats…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенеси баню к реке, убери бассейн, добавь коз…"
+          }
+        }
+      }
+    },
+    "Moved: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перемещено: %@."
+          }
+        }
+      }
+    },
     "Mowing": {
       "extractionState": "manual",
       "localizations": {
@@ -3710,6 +4083,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Название"
+          }
+        }
+      }
+    },
+    "Name of the homestead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название участка"
           }
         }
       }
@@ -3844,6 +4227,26 @@
         }
       }
     },
+    "No money for it yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Денег пока не хватает"
+          }
+        }
+      }
+    },
+    "No room for: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет места: %@."
+          }
+        }
+      }
+    },
     "No small move fixes that. Try another plan, or a bigger plot.": {
       "extractionState": "manual",
       "localizations": {
@@ -3906,6 +4309,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не выбран"
+          }
+        }
+      }
+    },
+    "Not on this plan: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На плане этого нет: %@."
           }
         }
       }
@@ -4039,6 +4452,16 @@
         }
       }
     },
+    "On screen now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас на экране"
+          }
+        }
+      }
+    },
     "On the house roof, taking up no ground": {
       "extractionState": "manual",
       "localizations": {
@@ -4088,6 +4511,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Один"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть"
           }
         }
       }
@@ -4180,6 +4613,16 @@
         }
       }
     },
+    "Outbuildings and animals": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хозпостройки и животные"
+          }
+        }
+      }
+    },
     "Outline": {
       "extractionState": "manual",
       "localizations": {
@@ -4209,6 +4652,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обзор"
+          }
+        }
+      }
+    },
+    "Own power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своё электричество"
           }
         }
       }
@@ -4449,6 +4902,26 @@
         }
       }
     },
+    "Pigs, for a season": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свиньи, на сезон"
+          }
+        }
+      }
+    },
+    "Pigsty & Run": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свинарник с выгулом"
+          }
+        }
+      }
+    },
     "Pipes & cables": {
       "extractionState": "manual",
       "localizations": {
@@ -4633,6 +5106,16 @@
         }
       }
     },
+    "Pork": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свинина"
+          }
+        }
+      }
+    },
     "Portland": {
       "extractionState": "manual",
       "localizations": {
@@ -4795,6 +5278,46 @@
         }
       }
     },
+    "Put in your own price": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставить свою цену"
+          }
+        }
+      }
+    },
+    "Rabbit Hutches": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крольчатник"
+          }
+        }
+      }
+    },
+    "Rabbit meat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крольчатина"
+          }
+        }
+      }
+    },
+    "Rabbits, does": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кролики, крольчихи"
+          }
+        }
+      }
+    },
     "Rain off the roofs, not stored": {
       "extractionState": "manual",
       "localizations": {
@@ -4916,6 +5439,16 @@
         }
       }
     },
+    "Rename Homestead…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переименовать участок…"
+          }
+        }
+      }
+    },
     "Rename plan": {
       "extractionState": "manual",
       "localizations": {
@@ -5000,6 +5533,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дорога"
+          }
+        }
+      }
+    },
+    "Road, fence, water and drains": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заезд, забор, вода и канализация"
           }
         }
       }
@@ -5333,6 +5876,16 @@
         }
       }
     },
+    "See the place when this is done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как будет выглядеть после этого этапа"
+          }
+        }
+      }
+    },
     "Self-sufficient farm": {
       "extractionState": "manual",
       "localizations": {
@@ -5398,6 +5951,16 @@
         }
       }
     },
+    "Show it all": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать всё"
+          }
+        }
+      }
+    },
     "Show or hide the figures": {
       "extractionState": "manual",
       "localizations": {
@@ -5453,6 +6016,16 @@
         }
       }
     },
+    "Side by side…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рядом…"
+          }
+        }
+      }
+    },
     "Sides": {
       "extractionState": "manual",
       "localizations": {
@@ -5470,6 +6043,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "План участка"
+          }
+        }
+      }
+    },
+    "Slaughter the pigs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Забить свиней"
           }
         }
       }
@@ -5711,6 +6294,26 @@
         }
       }
     },
+    "Stage %lld of %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этап %lld из %lld"
+          }
+        }
+      }
+    },
+    "Stage by stage": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По этапам"
+          }
+        }
+      }
+    },
     "Start over": {
       "extractionState": "manual",
       "localizations": {
@@ -5938,6 +6541,26 @@
         }
       }
     },
+    "Take this one": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать этот"
+          }
+        }
+      }
+    },
+    "Taken away: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрано: %@."
+          }
+        }
+      }
+    },
     "Tallinn": {
       "extractionState": "manual",
       "localizations": {
@@ -6081,6 +6704,26 @@
         }
       }
     },
+    "The best of each figure is marked.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лучшее значение в каждой строке отмечено."
+          }
+        }
+      }
+    },
+    "The byre stands away from the pasture, and has to be next to it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коровник стоит отдельно от пастбища, а должен быть рядом."
+          }
+        }
+      }
+    },
     "The drains can’t run downhill all the way: they need a pump. Moving the septic tank lower would save it.": {
       "extractionState": "manual",
       "localizations": {
@@ -6099,6 +6742,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Точного адреса на карте нет, нашлось только место, где он находится. Передвиньте участок туда, где он лежит."
+          }
+        }
+      }
+    },
+    "The garden": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сад и огород"
           }
         }
       }
@@ -6136,12 +6789,42 @@
         }
       }
     },
+    "The house": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дом"
+          }
+        }
+      }
+    },
     "The map shows buildings on the plot, and they are on the plan: %lld. Select one to say what it is, or that it isn’t there.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "На карте на участке есть постройки, они уже на плане: %lld. Выберите постройку, чтобы уточнить, что это, или отметить, что её нет."
+          }
+        }
+      }
+    },
+    "The money put by ends before the plan does. Put in what you can set aside in a year to see when it would be done.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отложенного на весь план не хватит. Впишите, сколько можете откладывать в год, и будет видно, когда всё достроится."
+          }
+        }
+      }
+    },
+    "The next stage": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Следующий этап"
           }
         }
       }
@@ -6201,6 +6884,16 @@
         }
       }
     },
+    "The stage before": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предыдущий этап"
+          }
+        }
+      }
+    },
     "The top of the sheet is north. The town gives the climate and the depth of frost.": {
       "extractionState": "manual",
       "localizations": {
@@ -6233,6 +6926,16 @@
         }
       }
     },
+    "There is money for it now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Деньги есть уже сейчас"
+          }
+        }
+      }
+    },
     "There is no free ground left for that.": {
       "extractionState": "manual",
       "localizations": {
@@ -6250,6 +6953,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Поместилось столько. Чтобы хватило всем, как вы просили, нужно %@."
+          }
+        }
+      }
+    },
+    "There will be money for it in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Деньги будут в %@ году"
           }
         }
       }
@@ -6272,6 +6985,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Содержать"
+          }
+        }
+      }
+    },
+    "To keep, a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Содержание за год"
           }
         }
       }
@@ -6397,6 +7120,16 @@
         }
       }
     },
+    "Turn the cow out to grass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выгонять корову на пастбище"
+          }
+        }
+      }
+    },
     "Tver": {
       "extractionState": "manual",
       "localizations": {
@@ -6424,6 +7157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Два, вдвое меньше пятно"
+          }
+        }
+      }
+    },
+    "Typical here: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычно здесь: %@"
           }
         }
       }
@@ -7071,6 +7814,16 @@
         }
       }
     },
+    "Work in a week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Работы в неделю"
+          }
+        }
+      }
+    },
     "Work it out from the climate and the soil": {
       "extractionState": "manual",
       "localizations": {
@@ -7144,6 +7897,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ереван"
+          }
+        }
+      }
+    },
+    "Your plans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваши планы"
+          }
+        }
+      }
+    },
+    "Your price": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша цена"
           }
         }
       }
@@ -7537,6 +8310,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "кв. фт"
+          }
+        }
+      }
+    },
+    "the best": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "лучшее значение"
           }
         }
       }

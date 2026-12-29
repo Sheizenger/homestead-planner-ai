@@ -26,6 +26,8 @@ enum Report {
         let plot: Plot
         let variant: Variant
         let jobs: [Year.Job]
+        let stages: [BuildStage]
+        let budget: Budget?
 
         init?(model: ProjectModel, variant: Variant, title: String, region: CostRegion, currency: CurrencyCode, picture: NSImage?) {
             guard let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
@@ -44,6 +46,8 @@ enum Report {
             self.plot = model.document.plot
             self.variant = variant
             self.jobs = model.jobs(for: variant.id)
+            self.stages = model.stages(for: variant.id, region: region)
+            self.budget = model.document.budget
         }
     }
 
@@ -71,6 +75,7 @@ enum Report {
         let layout = SitePlan(plot: facts.plot, variant: facts.variant, on: room, words: words)
         sheet(DrawingPage(facts: facts, drawing: layout), drawing: layout)
         sheet(SecondPage(facts: facts))
+        if !facts.stages.isEmpty { sheet(StagesPage(facts: facts)) }
         let services = SitePlan(plot: facts.plot, variant: facts.variant, subject: .services, on: Size(width: 515, height: 500), words: words)
         sheet(ServicesPage(facts: facts, drawing: services), drawing: services)
         if !facts.jobs.isEmpty { sheet(YearPage(facts: facts)) }
@@ -192,6 +197,45 @@ enum Report {
             }
             .font(.system(size: 9))
             .padding(margin)
+        }
+    }
+
+    /// What to build in what order.
+    private struct StagesPage: View {
+        let facts: Facts
+
+        var body: some View {
+            let years = facts.budget.map { Stages.years(of: facts.stages, on: $0) } ?? [:]
+            VStack(alignment: .leading, spacing: 14) {
+                Title(text: L("Stage by stage"), note: facts.name)
+                ForEach(Array(facts.stages.enumerated()), id: \.element.id) { index, stage in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("\(index + 1). " + L(stage.kind.title)).font(.system(size: 12, weight: .semibold))
+                            if let when = StagesCard.when(years[stage.kind]) { Text(when).foregroundStyle(.secondary) }
+                            Spacer()
+                            Text(Format.money(stage.costUsd, in: facts.currency)).fontWeight(.semibold).monospacedDigit()
+                        }
+                        let half = (stage.items.count + 1) / 2
+                        HStack(alignment: .top, spacing: 24) {
+                            column(stage.items.prefix(half))
+                            column(stage.items.dropFirst(half))
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 9))
+            .padding(margin)
+        }
+
+        private func column(_ items: ArraySlice<BuildStage.Item>) -> some View {
+            VStack(spacing: 3) {
+                ForEach(items) { item in
+                    HStack { Text(L(item.label)).lineLimit(1); Spacer(minLength: 6); Text(Format.money(item.costUsd, in: facts.currency)).monospacedDigit().foregroundStyle(.secondary) }
+                }
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 

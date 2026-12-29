@@ -30,6 +30,7 @@ public enum TextParser {
     private static let animalTerms: [(term: String, value: String)] = [
         ("goat", "goats"), ("goats", "goats"),
         ("chicken", "poultry"), ("chickens", "poultry"), ("hen", "poultry"), ("hens", "poultry"), ("poultry", "poultry"),
+        ("rabbit", "rabbits"), ("rabbits", "rabbits"), ("pig", "pigs"), ("pigs", "pigs"), ("piglets", "pigs"), ("cow", "cows"), ("cows", "cows"),
     ]
 
     private static let infraTerms: [(term: String, value: String)] = [
@@ -206,7 +207,7 @@ public enum TextParser {
         }
         merged.crops = orderedUnion(base.crops, extraction.crops)
         if !extraction.animals.isEmpty, base.animals.isEmpty {
-            merged.animals = extraction.animals.map { AnimalRequest(type: $0, count: $0 == "goats" ? 4 : 6) }
+            merged.animals = extraction.animals.map { AnimalRequest(type: $0, count: $0 == "goats" ? 4 : $0 == "poultry" ? 6 : Livestock.of($0)?.usual ?? 1) }
         }
         merged.infrastructure = orderedUnion(base.infrastructure, extraction.infrastructure)
         merged.aestheticPreference = min(100, max(0, base.aestheticPreference + extraction.aestheticDelta))

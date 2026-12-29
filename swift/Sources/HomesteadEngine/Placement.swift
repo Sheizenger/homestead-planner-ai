@@ -124,7 +124,7 @@ public enum Placement {
         // satisfying both instead of large fields claiming all the good
         // ground first.
         ["greenhouse", "hydroponic-tower"],
-        ["goat-shelter", "goat-paddock", "poultry-coop", "apiary"],
+        ["goat-shelter", "goat-paddock", "poultry-coop", "apiary", "rabbit-hutches", "pigsty", "cow-byre", "cow-pasture"],
         ["raised-beds", "vertical-beds", "vegetable-area", "potato-area", "grain-field", "orchard-trees", "berry-rows", "vineyard"],
         ["compost", "patio", "pool", "gazebo", "banya", "smokehouse"],
     ]
@@ -248,32 +248,26 @@ public enum Placement {
                 let reach = min(long, (waterfront.edge == .north || waterfront.edge == .south ? water.height : water.width) * 0.9)
                 let anchor = houseCenter ?? Transform(x: bounds.midX, y: bounds.midY, width: 0, height: 0)
 
-                let transform: Transform
-                switch waterfront.edge {
-                case .north:
-                    transform = Transform(
-                        x: clamp(anchor.x, bounds.minX + narrow / 2, bounds.maxX - narrow / 2),
-                        y: water.maxY - reach / 2,
-                        width: narrow, height: reach
-                    )
-                case .south:
-                    transform = Transform(
-                        x: clamp(anchor.x, bounds.minX + narrow / 2, bounds.maxX - narrow / 2),
-                        y: water.minY + reach / 2,
-                        width: narrow, height: reach
-                    )
-                case .west:
-                    transform = Transform(
-                        x: water.maxX - reach / 2,
-                        y: clamp(anchor.y, bounds.minY + narrow / 2, bounds.maxY - narrow / 2),
-                        width: reach, height: narrow
-                    )
-                case .east:
-                    transform = Transform(
-                        x: water.minX + reach / 2,
-                        y: clamp(anchor.y, bounds.minY + narrow / 2, bounds.maxY - narrow / 2),
-                        width: reach, height: narrow
-                    )
+                // Straight out from the bank `along` it from the house.
+                let isAcross = waterfront.edge == .north || waterfront.edge == .south
+                func pier(_ along: Double) -> Transform {
+                    let x = clamp(anchor.x + along, bounds.minX + narrow / 2, bounds.maxX - narrow / 2)
+                    let y = clamp(anchor.y + along, bounds.minY + narrow / 2, bounds.maxY - narrow / 2)
+                    switch waterfront.edge {
+                    case .north: return Transform(x: x, y: water.maxY - reach / 2, width: narrow, height: reach)
+                    case .south: return Transform(x: x, y: water.minY + reach / 2, width: narrow, height: reach)
+                    case .west: return Transform(x: water.maxX - reach / 2, y: y, width: reach, height: narrow)
+                    case .east: return Transform(x: water.minX + reach / 2, y: y, width: reach, height: narrow)
+                    }
+                }
+                // Opposite the house, unless something stands there already.
+                let span = isAcross ? bounds.width : bounds.height
+                let places: [Double] = [0] + stride(from: 1.0, through: span, by: 1).flatMap { [$0, -$0] }
+                guard let transform = places.lazy.map(pier).first(where: { spot in
+                    !placed.contains { !$0.isRoofMounted && spot.aabb.overlaps($0.transform.aabb, margin: 0.5) }
+                }) else {
+                    unplaced.append(item)
+                    continue
                 }
 
                 var metadata = item.metadata
@@ -751,6 +745,11 @@ public enum Placement {
             // patio-by-the-potatoes doesn't come back the moment someone
             // picks Production-Maximizing.
             let sectorWeight = 0.7 + weights.separation * 0.15
+
+            // You carry the plates out to it: a terrace is part of the house.
+            if policy == .corrected, entry.id == "patio" {
+                score -= max(0, Constraints.separation(transform, house, policy) - 2.5) * 6
+            }
 
             if entry.category == .leisure {
                 // Outdoor living space belongs in the private back yard, not

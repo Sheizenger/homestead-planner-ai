@@ -44,17 +44,17 @@ struct SidebarView: View {
 
     private var describe: some View {
         Section(L("In your own words")) {
-            TextField("", text: $text, prompt: Text(L("Add goats and a sauna, no pool…")), axis: .vertical)
+            TextField("", text: $text, prompt: Text(L("Move the sauna to the river, no pool, add goats…")), axis: .vertical)
                 .labelsHidden()
                 .lineLimit(1...4)
                 .onSubmit(apply)
-            if !text.isEmpty { Button(L("Fill in the form"), action: apply) }
+            if !text.isEmpty { Button(L("Do it"), action: apply) }
         }
     }
 
     private func apply() {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        workspace.fillIn(from: text)
+        workspace.follow(text)
         text = ""
     }
 
@@ -85,9 +85,9 @@ struct SidebarView: View {
 
     private var animals: some View {
         Section(L("Animals")) {
-            ForEach(Sizing.animalVocabulary) { term in
-                Stepper(value: count(of: term.key), in: 0...200, step: term.key == "poultry" ? 2 : 1) {
-                    LabeledContent(term.key == "poultry" ? L("Hens") : L("Goats")) { Text(count(of: term.key).wrappedValue, format: .number) }
+            ForEach(Livestock.all) { kind in
+                Stepper(value: count(of: kind.key), in: 0...200, step: kind.step) {
+                    LabeledContent(L(kind.label)) { Text(count(of: kind.key).wrappedValue, format: .number) }
                 }
             }
         }

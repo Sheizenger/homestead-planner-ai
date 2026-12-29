@@ -110,6 +110,12 @@ struct ObjectEditor: View {
                 ForEach(kinds, id: \.self) { Text(L(ObjectLibrary[$0]?.label ?? $0)).tag($0) }
             }
         }
+        if !isExisting {
+            let hasGrid = workspace.model.document.plot.gridPower
+            Picker(L("Build it at"), selection: Binding(get: { Stages.kind(of: object, hasGrid: hasGrid) }, set: { workspace.setStage($0) })) {
+                ForEach(BuildStage.Kind.allCases) { Text("\($0.rawValue). " + L($0.title)).tag($0) }
+            }
+        }
         if ObjectLibrary.houseTypeIDs.contains(object.typeId) {
             Picker(L("Storeys"), selection: Binding(get: { object.floors }, set: { workspace.setFloors($0) })) {
                 Text(L("One")).tag(1)
@@ -120,7 +126,7 @@ struct ObjectEditor: View {
     }
 
     private var kinds: [String] {
-        let usual = ["house", "garage", "barn", "workshop", "shed", "banya", "greenhouse", "cellar", "gazebo", "poultry-coop", "goat-shelter"]
+        let usual = ["house", "garage", "barn", "workshop", "shed", "banya", "greenhouse", "cellar", "gazebo", "poultry-coop", "goat-shelter", "cow-byre", "pigsty", "rabbit-hutches"]
         return usual.contains(object.typeId) ? usual : [object.typeId] + usual
     }
 
@@ -180,6 +186,11 @@ struct OverviewPanel: View {
                     .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms))
                 })
                 Text(L("Bars compare calories.")).font(.caption).foregroundStyle(.secondary)
+                let summers = Growth.coverage(food)
+                if summers.count > 3, let first = summers.first, let last = summers.last, first < last - 0.005 {
+                    Text(L("From new ground it takes time: %@ of the year’s food the first summer, %@ the third, and all of it by summer number %lld.", Format.percent(first), Format.percent(summers[2]), summers.count))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }
@@ -325,6 +336,7 @@ struct ComparisonCard: View {
 
     var body: some View {
         Card(title: L("Plans compared")) {
+            Button(L("Side by side…"), systemImage: "rectangle.split.3x1") { workspace.comparesPlans = true }.controlSize(.small)
             Grid(alignment: .trailing, horizontalSpacing: 10, verticalSpacing: 6) {
                 GridRow {
                     Text(L("Plan")).gridColumnAlignment(.leading)
@@ -448,7 +460,8 @@ struct CostsPanel: View {
     private var currency: CurrencyCode { CurrencyCode(rawValue: currencyCode) ?? .usd }
 
     var body: some View {
-        if let cost = workspace.model.costEstimate(for: variant.id, region: CostChoice.region(costRegion)) {
+        let region = CostChoice.region(costRegion)
+        if let cost = workspace.model.costEstimate(for: variant.id, region: region) {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(spacing: 8) {
                     Picker(L("Prices in"), selection: $costRegion) {
@@ -462,17 +475,13 @@ struct CostsPanel: View {
                     Tile(title: L("To build"), value: money(cost.constructionTotalUsd), note: L("without the land"), symbol: "hammer.fill")
                     Tile(title: L("To keep"), value: money(cost.annualMaintenanceTotalUsd), note: L("a year"), symbol: "wrench.adjustable.fill")
                 }
+                StagesCard(workspace: workspace, variant: variant, region: region, currency: currency)
                 Card(title: L("Where it goes")) {
                     RankedBars(rows: cost.rows.filter { $0.installUsd > 0 }.sorted { $0.installUsd > $1.installUsd }.map {
                         .init(id: $0.label, name: L($0.label), amount: $0.installUsd, figure: money($0.installUsd))
                     })
                 }
-                HStack {
-                    Text(L("Land at a typical price"))
-                    Spacer()
-                    Text(money(cost.landCostUsd)).monospacedDigit().foregroundStyle(.secondary)
-                }
-                .font(.callout)
+                LandPriceRow(workspace: workspace, cost: cost, region: region, currency: currency)
                 MaterialsPanel(workspace: workspace, variant: variant)
                 Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote."))
                     .font(.caption)

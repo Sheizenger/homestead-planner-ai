@@ -22,7 +22,7 @@ private struct ReferenceEntry: Decodable {
 
 /// What this app has that the web one never did. Everything else is held to
 /// the web tables, and anything new has to be put here on purpose.
-let newSinceTheWebApp: Set<String> = ["vertical-beds"]
+let newSinceTheWebApp: Set<String> = ["vertical-beds", "rabbit-hutches", "pigsty", "cow-byre", "cow-pasture"]
 
 /// Thirty entries of dimensions and flags is exactly the kind of table where a
 /// transcription slip hides: a paddock two metres short still looks plausible

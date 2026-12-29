@@ -24,6 +24,17 @@ public enum Currency {
     }
 }
 
+/// A sum somebody typed, in what they typed it in: turned into dollars it
+/// would come back as another number the day the rates above are refreshed.
+public struct Money: Equatable, Codable, Sendable {
+    public var amount: Double
+    public var currency: CurrencyCode
+    public init(_ amount: Double, _ currency: CurrencyCode = .usd) { self.amount = max(0, amount); self.currency = currency }
+
+    public var usd: Double { amount / (Currency.usdExchangeRates[currency] ?? 1) }
+    public func amount(in other: CurrencyCode) -> Double { other == currency ? amount : Currency.convert(fromUsd: usd, to: other) }
+}
+
 public struct CostRegion: Equatable, Codable, Sendable {
     public let id: String
     public let country: String
@@ -117,6 +128,10 @@ public enum CostData {
         "goat-shelter": ObjectCostEntry(installPerM2: 300, installFixed: nil, annualPerM2: 5, annualFixed: nil, annualPerAnimal: nil),
         "goat-paddock": ObjectCostEntry(installPerM2: 6, installFixed: nil, annualPerM2: 2, annualFixed: nil, annualPerAnimal: 250),
         "poultry-coop": ObjectCostEntry(installPerM2: 250, installFixed: nil, annualPerM2: 5, annualFixed: nil, annualPerAnimal: 25),
+        "rabbit-hutches": ObjectCostEntry(installPerM2: 160, annualPerM2: 3, annualPerAnimal: 70),
+        "pigsty": ObjectCostEntry(installPerM2: 170, annualPerM2: 3, annualPerAnimal: 210),
+        "cow-byre": ObjectCostEntry(installPerM2: 320, annualPerM2: 5),
+        "cow-pasture": ObjectCostEntry(installPerM2: 5, annualPerM2: 1.5, annualPerAnimal: 1_000),
         "compost": ObjectCostEntry(installPerM2: nil, installFixed: 150, annualPerM2: nil, annualFixed: 20, annualPerAnimal: nil),
         "water-tank": ObjectCostEntry(installPerM2: nil, installFixed: 1500, annualPerM2: nil, annualFixed: 40, annualPerAnimal: nil),
         "well": ObjectCostEntry(installPerM2: nil, installFixed: 4500, annualPerM2: nil, annualFixed: 100, annualPerAnimal: nil),

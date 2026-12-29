@@ -377,6 +377,63 @@ public enum ObjectLibrary {
             requiresFence: true,
             description: "Hen house and run, close enough for daily egg collection."
         ),
+        // Not in the web app either: see `Livestock`.
+        Entry(
+            id: "rabbit-hutches",
+            label: "Rabbit Hutches",
+            category: .animal,
+            shape: .rect,
+            defaultSize: Size(width: 4, height: 2),
+            minimumSize: Size(width: 2, height: 1.5),
+            sunNeed: .partial,
+            noiseLevel: .quiet,
+            odorLevel: .mild,
+            needsAccess: true,
+            requiresFence: false,
+            description: "Two tiers of hutches under one roof, out of the wind and the noon sun."
+        ),
+        Entry(
+            id: "pigsty",
+            label: "Pigsty & Run",
+            category: .animal,
+            shape: .rect,
+            defaultSize: Size(width: 7, height: 5),
+            minimumSize: Size(width: 4, height: 3),
+            sunNeed: .partial,
+            noiseLevel: .moderate,
+            odorLevel: .strong,
+            needsAccess: true,
+            requiresFence: false,
+            description: "A sty with a run in front, downwind and well away from the well."
+        ),
+        Entry(
+            id: "cow-byre",
+            label: "Cow Byre",
+            category: .animal,
+            shape: .rect,
+            defaultSize: Size(width: 6, height: 5),
+            minimumSize: Size(width: 4, height: 4),
+            sunNeed: .partial,
+            noiseLevel: .moderate,
+            odorLevel: .strong,
+            needsAccess: true,
+            requiresFence: false,
+            description: "A warm stall for a cow and her hay, by the gate of the pasture."
+        ),
+        Entry(
+            id: "cow-pasture",
+            label: "Cow Pasture",
+            category: .animal,
+            shape: .rect,
+            defaultSize: Size(width: 20, height: 15),
+            minimumSize: Size(width: 12, height: 10),
+            sunNeed: .partial,
+            noiseLevel: .moderate,
+            odorLevel: .strong,
+            needsAccess: true,
+            requiresFence: true,
+            description: "Fenced ground for a cow to walk and graze. Most of her hay still comes from elsewhere."
+        ),
         Entry(
             id: "compost",
             label: "Compost Yard",

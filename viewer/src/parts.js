@@ -301,6 +301,51 @@ export function goat(b, x, y, z, turn, colour) {
   });
 }
 
+/// A dairy cow, 1.4 m at the shoulder, grazing or looking up.
+export function cow(b, x, y, z, turn, colour, patch, grazing = false) {
+  const coat = plain(colour, { rough: 1 }), spot = plain(patch, { rough: 1 }), pink = plain(0xdba894, { rough: 0.9 }), horn = plain(0xe6dcc6, { rough: 0.7 }), hoof = plain(0x3a332d, { rough: 0.9 });
+  b.at(x, y, z, turn, () => {
+    b.ball(coat, 0.44, 0, 1.0, 0, [0.82, 0.92, 2.05], 14);
+    b.ball(spot, 0.36, 0.13, 1.07, 0.36, [0.72, 0.9, 1.05], 12);
+    b.ball(spot, 0.34, -0.12, 1.08, -0.42, [0.74, 0.92, 1.1], 12); b.ball(spot, 0.2, 0.2, 1.05, -0.5, [0.7, 1, 1.2], 10);
+    const head = grazing ? [0, 0.32, 1.42] : [0, 1.42, 1.34];
+    // The neck narrows towards the head.
+    const from = [0, 1.02, 0.6], to = [head[0], head[1] + 0.03, head[2] - 0.1], long = Math.hypot(to[1] - from[1], to[2] - from[2]);
+    b.tilt(...from, Math.atan2(to[2] - from[2], to[1] - from[1]), 0, 0, () => b.tube(coat, 0.12, 0.29, long, 0, 0, 0, 12));
+    b.ball(coat, 0.15, ...head, [0.85, 0.95, 1.7], 10);
+    b.ball(pink, 0.1, head[0], head[1] - 0.05, head[2] + 0.24, [1.05, 0.85, 0.7], 8);
+    b.ball(pink, 0.17, 0, 0.66, -0.42, [1, 0.8, 1.1], 8);
+    for (const s of [-1, 1]) {
+      b.bar(horn, [s * 0.1, head[1] + 0.13, head[2] - 0.12], [s * 0.22, head[1] + 0.27, head[2] - 0.08], 0.045);
+      b.ball(coat, 0.09, s * 0.23, head[1] + 0.06, head[2] - 0.14, [1.5, 0.5, 0.8], 6);
+      for (const lz of [0.62, -0.68]) { b.box(coat, 0.15, 0.78, 0.17, s * 0.23, 0.08, lz); b.box(hoof, 0.16, 0.1, 0.18, s * 0.23, 0, lz); }
+    }
+    b.bar(coat, [0, 1.25, -0.88], [0.03, 0.55, -0.98], 0.05); b.ball(spot, 0.07, 0.03, 0.5, -0.98, [0.8, 1.6, 0.8], 6);
+  });
+}
+
+export function pig(b, x, y, z, turn, colour) {
+  const coat = plain(colour, { rough: 0.95 }), snout = plain(0xd98f86, { rough: 0.85 });
+  b.at(x, y, z, turn, () => {
+    b.ball(coat, 0.27, 0, 0.45, 0, [0.9, 0.95, 1.9], 12);
+    b.ball(coat, 0.19, 0, 0.5, 0.5, [0.95, 0.95, 1.15], 10);
+    b.tilt(0, 0.46, 0.68, Math.PI / 2, 0, 0, () => b.tube(snout, 0.075, 0.08, 0.1, 0, 0, 0, 10));
+    for (const s of [-1, 1]) {
+      b.tilt(s * 0.12, 0.62, 0.52, 0.7, 0, s * -0.4, () => b.box(coat, 0.13, 0.16, 0.03, 0, 0, 0));
+      for (const lz of [0.32, -0.34]) b.box(coat, 0.1, 0.26, 0.11, s * 0.14, 0, lz);
+    }
+    b.bar(coat, [0, 0.55, -0.5], [0.06, 0.66, -0.56], 0.035);
+  });
+}
+
+export function rabbit(b, x, y, z, turn, colour) {
+  const coat = plain(colour, { rough: 1 });
+  b.at(x, y, z, turn, () => {
+    b.ball(coat, 0.1, 0, 0.1, -0.03, [0.85, 0.95, 1.35], 8); b.ball(coat, 0.065, 0, 0.19, 0.11, [0.9, 0.95, 1.2], 8); b.ball(plain(0xf6f3ec, { rough: 1 }), 0.035, 0, 0.1, -0.17, [1, 1, 1], 6);
+    for (const s of [-1, 1]) b.bar(coat, [s * 0.025, 0.23, 0.08], [s * 0.04, 0.37, 0.03], 0.03, 0.045);
+  });
+}
+
 export function hen(b, x, y, z, turn, colour) {
   const coat = plain(colour, { rough: 1 });
   b.at(x, y, z, turn, () => {

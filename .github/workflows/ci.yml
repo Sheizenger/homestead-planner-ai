@@ -58,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        plan: [riverside, alps, forest, drawn]
+        plan: [riverside, alps, forest, drawn, animals]
     defaults:
       run:
         working-directory: viewer
@@ -127,7 +127,9 @@ jobs:
           # The page alone first: it can say what the graphics card thinks.
           swift scripts/look_at_scene.swift viewer/plans/riverside.json shots/scene 2>&1 | tee shots/scene.log || stopped=1
           swift scripts/widest_screen.swift || true
-          shot start-ru -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
+          shot start-ru -demo YES -template none -AppleLanguages '(ru)' -AppleLocale ru_RU -ApplePersistenceIgnoreState YES
+          WAIT=45 shot stage-ru -demo YES -look 35 -template farm -panel costs -stage 2 -AppleLanguages '(ru)' -AppleLocale ru_RU -ApplePersistenceIgnoreState YES
+          WAIT=30 shot compare-ru -demo YES -template riverside -compare YES -AppleLanguages '(ru)' -AppleLocale ru_RU -ApplePersistenceIgnoreState YES
           WAIT=40 shot riverside-ru -demo YES -look 30 -template riverside -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           WAIT=40 shot under-ru -demo YES -look 30 -template riverside -underground YES -panel utilities -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES
           shot paper-ru -demo YES -template family -sheet paper -AppleLanguages '(ru)' -ApplePersistenceIgnoreState YES

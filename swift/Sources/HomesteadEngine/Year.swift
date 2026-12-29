@@ -122,7 +122,11 @@ public enum Year {
         add(["potato-area"], "Plant the potatoes", last - 7, last + 8)
         add(["vegetable-area"], "Plant out seedlings", last + 3, last + 18)
         add(["berry-rows"], "Pick the berries", last + 35, min(first, last + 90))
-        add(["goat-paddock"], "Make hay", last + 35, last + 60)
+        add(["cow-pasture"], "Turn the cow out to grass", spring + 20, spring + 35)
+        add(["rabbit-hutches"], "First litters of rabbits", spring - 10, spring + 20)
+        add(["pigsty"], "Bring the piglets home", spring + 15, spring + 30)
+        add(["pigsty"], "Slaughter the pigs", winter, winter + 20)
+        add(["goat-paddock", "cow-pasture"], "Make hay", last + 35, last + 60)
         add(["greenhouse"], "Pick tomatoes and cucumbers", last + 45, first + 10)
         add(["vegetable-area"], "Pick the vegetables", last + 55, first + 10)
         add(["septic"], "Empty the septic tank", last + 60, last + 75)
@@ -143,6 +147,7 @@ public enum Year {
     /// Every title above, for the translations to be checked against.
     static let titles = [
         "Prune the fruit trees", "Prune the vines", "Prune the berries", "Sow seedlings indoors", "Kids are born, milk begins",
+        "Turn the cow out to grass", "First litters of rabbits", "Bring the piglets home", "Slaughter the pigs",
         "Cut and stack firewood", "Look into the hives", "Sow salads and herbs", "Sow carrots, onions and peas", "Sow the grain",
         "Plant out under glass", "Plant the potatoes", "Plant out seedlings", "Pick the berries", "Make hay", "Pick tomatoes and cucumbers",
         "Pick the vegetables", "Empty the septic tank", "Take the honey", "Bring in the grain", "Lift the potatoes", "Pick the fruit",

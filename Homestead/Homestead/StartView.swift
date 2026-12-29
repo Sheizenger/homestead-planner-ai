@@ -11,6 +11,7 @@ import HomesteadCore
 struct StartView: View {
     let workspace: Workspace
     @State private var text = ""
+    @State private var kept: [PlanLibrary.Entry] = []
     @FocusState private var isWriting: Bool
 
     var body: some View {
@@ -49,6 +50,8 @@ struct StartView: View {
                         land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }
                     }
 
+                    if !kept.isEmpty { KeptPlans(workspace: workspace, entries: $kept) }
+
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L("Or start from one of these"))
                             .font(.headline)
@@ -68,6 +71,7 @@ struct StartView: View {
         }
         .background(.background)
         .onAppear { isWriting = true }
+        .task { if let library = workspace.store.library { kept = await KeptPlans.read(library) } }
     }
 
     private func land(_ title: String, _ detail: String, _ symbol: String, action: @escaping () -> Void) -> some View {
@@ -91,10 +95,11 @@ struct StartView: View {
 
     private func card(_ template: PlanTemplate) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol(template))
-                .font(.title2)
-                .foregroundStyle(Theme.accent)
-                .frame(height: 26)
+            Color.clear
+                .aspectRatio(1.5, contentMode: .fit)
+                .overlay { Image("start-" + template.rawValue).resizable().scaledToFill() }
+                .clipShape(.rect(cornerRadius: 9))
+                .accessibilityHidden(true)
             Text(L(template.title)).font(.headline)
             Text(L(template.summary))
                 .font(.callout)
@@ -102,19 +107,11 @@ struct StartView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
         .background(.background.secondary, in: .rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(.separator) }
         .contentShape(.rect(cornerRadius: 14))
-    }
-
-    private func symbol(_ template: PlanTemplate) -> String {
-        switch template {
-        case .family: return "house.fill"
-        case .riverside: return "water.waves"
-        case .farm: return "carrot.fill"
-        }
     }
 
     private func begin() {
