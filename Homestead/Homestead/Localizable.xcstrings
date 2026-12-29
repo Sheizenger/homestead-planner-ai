@@ -1499,6 +1499,16 @@
         }
       }
     },
+    "Click to add, or drag it to its place on the plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажмите, чтобы добавить, или перетащите на место в плане"
+          }
+        }
+      }
+    },
     "Click to see it": {
       "extractionState": "manual",
       "localizations": {

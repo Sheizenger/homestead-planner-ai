@@ -574,6 +574,19 @@ public final class ProjectModel {
         return addObject(typeId: typeId, transform: spot, in: variantID)
     }
 
+    /// Adds `typeId` right where it was let go, if it stands on nothing there;
+    /// next to that if it would.
+    @discardableResult
+    public func addObject(typeId: String, droppedAt point: Point, in variantID: Variant.ID) -> String? {
+        guard let variant = variant(variantID), let entry = ObjectLibrary[typeId] else { return nil }
+        let there = Transform(x: point.x, y: point.y, width: entry.defaultSize.width, height: entry.defaultSize.height, rotationDeg: 0)
+        let water = WaterfrontModel.bounds(of: document.plot), isAfloat = Placement.waterLovingTypes.contains(typeId)
+        let isWet = water.map { there.aabb.overlaps($0) } ?? false
+        let isFree = Polygon.contains(there, polygon: document.plot.boundary) && isWet == isAfloat
+            && !variant.objects.contains { !$0.isRoofMounted && $0.transform.aabb.overlaps(there.aabb) }
+        return isFree ? addObject(typeId: typeId, transform: there, in: variantID) : addObject(typeId: typeId, near: point, in: variantID)
+    }
+
     /// Adds up to ten more of `typeId`, as long as there is room. How many
     /// were added.
     func addObjects(_ count: Int, typeId: String, near point: Point?, in variantID: Variant.ID) -> Int {

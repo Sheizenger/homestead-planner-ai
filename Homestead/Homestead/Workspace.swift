@@ -70,6 +70,7 @@ final class Workspace {
         store = isDemo ? PlanStore(example: Self.exampleLibrary(), starting: Self.blank()) : PlanStore(keptIn: Self.place(), starting: Self.blank())
         scene.onSelect = { [weak self] id in self?.selectedObjectID = id; self?.selectedWarningID = nil }
         scene.onMove = { [weak self] id, point in self?.move(id, to: point) }
+        scene.onDrop = { [weak self] type, point in self?.add(type, at: point) }
         scene.onKey = { [weak self] key in self?.press(key) }
         // Quitting does not always come with a change of phase.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak store = self.store] _ in
@@ -451,11 +452,14 @@ final class Workspace {
         selectedObjectID = nil
     }
 
-    func add(_ typeId: String) {
+    /// `point` is where it was let go; without one it goes wherever there is room.
+    func add(_ typeId: String, at point: Point? = nil) {
         guard let variant else { return }
         let near = selectedObject?.transform.center
         var id: String?
-        store.edit(L("Add")) { id = model.addObject(typeId: typeId, near: near, in: variant.id) }
+        store.edit(L("Add")) {
+            id = if let point { model.addObject(typeId: typeId, droppedAt: point, in: variant.id) } else { model.addObject(typeId: typeId, near: near, in: variant.id) }
+        }
         guard let id else {
             let isDry = Placement.waterLovingTypes.contains(typeId) && model.document.plot.waterfront == nil
             return say(isDry ? L("That needs a waterfront. Set one under Water.") : L("There is no free ground left for that."), symbol: "exclamationmark.triangle")

@@ -220,6 +220,7 @@ struct ContentView: View {
         ToolbarItem {
             Button { workspace.showsPalette = true } label: { Label(L("Add"), systemImage: "plus") }
                 .help(L("Add something to the plan"))
+                .accessibilityIdentifier("add")
                 .disabled(workspace.variant == nil)
                 .popover(isPresented: $workspace.showsPalette, arrowEdge: .bottom) { PaletteView(workspace: workspace) }
         }

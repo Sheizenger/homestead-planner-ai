@@ -148,6 +148,24 @@ async function run(browser, file) {
   await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 50, at.y + 20, { steps: 5 }); await page.mouse.up();
   check(`${tag}: a locked object does not move`, !(await last('move')));
 
+  // Something out of the app's list, dragged over the ground and let go.
+  const letGo = (text) => tell(([text, at]) => {
+    const canvas = document.getElementById('view'), dataTransfer = new DataTransfer(), rope = () => homestead.probe.scene.children.length, before = rope();
+    dataTransfer.setData('text/plain', text);
+    const send = (type) => { const event = new DragEvent(type, { dataTransfer, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }); canvas.dispatchEvent(event); return event.defaultPrevented; };
+    const isTaken = send('dragover'), shown = rope() - before;
+    send('drop');
+    return { isTaken, shown, left: rope() - before };
+  }, [text, at]);
+  at = await spot(movable.id); // the last drag turned the view
+  await tell(() => homestead.setOptions({ incoming: { w: 4, d: 3 } }));
+  const over = await letGo('homestead:gazebo'), dropped = await last('drop');
+  check(`${tag}: a thing dragged in shows where it would go`, over.isTaken && over.shown === 1 && over.left === 0, JSON.stringify(over));
+  check(`${tag}: and is let go there`, dropped?.what === 'gazebo' && Math.abs(dropped.x - movable.x) < 0.5 && Math.abs(dropped.y - movable.y) < 0.5, JSON.stringify(dropped));
+  await tell(() => { window.sent = []; });
+  await letGo('https://example.com/');
+  check(`${tag}: any other text is not a plan`, !(await last('drop')));
+
   // Turning the view is a drag on open ground, and changes no plan.
   await tell((plan) => { homestead.setPlan(plan); homestead.select(null); homestead.view(0.5, 0.8); window.sent = []; }, plan);
   const before = await tell(() => homestead.probe.camera.position.toArray());

@@ -130,6 +130,12 @@ def declared_functions() -> set[str]:
     return names
 
 
+def without_words(line: str) -> str:
+    """The line without the text of its strings: "a register (XML)" calls
+    nothing. A string with something worked out inside it is left whole."""
+    return re.sub(r'"(?:[^"\\]|\\[^(])*"', '""', line)
+
+
 def check_missing_calls() -> list[str]:
     """Calls to a lowercase name this repo neither declares nor inherits.
 
@@ -146,7 +152,7 @@ def check_missing_calls() -> list[str]:
             stripped = line.strip()
             if stripped.startswith("//") or stripped.startswith("///"):
                 continue
-            for name in re.findall(r"(?<![\w.$])([a-z][A-Za-z0-9]*)\s*\(", line):
+            for name in re.findall(r"(?<![\w.$])([a-z][A-Za-z0-9]*)\s*\(", without_words(line)):
                 if name in known or name in BUILTIN_CALLS or name in SWIFT_KEYWORDS:
                     continue
                 failures.append(f"{path.relative_to(ROOT)}:{line_number}: calls \"{name}\" but nothing declares it")
@@ -202,6 +208,9 @@ def check_access() -> list[str]:
             modifiers, kind, name = found.groups()
             if "public" in modifiers or kind == "case":
                 public.add(name)
+                # `public static let smallest = 1.0, largest = 2.0`
+                if kind in ("let", "var"):
+                    public |= set(re.findall(r", (\w+)(?:: [\w.]+)? = ", line))
             elif len(line) - len(line.lstrip()) <= 8:
                 hidden.setdefault(name, path.name)
         # Structs whose only initialiser is the one the compiler writes.

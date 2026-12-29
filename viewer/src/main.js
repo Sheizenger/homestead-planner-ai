@@ -24,7 +24,7 @@ const state = {
   plan: null, selected: null, hovered: null, warned: new Set(), names: false, editable: true, top: false,
   // The ground taken off: how far, which services show, and which is picked.
   under: false, share: 1, service: null, hiddenKinds: new Set(),
-  perMetre: 1, controls: true, hour: 0.62, month: 5, strings: {
+  incoming: { w: 3, d: 3 }, perMetre: 1, controls: true, hour: 0.62, month: 5, strings: {
     north: 'North up', fit: 'Fit the plot', top: 'From above', names: 'Names', months: null, locked: 'Locked', drag: 'Drag to move',
     under: 'Under the ground', cut: 'Section', stretch: 'Depth is drawn ×3', frost: 'Freezes to here', noFrost: 'The ground hardly freezes here',
     frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', m2: 'm²', mm: 'mm',
@@ -568,6 +568,30 @@ window.addEventListener('pointerup', (event) => {
   }
   press = null;
 });
+// Something out of the list of things to add, let go over the ground. What it
+// is cannot be read before that; how large it is the app says beforehand.
+const isIncoming = (event) => state.editable && state.plan && event.target === canvas && event.dataTransfer?.types.includes('text/plain');
+function leave() { ribbon('incoming', null); draw(); }
+window.addEventListener('dragover', (event) => {
+  // Without this the page would leave the plan for any file dropped on it.
+  event.preventDefault();
+  if (!isIncoming(event)) { event.dataTransfer.dropEffect = 'none'; return leave(); }
+  event.dataTransfer.dropEffect = 'copy';
+  aim(event);
+  const at = groundPoint();
+  if (at) { ribbon('incoming', { id: 'incoming', type: '', rot: 0, ...state.incoming, ...at }, 0xffc83d, 0.2); draw(); }
+});
+window.addEventListener('dragleave', leave);
+window.addEventListener('drop', (event) => {
+  event.preventDefault();
+  leave();
+  const what = isIncoming(event) && /^homestead:([a-z0-9-]+)$/.exec(event.dataTransfer.getData('text/plain').trim());
+  if (!what) return;
+  aim(event);
+  const at = groundPoint(), snap = (n) => (event.altKey ? n : Math.round(n * 2) / 2);
+  if (at) post({ type: 'drop', what: what[1], x: snap(at.x), y: snap(at.y) });
+});
+
 // The app owns the plan, so the keys that change it are only passed on.
 window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || /^(INPUT|SELECT)$/.test(event.target.tagName)) return;
@@ -719,6 +743,7 @@ const homestead = window.homestead = {
     if (options.names !== undefined) { state.names = options.names; $('names').setAttribute('aria-pressed', state.names); retag(); }
     if (options.editable !== undefined) state.editable = options.editable;
     if (options.perMetre) state.perMetre = options.perMetre;
+    if (options.incoming) state.incoming = options.incoming;
     if (options.strings) { Object.assign(state.strings, options.strings); localise(); }
     if (options.hour !== undefined) { state.hour = options.hour; $('hour').value = state.hour; }
     if (options.month !== undefined) { state.month = options.month; $('month').value = state.month; }

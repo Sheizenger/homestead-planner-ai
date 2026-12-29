@@ -23,6 +23,7 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     @ObservationIgnored private(set) lazy var webView = makeWebView()
     @ObservationIgnored var onSelect: (String?) -> Void = { _ in }
     @ObservationIgnored var onMove: (String, Point) -> Void = { _, _ in }
+    @ObservationIgnored var onDrop: (String, Point) -> Void = { _, _ in }
     @ObservationIgnored var onKey: (String) -> Void = { _ in }
 
     @ObservationIgnored private var shown: ViewerPlan?
@@ -79,6 +80,9 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         warned = ids
         run("homestead.setWarnings(\(literal(ids)))")
     }
+
+    /// Something of this size is on its way here from the list.
+    func expect(_ size: Size) { run("homestead.setOptions({ incoming: { w: \(size.width), d: \(size.height) } })") }
 
     func focus(_ id: String) { run("homestead.focus(\(literal(id)))") }
     func fit() { run("homestead.fit()") }
@@ -159,6 +163,10 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         case "move":
             if let id = body["id"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double {
                 onMove(id, Point(x: x, y: y))
+            }
+        case "drop":
+            if let what = body["what"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double {
+                onDrop(what, Point(x: x, y: y))
             }
         case "key":
             if let key = body["key"] as? String { onKey(key) }

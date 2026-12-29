@@ -1,0 +1,140 @@
+//
+//  ButtonTests.swift
+//  HomesteadUITests
+//
+//  The app with a hand on the mouse and another on the keys. What the plans
+//  are like is tested in the packages, without a Mac; here it is only that
+//  each thing on screen does what it says.
+//
+
+import XCTest
+
+final class ButtonTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    override func tearDown() { app.terminate() }
+
+    /// In a demonstration nothing of the user's is read or written.
+    private func open(_ template: String, _ more: String...) {
+        app.launchArguments = ["-demo", "YES", "-template", template, "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-ApplePersistenceIgnoreState", "YES"] + more
+        app.launch()
+        XCTAssert(app.windows.firstMatch.waitForExistence(timeout: 30))
+    }
+
+    /// Until there is a plan there is nothing to add to.
+    private func waitForPlan() {
+        let add = app.buttons["add"].firstMatch
+        XCTAssert(add.waitForExistence(timeout: 30))
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)], timeout: 60)
+        XCTAssert(app.webViews.firstMatch.waitForExistence(timeout: 30))
+        // The page draws once it has the plan.
+        Thread.sleep(forTimeInterval: 4)
+    }
+
+    private var selected: XCUIElement { app.staticTexts["selected"].firstMatch }
+
+    private func openPalette(for text: String) {
+        app.buttons["add"].firstMatch.click()
+        let search = app.textFields["palette-search"].firstMatch
+        XCTAssert(search.waitForExistence(timeout: 10))
+        search.click()
+        search.typeText(text)
+    }
+
+    func testAPlanFromAFewWords() {
+        open("none")
+        let words = app.descendants(matching: .any)["description"].firstMatch
+        XCTAssert(words.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["make-plan"].firstMatch.isEnabled)
+        words.click()
+        words.typeText("A family of 3, a garden, a sauna and a garage")
+        app.buttons["make-plan"].firstMatch.click()
+        waitForPlan()
+        XCTAssertFalse(selected.exists)
+    }
+
+    func testAddingUndoingAndDeleting() {
+        open("family")
+        waitForPlan()
+        openPalette(for: "gazebo")
+        app.descendants(matching: .any)["palette-gazebo"].firstMatch.click()
+        XCTAssert(selected.waitForExistence(timeout: 10))
+        XCTAssertEqual(selected.value as? String ?? selected.label, "Gazebo")
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssert(selected.waitForNonExistence(timeout: 10))
+        app.typeKey("z", modifierFlags: [.command, .shift])
+
+        openPalette(for: "shed\n")
+        XCTAssert(selected.waitForExistence(timeout: 10))
+        app.typeKey(.delete, modifierFlags: .command)
+        XCTAssert(selected.waitForNonExistence(timeout: 10))
+    }
+
+    /// Out of the list and onto the ground, with the mouse.
+    func testDraggingOntoThePlan() {
+        open("farm")
+        waitForPlan()
+        app.typeKey("t", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 3)
+        openPalette(for: "gazebo")
+        let thing = app.descendants(matching: .any)["palette-gazebo"].firstMatch
+        XCTAssert(thing.waitForExistence(timeout: 10))
+        let ground = app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        thing.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.4, thenDragTo: ground, withVelocity: .slow, thenHoldForDuration: 0.6)
+        XCTAssert(selected.waitForExistence(timeout: 10), "nothing was let go on the plan")
+        XCTAssertEqual(selected.value as? String ?? selected.label, "Gazebo")
+    }
+
+    func testPickingInTheViewWithTheMouse() {
+        open("family")
+        waitForPlan()
+        app.typeKey("t", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 3)
+        // From above the plot fills the view, and something is under one of these.
+        for (x, y) in [(0.5, 0.5), (0.4, 0.5), (0.6, 0.5), (0.5, 0.35), (0.4, 0.35), (0.6, 0.35), (0.5, 0.65)] where !selected.exists {
+            app.webViews.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).click()
+            _ = selected.waitForExistence(timeout: 2)
+        }
+        XCTAssert(selected.exists, "no click in the view picked anything")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssert(selected.waitForNonExistence(timeout: 5))
+    }
+
+    func testAPlotDrawnCornerByCorner() {
+        open("family", "-sheet", "paper")
+        let sheet = app.sheets.firstMatch
+        XCTAssert(sheet.waitForExistence(timeout: 30))
+        sheet.buttons["Start over"].click()
+        let use = sheet.buttons["Use this plot"]
+        XCTAssertFalse(use.isEnabled)
+        let paper = sheet.coordinate(withNormalizedOffset: .zero)
+        let size = sheet.frame.size
+        for (x, y) in [(0.12, 0.2), (0.55, 0.2), (0.55, 0.75), (0.12, 0.7)] {
+            paper.withOffset(CGVector(dx: size.width * x, dy: size.height * y)).click()
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        // The first corner again finishes it.
+        paper.withOffset(CGVector(dx: size.width * 0.12, dy: size.height * 0.2)).click()
+        wait(for: [expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: use)], timeout: 10)
+        use.click()
+        XCTAssert(sheet.waitForNonExistence(timeout: 20))
+        waitForPlan()
+    }
+
+    func testThePanelsAndTheWindows() {
+        open("family")
+        waitForPlan()
+        for name in ["Cost", "Services", "Overview"] { app.radioButtons[name].firstMatch.click() }
+        app.typeKey("i", modifierFlags: [.command, .option])
+        XCTAssert(app.radioButtons["Overview"].firstMatch.waitForNonExistence(timeout: 10))
+        app.typeKey("i", modifierFlags: [.command, .option])
+        XCTAssert(app.radioButtons["Overview"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("k", modifierFlags: .command)
+        XCTAssert(app.sheets.firstMatch.waitForExistence(timeout: 10))
+    }
+}

@@ -227,7 +227,18 @@ struct Chip: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button(action: action) { Face(title: title, symbol: symbol, isOn: isOn) }
+            .buttonStyle(.plain)
+            .help(title)
+            .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    struct Face: View {
+        let title: String
+        let symbol: String
+        let isOn: Bool
+
+        var body: some View {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
                     .frame(width: 18)
@@ -245,8 +256,5 @@ struct Chip: View {
             .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(isOn ? Theme.accent.opacity(0.7) : .clear) }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .help(title)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

@@ -36,10 +36,12 @@ struct StartView: View {
                             .lineLimit(3...6)
                             .focused($isWriting)
                             .onSubmit(begin)
+                            .accessibilityIdentifier("description")
                         Button(L("Make a plan"), systemImage: "sparkles", action: begin)
                             .buttonStyle(.borderedProminent)
                             .controlSize(.large)
                             .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .accessibilityIdentifier("make-plan")
                     }
                     .padding(16)
                     .background(.background.secondary, in: .rect(cornerRadius: 16))

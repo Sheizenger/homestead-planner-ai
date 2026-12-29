@@ -249,3 +249,18 @@ struct PlanLibraryTests {
         #expect(library.entries().map(\.name) == ["New"])
     }
 }
+
+/// Let go over open ground it stands right there; over the house, beside it.
+@Test func whatIsDraggedInLandsWhereItWasLetGo() throws {
+    let m = ProjectModel(document: .blank(name: "", widthM: 60, heightM: 45)), id = m.generateVariant(mode: .beautyBalanced, seed: 1)
+    let all = m.variant(id)!.objects, house = try #require(all.first { $0.typeId.hasPrefix("house") })
+    m.deleteObjects(Set(all.filter { $0.id != house.id }.map(\.id)), in: id)
+    let free = Point(x: house.transform.x > 30 ? 8.5 : 51.5, y: 8)
+    let first = try #require(m.addObject(typeId: "gazebo", droppedAt: free, in: id))
+    #expect(m.variant(id)!.objects.first { $0.id == first }?.transform.center == free)
+    let second = try #require(m.addObject(typeId: "gazebo", droppedAt: house.transform.center, in: id))
+    let beside = try #require(m.variant(id)!.objects.first { $0.id == second }?.transform)
+    #expect(!beside.aabb.overlaps(house.transform.aabb))
+    // Nothing floats on dry land.
+    #expect(m.addObject(typeId: "dock", droppedAt: free, in: id) == nil)
+}

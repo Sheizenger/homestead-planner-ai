@@ -62,7 +62,7 @@ struct ObjectEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Label(object.title, systemImage: ObjectSymbols.name(forType: object.typeId))
+                Label { Text(object.title).accessibilityIdentifier("selected") } icon: { Image(systemName: ObjectSymbols.name(forType: object.typeId)) }
                     .font(.headline)
                 Spacer()
                 Button { workspace.selectedObjectID = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.tertiary) }

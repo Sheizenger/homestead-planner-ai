@@ -28,6 +28,7 @@ struct PaletteView: View {
             TextField(L("Search"), text: $query)
                 .textFieldStyle(.roundedBorder)
                 .focused($isSearching)
+                .accessibilityIdentifier("palette-search")
                 .onSubmit { if let first = groups.first?.entries.first { workspace.add(first.id) } }
                 .padding(12)
             Divider()
@@ -43,7 +44,7 @@ struct PaletteView: View {
                                     .foregroundStyle(.secondary)
                                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 6), GridItem(.flexible())], spacing: 6) {
                                     ForEach(group.entries, id: \.id) { entry in
-                                        Chip(title: L(entry.label), symbol: ObjectSymbols.name(forType: entry.id), isOn: false) { workspace.add(entry.id) }
+                                        item(entry)
                                     }
                                 }
                             }
@@ -53,8 +54,37 @@ struct PaletteView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Text(L("Click to add, or drag it to its place on the plan"))
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity).padding(.vertical, 7)
+                .background(.bar)
+        }
         .frame(width: 370, height: 480)
         .onAppear { isSearching = true }
+    }
+
+    /// Not a button: a button keeps the mouse to itself, and nothing could be
+    /// dragged by it.
+    private func item(_ entry: ObjectLibrary.Entry) -> some View {
+        Chip.Face(title: L(entry.label), symbol: ObjectSymbols.name(forType: entry.id), isOn: false)
+            .help(L(entry.label))
+            .onTapGesture { workspace.add(entry.id) }
+            .draggable(tag(entry)) {
+                Label(L(entry.label), systemImage: ObjectSymbols.name(forType: entry.id))
+                    .padding(8).background(.regularMaterial, in: .rect(cornerRadius: 8))
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(L(entry.label))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { workspace.add(entry.id) }
+            .accessibilityIdentifier("palette-" + entry.id)
+    }
+
+    /// Asked for as the drag begins, which is when the plan has to know.
+    private func tag(_ entry: ObjectLibrary.Entry) -> String {
+        workspace.scene.expect(entry.defaultSize)
+        return "homestead:" + entry.id
     }
 }
 
