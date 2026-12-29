@@ -193,6 +193,10 @@ def check_imports():
                         f"{path.relative_to(ROOT)}: names `{name}` but does not import {module}"
                     )
                     break
+        # What is inside these belongs to the engine as well, named or not.
+        inside = re.search(r"\.(plot|brief|transform|metadata|warnings|analytics)\??\.[a-z]\w*", body)
+        if inside and "HomesteadEngine" not in imported:
+            failures.append(f"{path.relative_to(ROOT)}: reads `{inside.group(0)}` but does not import HomesteadEngine")
     return failures
 
 

@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import HomesteadEngine
 import HomesteadCore
 
 /// What a new plan opens on: say it in your own words, or take a ready-made

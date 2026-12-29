@@ -50,7 +50,10 @@ jobs:
           rm "$RUNNER_TEMP/certificate.p12"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$key" "$chain" > /dev/null
           security list-keychains -d user -s "$chain" login.keychain-db
-          codesign --force --options runtime --timestamp --preserve-metadata=entitlements --sign "Developer ID Application" "$app"
+          # What Xcode adds for its debugger, Apple does not notarise.
+          codesign -d --entitlements "$RUNNER_TEMP/rights.plist" --xml "$app"
+          /usr/libexec/PlistBuddy -c "Delete :com.apple.security.get-task-allow" "$RUNNER_TEMP/rights.plist" || true
+          codesign --force --options runtime --timestamp --entitlements "$RUNNER_TEMP/rights.plist" --sign "Developer ID Application" "$app"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Homestead.zip"
           xcrun notarytool submit "$RUNNER_TEMP/Homestead.zip" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "$app"
