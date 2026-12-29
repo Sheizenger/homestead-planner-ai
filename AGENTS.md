@@ -109,15 +109,10 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   both saving and export, carrying a `schemaVersion`. Analytics and warnings
   are written into the file so it reads standalone, and recomputed — never
   trusted — on open.
-- **Undo is `UndoManager`, which means `Core` has none.** `UndoManager` is an
-  Apple-platform type — it doesn't exist in swift-corelibs-foundation, so it
-  cannot appear in anything that has to build and test on Linux.
-  `Core`'s mutators are therefore plain and undo-agnostic (`moveObject`,
-  `deleteObjects`, ...); the app layer wraps each call with
-  `undoManager.registerUndo`, the standard shape for a `ReferenceFileDocument`
-  on macOS. Undo itself is consequently untested until a Mac runs it —
-  narrow, App-layer-only surface, exactly the trade the three-layer split
-  was built to contain.
+- **Undo is snapshots, and one history.** `EditHistory` in `Core` keeps the
+  document as it was before each named step; undo, redo and going back several
+  steps are the same list. `PlanStore.edit` is the only way in, so nothing
+  describes its own inverse. The mutators in `Core` stay plain.
 - **The 3D view is a web view.** Two renderers came before it: shapes drawn in
   a `Canvas`, then SceneKit with downloaded models. Neither could be seen
   before release, so both arrived broken, repeatedly — roofs askew,
@@ -183,6 +178,21 @@ Decided deliberately. Honouring them costs less than re-deciding them.
   sit behind `.corrected`, so the 48 fixtures go on proving the rest.
 - **The film is shot by a script.** `viewer/film.cjs` asks for every frame by
   its time. After a change to how things look, shoot it again.
+- **What stands is the plot's, what is locked is the plan's.**
+  `Plot.existingObjects` is on every plan, priced at nothing and never built
+  twice; `ProjectModel.pinned` is what the next plan keeps from the one on
+  screen. Buildings inside the outline on the map become the first
+  (`Standing`), their kind guessed by size.
+- **Advice is tried, not written.** `ProjectModel.advice` does the plan's own
+  sums again with one thing changed, and says nothing that would not show.
+- **The drawing is data.** `SitePlan` works out marks on a page to a round
+  scale and tests check them; the report inks them in, `svg()` shows them on
+  Linux, and `DXF` is the same plan life size.
+- **One file says what version this is.** Add an entry to
+  `Homestead/Homestead/Changelog.json`, run `python3 scripts/release.py`,
+  commit, tag `vX.Y.Z`. The project's version, `CHANGELOG.md`, the window
+  under Help and the notes on the releases page all come from it, and CI fails
+  when they disagree.
 - **Two locales**, `en` and `ru`. The key is the English; every string on
   screen goes through `L("…")`, and `LocalisationTests` fails on one with no
   Russian, whether it is written in the app or comes from the engine.

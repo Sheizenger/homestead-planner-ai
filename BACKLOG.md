@@ -9,12 +9,13 @@ The port is done: engine, document, window, 3D view, export, both languages.
 Since then the app has gone past the web version: real plots from open data,
 outlines of any shape, pipes and cables with their bills, vertical beds.
 
-Rules by country (`RegulatoryRegion`): a general set, Russia, Germany and
-Spain. Each starts from the general rules and overrides some by id. They are
-planning guidance: Russia's 15 m between a house and outbuildings is the
-all-timber end of a range in SP 4.13130, and a German or Spanish setback
-really depends on height and on the municipality. Any other country gets the
-general set.
+Rules by country (`RegulatoryRegion`): a general set, Russia, Germany,
+Spain and the United States. Each starts from the general rules and overrides
+some by id. They are planning guidance. Russia's are SP 53.13330, for a garden
+plot; the 6 to 15 m between buildings in SP 4.13130 are for neighbours and not
+for one plot, and are left out. American ones differ by county, and a German
+or Spanish setback really depends on height and on the municipality. Any other
+country gets the general set.
 
 ## Known engine wrinkles
 
@@ -31,6 +32,12 @@ general set.
 
 - Tariffs for power and water are one household price a country, spring 2026;
   water outside the US and the EU average is an estimate.
+- Gas is the household price of 2026 where a source has one; for Russia,
+  Kazakhstan, Poland, Canada and the United States, and for firewood
+  everywhere, it is an estimate. Heat is for a house insulated as new ones
+  are.
+- The calendar goes by monthly means. It knows the climate, not the year.
+- What a building on the map is, is guessed by its size.
 - Frost is worked out from monthly means, for bare ground without snow or
   heating. Permafrost is recognised and left to an engineer.
 - Heights come on a grid of several metres. A ditch or a terrace on the plot
@@ -43,11 +50,12 @@ general set.
 
 ## Deferred
 
-- Heating is left out of the electricity: it depends on the walls.
 - `ProjectModel.applyQuickEdit` ("move the shed closer to the house") is in
   Core and tested, and the new window has no field for it.
-- VoiceOver reads the window but not the 3D view: the objects need a list
-  beside it.
+- The app is signed for this Mac only: notarising needs a paid developer
+  account, and without it the first launch goes through System Settings.
+- Building in stages, and a budget to keep to.
+- Animals other than hens and goats.
 - iPad: separate input model, separate panel layout.
 - Object palette with drag-and-drop onto the canvas. The search palette from
   stage 7 covers the need; dragging adds a whole layer.

@@ -20,12 +20,25 @@ app, in English and Russian.
   lengths of the sides, mark where the road is.
 - **Under the ground.** Water, garden water, drains and cables, laid below the
   frost of that very place, in a section you slide through the plot.
-- **What it adds up to.** Food, power, water, hours of work, the connection to
-  ask for, a year of bills and the cost of building it.
+- **What stands already.** Buildings on the map are on the plan. Mark your own,
+  lock what you like, and the next plan goes round them.
+- **What it adds up to.** Food, power, water, heating, hours of work, the
+  connection to ask for, a year of bills and the cost of building it, and what
+  would make each better.
+- **On paper.** A report with a site plan to scale, every side measured, the
+  pipes, and a calendar of the year. The same drawing as DXF.
+
+## Getting it
+
+Take the newest `.dmg` from
+[Releases](https://github.com/Sheizenger/homestead-planner-ai/releases) and
+drag the app to Applications. It needs macOS 15 or later, and it is not
+notarised by Apple: the first time, allow it in System Settings → Privacy &
+Security → Open Anyway. What changed is in [`CHANGELOG.md`](./CHANGELOG.md).
 
 ## Building it
 
-Needs a Mac with macOS 26.5 or later and Xcode.
+Needs a Mac with Xcode 26.
 
 ```bash
 ./build_app.sh --run             # build and open

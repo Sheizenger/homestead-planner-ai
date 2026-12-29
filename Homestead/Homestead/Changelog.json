@@ -1,0 +1,42 @@
+{
+  "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-29",
+      "title": { "en": "Small plots, what already stands, and a drawing to scale", "ru": "Маленькие участки, уже стоящие постройки и чертёж в масштабе" },
+      "added": [
+        { "en": "What already stands on the plot stays on every plan and out of the cost. Buildings the map knows are put there for you.", "ru": "То, что уже стоит на участке, остаётся в каждом плане и не входит в смету. Постройки, которые есть на карте, ставятся сами." },
+        { "en": "Locked things keep their place when you make another plan.", "ru": "Закреплённое остаётся на месте, когда вы составляете новый план." },
+        { "en": "A site plan to a round scale in the report, with every side measured, and the same as DXF for an architect.", "ru": "План участка в круглом масштабе в отчёте, с размерами всех сторон, и он же в DXF для архитектора." },
+        { "en": "Heating: how much heat the house needs where you are, and what it costs with gas, firewood, a heat pump or electricity.", "ru": "Отопление: сколько тепла нужно дому в вашем климате и во сколько обойдутся газ, дрова, тепловой насос или электричество." },
+        { "en": "The year: what to sow, plant, pick and check, and when, by the climate of the place.", "ru": "Год на участке: что и когда сеять, сажать, собирать и проверять в вашем климате." },
+        { "en": "What would help: changes worked out on your own plan, with what each would give.", "ru": "Что улучшит план: изменения, просчитанные на вашем плане, и польза от каждого." },
+        { "en": "Two-storey houses.", "ru": "Двухэтажные дома." },
+        { "en": "A history of changes: go back several steps at once.", "ru": "История изменений: можно вернуться сразу на несколько шагов." },
+        { "en": "Building rules for the United States.", "ru": "Нормы для США." }
+      ],
+      "changed": [
+        { "en": "Beds grow into the ground that is left free, and the app says when there was no room for all you asked.", "ru": "Грядки занимают оставшееся свободное место, а если просьба не помещается целиком, приложение об этом говорит." },
+        { "en": "Works on macOS 15 and later.", "ru": "Работает на macOS 15 и новее." }
+      ],
+      "fixed": [
+        { "en": "Plots of 400 to 1,000 m² lost their garden.", "ru": "На участках в 4–10 соток пропадал огород." },
+        { "en": "Russian rules asked for 15 m between the house and an outbuilding on the same plot. No such distance is required.", "ru": "Для России требовалось 15 м между домом и постройкой на том же участке. Такого требования нет." },
+        { "en": "Paths ran along the fence or through it.", "ru": "Дорожки шли вплотную к забору или сквозь него." }
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-26",
+      "title": { "en": "A plan of your land in 3D", "ru": "План участка в 3D" },
+      "added": [
+        { "en": "Plans from a description, in a 3D view you can turn, with everything on it movable.", "ru": "План по описанию в 3D: его можно вращать, а всё на нём — двигать." },
+        { "en": "A real plot from a listing, a link or coordinates, with its hills, roads, climate and soil.", "ru": "Настоящий участок по объявлению, ссылке или координатам: с рельефом, дорогами, климатом и почвой." },
+        { "en": "Plots of any shape, drawn on the map or on squared paper.", "ru": "Участок любой формы, нарисованный на карте или на клетчатой бумаге." },
+        { "en": "Pipes and cables under the ground, below the frost of that very place.", "ru": "Трубы и кабели под землёй, ниже промерзания именно в этом месте." },
+        { "en": "Harvest, power, water, work, bills and the cost of building.", "ru": "Урожай, электричество, вода, труд, счета и стоимость строительства." },
+        { "en": "Fences and hedges of eight kinds, gates, and a front gate of its own for the house.", "ru": "Восемь видов ограды, ворота и отдельная калитка к дому." }
+      ]
+    }
+  ]
+}

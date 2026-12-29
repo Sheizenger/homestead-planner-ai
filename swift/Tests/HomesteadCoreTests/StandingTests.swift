@@ -110,3 +110,30 @@ extension StandingTests {
         }
     }
 }
+
+extension StandingTests {
+    /// Houses do not stand square to the road, least of all old ones.
+    @Test(arguments: [7.0, 18, 45, 120, -30]) func nothingIsBuiltIntoAHouseThatStandsAskew(_ angle: Double) throws {
+        let model = model(), first = model.appendAsItStands(mode: .beautyBalanced, titled: "")
+        model.setActiveVariant(first)
+        for (type, place) in [("house", Transform(x: 15, y: 32, width: 12, height: 7, rotationDeg: angle)), ("barn", Transform(x: 30, y: 14, width: 9, height: 6, rotationDeg: -angle))] {
+            let id = try #require(model.addObject(typeId: type, transform: place, in: first))
+            model.setExisting(true, id, in: first)
+        }
+        for seed in 0..<4 {
+            let id = model.generateVariant(mode: .beautyBalanced, seed: seed), objects = try #require(model.variant(id)).objects.filter { !$0.isRoofMounted }
+            for (i, a) in objects.enumerated() {
+                for b in objects.dropFirst(i + 1) { #expect(Polygon.clearance(a.transform.corners, b.transform.corners) > 0.5, "\(a.typeId) and \(b.typeId) at \(angle)") }
+            }
+            #expect(!model.warnings(for: id).contains { $0.ruleId == "object-overlap" })
+        }
+    }
+
+    @Test func twoThingsAskewSideBySideDoNotOverlap() throws {
+        let model = model(), id = model.appendAsItStands(mode: .beautyBalanced, titled: "")
+        for y in [10.0, 16] { _ = model.addObject(typeId: "shed", transform: Transform(x: 15 + (y - 10) * 0.5, y: y, width: 12, height: 3, rotationDeg: 30), in: id) }
+        #expect(!model.warnings(for: id).contains { $0.ruleId == "object-overlap" })
+        _ = model.addObject(typeId: "shed", transform: Transform(x: 15, y: 11, width: 5, height: 3, rotationDeg: 80), in: id)
+        #expect(model.warnings(for: id).contains { $0.ruleId == "object-overlap" })
+    }
+}

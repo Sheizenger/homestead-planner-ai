@@ -295,10 +295,14 @@ public enum Placement {
                 // An L has its panels on the longer wing, not over the courtyard.
                 let isL = policy == .corrected && placed.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }?.typeId == "house-l"
                 let house = isL ? LShape.wings(of: house).main : house
-                let roofArea = house.width * house.height * roofUsableFraction
-                if width * height <= roofArea {
-                    let roofH = min(height, house.height * 0.8)
-                    let roofW = isL ? min(house.width * 0.9, width * height / roofH) : min(width, house.width * 0.8)
+                let roofArea = house.width * house.height * roofUsableFraction, wanted = width * height
+                // Most of what was asked is better on the roof than all of it
+                // on the ground, and on a small plot so is a part.
+                let isEnough = policy == .corrected ? roofArea >= wanted * (Polygon.area(plot.boundary) < 1_600 ? 0.3 : 0.6) : wanted <= roofArea
+                if isEnough {
+                    let area = min(wanted, roofArea)
+                    let roofH = min(height, house.height * (policy == .corrected && area < wanted ? 0.6 : 0.8))
+                    let roofW = isL || area < wanted ? min(house.width * 0.9, area / roofH) : min(width, house.width * 0.8)
                     var metadata = item.metadata
                     metadata["roofMounted"] = .bool(true)
                     metadata["rationaleTokens"] = .array([.string("roofMounted")])
@@ -595,6 +599,7 @@ public enum Placement {
         care: Care,
         approaches: [Rect]
     ) -> Candidate? {
+        let sun = Shade.Sun(plot)
         let rules = Constraints.all(for: region, policy: policy).filter {
             ($0.hard || care != .hardRules) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
         }
@@ -674,7 +679,7 @@ public enum Placement {
                     let candidate = scoreCandidate(
                         transform: transform, entry: entry, placed: placed, houseCenter: houseCenter,
                         bounds: bounds, weights: weights, boundary: plot.boundary, layout: layout, plot: plot,
-                        region: region, policy: policy, gate: gate
+                        region: region, policy: policy, gate: gate, sun: sun
                     )
                     if best == nil || candidate.score > best!.score {
                         best = Candidate(transform: transform, score: candidate.score, reasons: candidate.reasons)
@@ -699,7 +704,8 @@ public enum Placement {
         plot: Plot,
         region: RegulatoryRegion,
         policy: Constraints.SeparationPolicy,
-        gate: Point?
+        gate: Point?,
+        sun: Shade.Sun
     ) -> (score: Double, reasons: [String]) {
         var score = 0.0
         var reasons: [String] = []
@@ -860,7 +866,22 @@ public enum Placement {
             }
         }
 
-        if entry.sunNeed == .full {
+        if policy == .corrected {
+            // Out of the shadows of what stands, and not in the light of what
+            // grows.
+            let mine = Shade.height(entry.id, floors: 1), needsSun = entry.sunNeed == .full
+            var shaded = 0.0, shading = 0.0
+            if needsSun || mine > 0 {
+                for other in placed where !other.isRoofMounted {
+                    if needsSun { shaded += Shade.share(of: transform, behind: other.transform, height: Shade.height(other), sun: sun) }
+                    if mine > 0, ObjectLibrary[other.typeId]?.sunNeed == .full {
+                        shading += Shade.share(of: other.transform, behind: transform, height: mine, sun: sun)
+                    }
+                }
+            }
+            score -= (min(1, shaded) + min(1, shading)) * 60 * weights.sun
+            if needsSun, shaded < 0.1 { reasons.append("sunClear") }
+        } else if entry.sunNeed == .full {
             let southness = transform.y - bounds.minY
             score += southness * weights.sun * 0.6
             let shadeCastingCategories: Set<ObjectCategory> = [.residential, .foodPerennial, .storage]

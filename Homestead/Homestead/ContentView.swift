@@ -14,6 +14,8 @@ struct ContentView: View {
     @Bindable var workspace: Workspace
     @State private var renaming: Variant.ID?
     @State private var newName = ""
+    @State private var showsHistory = false
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("costRegion") private var costRegion = CostChoice.regionID
     @AppStorage("currency") private var currency = CostChoice.currency
     @AppStorage("showsSidebar") private var showsSidebar = true
@@ -37,6 +39,10 @@ struct ContentView: View {
                 workspace.scene.show(now.variant.map { viewerPlan(plot: now.plot, variant: $0) })
             }
             .onChange(of: warnedIDs, initial: true) { _, ids in workspace.scene.warn(ids) }
+            .onAppear {
+                let isDemo = UserDefaults.standard.bool(forKey: "demo")
+                if isDemo ? UserDefaults.standard.bool(forKey: "news") : Release.hasNews(isNewcomer: !workspace.store.hadDraft) { openWindow(id: WhatsNewView.id) }
+            }
             .sheet(item: $workspace.landGround) { LandSheet(workspace: workspace, ground: $0) }
             .alert(L("Rename plan"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField(L("Name"), text: $newName)
@@ -172,6 +178,9 @@ struct ContentView: View {
                 .help(L("Undo")).disabled(!workspace.store.canUndo)
             Button { workspace.store.redo() } label: { Label(L("Redo"), systemImage: "arrow.uturn.forward") }
                 .help(L("Redo")).disabled(!workspace.store.canRedo)
+            Button { showsHistory = true } label: { Label(L("History"), systemImage: "clock.arrow.circlepath") }
+                .help(L("What was done, and back to any of it")).disabled(!workspace.store.canUndo && !workspace.store.canRedo)
+                .popover(isPresented: $showsHistory, arrowEdge: .bottom) { HistoryView(store: workspace.store) }
         }
         ToolbarItem {
             Button { workspace.showsPalette = true } label: { Label(L("Add"), systemImage: "plus") }

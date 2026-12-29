@@ -24,6 +24,12 @@ struct HomesteadApp: App {
         .windowToolbarStyle(.unified)
         .onChange(of: phase) { if phase != .active { workspace.store.writeDraft() } }
         .commands { commands }
+
+        Window(L("What’s New"), id: WhatsNewView.id) { WhatsNewView() }
+            .windowResizability(.contentSize)
+            .restorationBehavior(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .commandsRemoved()
     }
 
     @CommandsBuilder private var commands: some Commands {
@@ -42,6 +48,7 @@ struct HomesteadApp: App {
             .keyboardShortcut("p").disabled(workspace.variant == nil)
             Button(L("Export Drawing (DXF)…")) { workspace.exportDrawing() }.disabled(workspace.variant == nil)
         }
+        CommandGroup(replacing: .help) { WhatsNewButton() }
         CommandGroup(replacing: .undoRedo) {
             Button(L("Undo")) { workspace.store.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
             Button(L("Redo")) { workspace.store.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
@@ -71,4 +78,9 @@ struct HomesteadApp: App {
             Button(L("Draw any shape…")) { workspace.chooseLand(on: .paper) }
         }
     }
+}
+
+private struct WhatsNewButton: View {
+    @Environment(\.openWindow) private var openWindow
+    var body: some View { Button(L("What’s New")) { openWindow(id: WhatsNewView.id) } }
 }

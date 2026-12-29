@@ -1222,6 +1222,16 @@
         }
       }
     },
+    "Changed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменилось"
+          }
+        }
+      }
+    },
     "Chelyabinsk": {
       "extractionState": "manual",
       "localizations": {
@@ -2169,6 +2179,16 @@
         }
       }
     },
+    "Fixed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Исправлено"
+          }
+        }
+      }
+    },
     "Food": {
       "extractionState": "manual",
       "localizations": {
@@ -2667,6 +2687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Выше всего"
+          }
+        }
+      }
+    },
+    "History": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "История"
           }
         }
       }
@@ -3195,7 +3225,6 @@
       }
     },
     "Locked": {
-      "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
@@ -3729,6 +3758,16 @@
         }
       }
     },
+    "New": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новое"
+          }
+        }
+      }
+    },
     "New Plan": {
       "extractionState": "manual",
       "localizations": {
@@ -3881,6 +3920,16 @@
         }
       }
     },
+    "Nothing has been changed yet.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не менялось."
+          }
+        }
+      }
+    },
     "Nothing here needs a season.": {
       "localizations": {
         "ru": {
@@ -4008,6 +4057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "На карте"
+          }
+        }
+      }
+    },
+    "On the plan (%lld)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На плане (%lld)"
           }
         }
       }
@@ -6600,6 +6659,16 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия %@"
+          }
+        }
+      }
+    },
     "Vertical Beds": {
       "extractionState": "manual",
       "localizations": {
@@ -6820,6 +6889,16 @@
         }
       }
     },
+    "What was done, and back to any of it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что было сделано, с возвратом к любому шагу"
+          }
+        }
+      }
+    },
     "What was locked stayed where it was: %lld.": {
       "localizations": {
         "ru": {
@@ -6847,6 +6926,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что построим?"
+          }
+        }
+      }
+    },
+    "What’s New": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что нового"
           }
         }
       }

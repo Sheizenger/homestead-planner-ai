@@ -277,7 +277,7 @@ enum Report {
                     Card(title: L("Issues")) { ForEach(facts.warnings.prefix(8), id: \.id) { Text("• " + $0.localisedMessage).fixedSize(horizontal: false, vertical: true) } }
                 }
                 Spacer(minLength: 0)
-                Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote.") + " " + L("A guide, not a permit: check every distance against your local rules before building."))
+                Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote.") + " " + L("A guide, not a permit: check every distance against your local rules before building.") + " Homestead " + Release.current + ".")
                     .font(.system(size: 9)).foregroundStyle(.secondary)
             }
             .font(.system(size: 11))

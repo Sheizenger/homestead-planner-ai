@@ -150,6 +150,7 @@ struct OverviewPanel: View {
                 energy(figures.energy)
                 water(figures.water)
                 work(figures.labour)
+                ObjectList(workspace: workspace, variant: variant)
                 Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id), plot: workspace.model.document.plot) }
                 Text(L("Planning averages for a mature garden in an ordinary year. A real one can fall a third either side."))
                     .font(.caption)
@@ -221,6 +222,40 @@ struct OverviewPanel: View {
 
     private func facts(_ rows: [(String, String?)]) -> some View {
         UtilityLines(rows: rows)
+    }
+}
+
+/// Everything on the plan by name: the way to it for whoever cannot see the 3D
+/// view, or cannot find the well in it.
+struct ObjectList: View {
+    let workspace: Workspace
+    let variant: Variant
+    @State private var isOpen = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isOpen) {
+            VStack(spacing: 2) {
+                ForEach(variant.objects.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }, id: \.id) { object in
+                    Button {
+                        workspace.selectedObjectID = object.id
+                        workspace.scene.focus(object.id)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: ObjectSymbols.name(forType: object.typeId)).foregroundStyle(.secondary).frame(width: 20)
+                            Text(object.title).lineLimit(1)
+                            if object.locked { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(.tertiary).accessibilityLabel(L("Locked")) }
+                            Spacer(minLength: 6)
+                            Text(Format.area(object.footprintAreaM2)).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .font(.callout).padding(.vertical, 3).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.top, 6)
+        } label: {
+            Text(L("On the plan (%lld)", variant.objects.count)).font(.headline)
+        }
     }
 }
 

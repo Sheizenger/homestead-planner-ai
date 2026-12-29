@@ -58,9 +58,20 @@ final class Workspace {
             if let ground = UserDefaults.standard.string(forKey: "sheet").flatMap(LandEditor.Ground.init) { landGround = ground }
             if UserDefaults.standard.bool(forKey: "underground") { scene.showUnderground() }
             if let place = UserDefaults.standard.string(forKey: "place") { settle(at: place) }
+            if UserDefaults.standard.bool(forKey: "report") { Task { await tellReport() } }
             let seconds = UserDefaults.standard.integer(forKey: "look")
             if seconds > 0 { Task { await tellWhatIsSeen(after: seconds) } }
         }
+    }
+
+    /// Writes the report on the standard output and quits, for a look at it
+    /// where nobody can click a save panel.
+    private func tellReport() async {
+        while isGenerating || variant == nil { try? await Task.sleep(for: .seconds(0.3)) }
+        guard let variant, let facts = Report.Facts(model: model, variant: variant, title: title(of: variant), region: CostChoice.region("ru-national"), currency: .rub, picture: nil),
+              let data = Report.pdf(facts) else { return NSApp.terminate(nil) }
+        FileHandle.standardOutput.write(Data("report \(data.base64EncodedString())\n".utf8))
+        NSApp.terminate(nil)
     }
 
     /// Says on the standard output what the 3D view shows, for a machine whose

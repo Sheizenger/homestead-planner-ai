@@ -2,10 +2,7 @@
 //  PlanStore.swift
 //  Homestead
 //
-//  Owns the document, its undo stack and its file. ProjectModel deliberately
-//  has no undo of its own — UndoManager doesn't exist outside Apple
-//  platforms, so HomesteadCore can't depend on it and stay Linux-testable
-//  (see AGENTS.md). Wiring it is the app layer's job, and this is it.
+//  Owns the document, the history of what was done to it, and its file.
 //
 
 import Foundation
@@ -18,11 +15,7 @@ final class PlanStore {
     let model: ProjectModel
     private(set) var fileURL: URL?
     private(set) var savedDocument: PlanDocument
-    /// Bumped with every change to the stacks, which UndoManager itself does
-    /// not announce to SwiftUI.
-    private var undoRevision = 0
-
-    @ObservationIgnored private let undoManager = UndoManager()
+    private var history = EditHistory<PlanDocument>()
     @ObservationIgnored private var draftTask: Task<Void, Never>?
     /// Off for the example shown by `-demo YES`, which must not replace what
     /// someone was working on.
@@ -33,14 +26,20 @@ final class PlanStore {
         let document = (keepsDraft ? Self.readDraft() : nil) ?? Self.blank()
         model = ProjectModel(document: document)
         savedDocument = document.variants.isEmpty ? document : Self.blank()
+        hadDraft = !document.variants.isEmpty
     }
+
+    /// Somebody was here before.
+    @ObservationIgnored private(set) var hadDraft = false
 
     static func blank() -> PlanDocument { .blank(name: L("My homestead"), widthM: 60, heightM: 45) }
 
     var hasUnsavedChanges: Bool { !model.document.variants.isEmpty && model.document != savedDocument }
 
-    var canUndo: Bool { undoRevision >= 0 && undoManager.canUndo }
-    var canRedo: Bool { undoRevision >= 0 && undoManager.canRedo }
+    var steps: [EditStep] { history.steps }
+    var undone: [EditStep] { history.undone }
+    var canUndo: Bool { !history.steps.isEmpty }
+    var canRedo: Bool { !history.undone.isEmpty }
 
     /// Runs `edit`, having first recorded the document as it was. Every
     /// mutating action in the UI goes through here, which is what makes undo
@@ -50,23 +49,19 @@ final class PlanStore {
         let before = model.document
         edit()
         guard model.document != before else { return }
-        register(name: name, restoring: before)
+        history.record(name, before: before)
         keepDraft()
     }
 
-    private func register(name: String, restoring snapshot: PlanDocument) {
-        undoManager.registerUndo(withTarget: self) { store in
-            let redoSnapshot = store.model.document
-            store.model.restore(snapshot)
-            store.register(name: name, restoring: redoSnapshot)
-            store.keepDraft()
-        }
-        undoManager.setActionName(name)
-        undoRevision += 1
-    }
+    func undo() { restore(history.undo(from: model.document)) }
+    func redo() { restore(history.redo(from: model.document)) }
+    func go(to step: EditStep.ID) { restore(history.go(to: step, from: model.document)) }
 
-    func undo() { undoManager.undo(); undoRevision += 1 }
-    func redo() { undoManager.redo(); undoRevision += 1 }
+    private func restore(_ document: PlanDocument?) {
+        guard let document else { return }
+        model.restore(document)
+        keepDraft()
+    }
 
     /// Starts over with `document`. Deliberately not undoable: the
     /// confirmation prompt is the safeguard, and an undo stack pointing into a
@@ -75,8 +70,7 @@ final class PlanStore {
         model.restore(document)
         savedDocument = document
         fileURL = url
-        undoManager.removeAllActions()
-        undoRevision += 1
+        history.clear()
         keepDraft()
     }
 

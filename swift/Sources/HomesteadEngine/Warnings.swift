@@ -239,7 +239,8 @@ public enum Warnings {
                 let a = objects[i]
                 let b = objects[j]
                 if a.metadata["roofMounted"]?.boolValue == true || b.metadata["roofMounted"]?.boolValue == true { continue }
-                if a.transform.aabb.overlaps(b.transform.aabb) {
+                // The boxes first, being cheap, and then the things themselves.
+                if a.transform.aabb.overlaps(b.transform.aabb), Polygon.clearance(a.transform.corners, b.transform.corners) <= 0 {
                     warnings.append(Warning(
                         id: "warn-overlap-\(a.id)-\(b.id)",
                         severity: .critical,

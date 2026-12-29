@@ -1,0 +1,47 @@
+name: Release
+
+# A tag vX.Y.Z builds the app and puts it on the releases page.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version
+        run: |
+          python3 scripts/release.py --check
+          version="v$(python3 scripts/release.py --version)"
+          [ "$version" = "$GITHUB_REF_NAME" ] || { echo "::error::the tag is $GITHUB_REF_NAME and the changelog says $version"; exit 1; }
+      - name: Build
+        run: |
+          set -o pipefail
+          ./build_app.sh 2>&1 | tee build.log | grep -E "error:|BUILD|==>|built:" | sort -u
+      - name: Pack
+        run: |
+          app=build/xcode/Build/Products/Release/Homestead.app
+          built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")
+          [ "v$built" = "$GITHUB_REF_NAME" ] || { echo "::error::the app says it is $built"; exit 1; }
+          lipo -archs "$app/Contents/MacOS/Homestead"
+          codesign --verify --deep --strict "$app"
+          mkdir -p disk && cp -R "$app" disk/ && ln -s /Applications disk/Applications
+          hdiutil create -volname Homestead -srcfolder disk -format UDZO "Homestead-$built.dmg"
+          shasum -a 256 "Homestead-$built.dmg" > "Homestead-$built.dmg.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release.py --notes > notes.md
+          cat >> notes.md <<'NOTE'
+
+          ---
+
+          The app is not notarised by Apple. The first time, open it from System Settings → Privacy & Security → Open Anyway.
+          Приложение не заверено Apple. В первый раз откройте его через Системные настройки → Конфиденциальность и безопасность → Всё равно открыть.
+          NOTE
+          gh release create "$GITHUB_REF_NAME" Homestead-*.dmg Homestead-*.dmg.sha256 --title "Homestead ${GITHUB_REF_NAME#v}" --notes-file notes.md

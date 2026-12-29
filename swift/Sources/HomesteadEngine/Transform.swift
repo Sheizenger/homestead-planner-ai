@@ -73,18 +73,13 @@ public struct Transform: Equatable, Hashable, Codable, Sendable {
         return best
     }
 
-    /// The axis-aligned box `transformAabb` in the TypeScript engine
-    /// computes: exact for the axis-aligned rotations the generator ever
-    /// produces (0/90/180/270°), by swapping width and height rather than
-    /// measuring the rotated corners. At any other angle it is not a real
-    /// bounding box and is not conservative either way — a 45°-rotated
-    /// square's diagonal reaches past every edge of this box, so it can
-    /// *under*-report the true extent. Kept faithful to the original for the
-    /// engine's own overlap/violation checks, which only ever see axis-aligned
-    /// input; anything working with a freely-rotated `Transform` (hit-testing
-    /// a canvas the user has rotated something on) needs a true box instead —
-    /// `Rect(bounding: transform.corners)`.
+    /// The upright box round this one. At a right angle it is worked out by
+    /// swapping the sides, as the original does, so that the engine's own
+    /// checks agree with it to the last bit; at any other angle, from the
+    /// corners. The original swaps the sides there as well, which is no box
+    /// round anything: a house turned eighteen degrees had a shed in it.
     public var aabb: Rect {
+        guard rotationDeg.truncatingRemainder(dividingBy: 90) == 0 else { return Rect(bounding: corners)! }
         let rotated = rotationDeg.truncatingRemainder(dividingBy: 180) != 0
         let w = rotated ? height : width
         let h = rotated ? width : height
