@@ -185,6 +185,11 @@ struct LandTests {
         for place in Place.all { #expect(Services.frostDepth(freezing: place.freezing, soil: .loam) <= 2.5) }
         #expect(Place.nearest(to: Coordinate(latitude: 55.9, longitude: 37.4))?.name == "Moscow")
         #expect(Place.nearest(to: Coordinate(latitude: 0, longitude: -30)) == nil)
+        #expect(Place.likely(timeZone: "Europe/Moscow")?.name == "Moscow")
+        #expect(Place.likely(timeZone: "America/Los_Angeles")?.country == "US")
+        #expect(Place.likely(timeZone: "Asia/Kamchatka") != nil && Place.likely(timeZone: "Europe/Kiev") != nil)
+        #expect(Place.likely(timeZone: "Asia/Yekaterinburg")?.rules == .ruSanPiN)
+        #expect(Place.likely(timeZone: "GMT") == nil)
     }
 
     @Test func anAddressIsTakenOutOfAListing() {

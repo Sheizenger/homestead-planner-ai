@@ -259,10 +259,14 @@ struct PlaceRows: View {
             LabeledContent(L("Place")) { Text(plot.site?.name ?? "").multilineTextAlignment(.trailing) }
         } else {
             LabeledContent(L("Nearest town")) {
-                TownMenu(title: plot.site.map { L($0.name) } ?? L("Not chosen")) { town in
-                    workspace.store.edit(L("Change the place")) { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
-                    workspace.usePrices(of: town.country)
-                }
+                TownMenu(title: plot.site.map { L($0.name) } ?? L("Not chosen")) { workspace.choose($0) }
+            }
+            if plot.site?.isGuess == true {
+                Text(L("Guessed from the clock of this Mac. The winter, the building rules and the prices go by it, so choose your own."))
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if plot.site == nil {
+                Text(L("Until a town is chosen the winter is an average one."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         LabeledContent(L("Ground freezes to")) {

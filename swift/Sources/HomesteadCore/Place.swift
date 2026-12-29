@@ -42,6 +42,19 @@ public struct Place: Sendable, Identifiable, Equatable {
         return all.min { away($0) < away($1) }.flatMap { away($0) < 300_000 ? $0 : nil }
     }
 
+    /// Where a computer keeping this time most likely is. Nothing is asked of
+    /// anybody: the zone is named after a town, and in most countries it is the
+    /// largest one. A guess, and shown as one.
+    public static func likely(timeZone: String) -> Place? {
+        let renamed = [
+            "Europe/Kiev": "Kyiv", "Asia/Kamchatka": "Petropavlovsk-Kamchatsky", "Asia/Sakhalin": "Yuzhno-Sakhalinsk",
+            "Europe/Ulyanovsk": "Samara", "Europe/Kirov": "Kazan", "Asia/Novokuznetsk": "Novosibirsk", "Asia/Qyzylorda": "Shymkent",
+            "Europe/Istanbul": "Ankara", "America/Edmonton": "Calgary", "America/Detroit": "Chicago",
+        ]
+        let name = renamed[timeZone] ?? timeZone.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") }
+        return all.first { $0.name == name }
+    }
+
     private init(_ country: String, _ name: String, _ latitude: Double, _ longitude: Double, _ climate: ClimateZone, _ rainMm: Double, _ sunHours: Double, _ warmth: [Double]) {
         self.country = country; self.name = name; coordinate = Coordinate(latitude: latitude, longitude: longitude)
         self.climate = climate; self.rainMm = rainMm; self.sunHours = sunHours; self.warmth = warmth

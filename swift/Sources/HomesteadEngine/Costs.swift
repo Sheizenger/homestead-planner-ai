@@ -46,8 +46,11 @@ public enum Costs {
         // An upper storey needs no roof and no ground works of its own.
         let areaM2 = object.areaM2(policy) * (policy == .corrected ? 1 + 0.85 * Double(object.floors - 1) : 1)
         let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
+        let local = policy == .corrected ? CostData.local(object.typeId, region) : nil
+        let install = local.map { ($0.installPerM2 ?? 0) * areaM2 + ($0.installFixed ?? 0) }
+            ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.buildIndex
         return (
-            prices?.each[object.typeId]?.usd ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.buildIndex,
+            prices?.each[object.typeId]?.usd ?? install,
             ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
         )
     }

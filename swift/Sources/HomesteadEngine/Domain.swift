@@ -229,6 +229,8 @@ public struct Site: Equatable, Codable, Sendable {
     public var sunHours: Double?
     /// Mean temperature of each month, January first.
     public var warmth: [Double]?
+    /// Nobody chose it: it was guessed from the clock of the computer.
+    public var isGuess: Bool?
 
     public init(
         name: String, latitude: Double? = nil, longitude: Double? = nil, freezing: Double,

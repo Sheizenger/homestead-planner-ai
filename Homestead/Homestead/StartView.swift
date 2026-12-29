@@ -45,6 +45,14 @@ struct StartView: View {
                     .background(.background.secondary, in: .rect(cornerRadius: 16))
                     .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(.separator) }
 
+                    HStack(spacing: 6) {
+                        Image(systemName: "thermometer.snowflake").foregroundStyle(.secondary)
+                        Text(L("Winters and building rules of")).foregroundStyle(.secondary)
+                        TownMenu(title: workspace.model.document.plot.site.map { L($0.name) } ?? L("Not chosen")) { workspace.choose($0) }
+                    }
+                    .font(.callout)
+                    .padding(.vertical, -12)
+
                     HStack(spacing: 12) {
                         land(L("Found a plot?"), L("Paste the listing, a map link or the coordinates: the plan goes on the real ground, hills and neighbours and all."), "mappin.and.ellipse") { workspace.chooseLand(on: .map) }
                         land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }

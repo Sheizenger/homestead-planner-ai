@@ -2970,6 +2970,16 @@
         }
       }
     },
+    "Guessed from the clock of this Mac. The winter, the building rules and the prices go by it, so choose your own.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Определено по часовому поясу Mac. От города зависят зима, строительные нормы и цены, поэтому выберите свой."
+          }
+        }
+      }
+    },
     "Harvest": {
       "extractionState": "manual",
       "localizations": {
@@ -7408,6 +7418,16 @@
         }
       }
     },
+    "Until a town is chosen the winter is an average one.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока город не выбран, зима берётся средняя."
+          }
+        }
+      }
+    },
     "Use this plot": {
       "extractionState": "manual",
       "localizations": {
@@ -7839,6 +7859,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виннипег"
+          }
+        }
+      }
+    },
+    "Winters and building rules of": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зима и нормы как в городе"
           }
         }
       }

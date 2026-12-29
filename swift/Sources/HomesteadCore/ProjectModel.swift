@@ -316,6 +316,15 @@ public final class ProjectModel {
         touch()
     }
 
+    /// The same for a plot nobody has placed yet. Better the winter and the
+    /// rules of the right country than those of nowhere.
+    public func suppose(_ town: Place?) {
+        guard document.plot.site == nil, let town else { return }
+        var site = town.site
+        site.isGuess = true
+        updateSite(site, climate: town.climate, rules: town.rules)
+    }
+
     /// `nil` goes back to working it out.
     public func updateFrostDepth(_ metres: Double?) {
         document.plot.frostDepthM = metres.map { min(4, max(0, $0)) }

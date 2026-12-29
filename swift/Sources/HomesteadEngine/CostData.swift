@@ -157,6 +157,23 @@ public enum CostData {
         "micro-hydro": ObjectCostEntry(installPerM2: nil, installFixed: 3500, annualPerM2: nil, annualFixed: 150, annualPerAnimal: nil),
     ]
 
+    /// What a thing really goes for in a country, where the general table times
+    /// a labour index comes out wrong. Dollars there and then: only regions
+    /// dearer than the country's average are put up from here.
+    ///
+    /// - A septic tank in Russia: 125,000 to 155,000 roubles for a treatment
+    ///   plant for five with the digging, from 80,000 for a plain plastic one.
+    /// - A sauna: 700,000 to 1,040,000 roubles for 6 × 4 m of timber, ready to use.
+    /// - A septic system in the United States: averages of 7,500 to 12,000 dollars.
+    static func local(_ typeId: String, _ region: CostRegion) -> ObjectCostEntry? {
+        switch (region.id.prefix(2), typeId) {
+        case ("ru", "septic"): return ObjectCostEntry(installFixed: 1_830)
+        case ("ru", "banya"): return ObjectCostEntry(installPerM2: region.id == "ru-moscow-region" ? 620 : 460)
+        case ("us", "septic"): return ObjectCostEntry(installFixed: 8_300 * region.laborIndex)
+        default: return nil
+        }
+    }
+
     public static let objectCategoryFallbackCost: [ObjectCategory: ObjectCostEntry] = [
         .storage: ObjectCostEntry(installPerM2: 280, installFixed: nil, annualPerM2: 5, annualFixed: nil, annualPerAnimal: nil),
         .leisure: ObjectCostEntry(installPerM2: 150, installFixed: nil, annualPerM2: 4, annualFixed: nil, annualPerAnimal: nil),

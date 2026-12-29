@@ -42,17 +42,22 @@ public enum Heating {
 
     /// Dollars for a kilowatt-hour of gas, and for a stacked cubic metre of
     /// dry firewood. Gas is the household price from globalpetrolprices.com
-    /// for 2026 where they have one; the rest, and all the wood, are estimates.
+    /// for 2026 where they have one; for Russia it is what the Moscow region
+    /// pays from October 2026, 9.33 roubles a cubic metre with a meter. Wood is
+    /// what it sells for in 2026, split and delivered: 145 euros for beech and
+    /// 110 for spruce in Germany, 92 in France, 351 zloty for birch in Poland,
+    /// 250 to 400 dollars a cord in the United States, 3,000 to 3,500 roubles
+    /// and the delivery near Moscow. The rest are estimates.
     static func prices(_ region: CostRegion) -> (gas: Double, wood: Double) {
         switch region.id.prefix(2) {
         case "us": return (0.05, 95)
         case "ca": return (0.04, 85)
-        case "de": return (0.114, 115)
-        case "fr": return (0.139, 95)
+        case "de": return (0.114, 140)
+        case "fr": return (0.139, 100)
         case "es": return (0.101, 85)
-        case "pl": return (0.09, 70)
+        case "pl": return (0.09, 95)
         case "uk": return (0.090, 130)
-        case "ru": return (0.012, 32)
+        case "ru": return (0.012, 45)
         case "ua": return (0.020, 35)
         case "kz": return (0.008, 35)
         default: return (0.086, 80)

@@ -95,7 +95,22 @@ final class Workspace {
         }
     }
 
-    private static func blank() -> PlanDocument { .blank(name: L("My homestead"), widthM: 60, heightM: 45) }
+    private static func blank() -> PlanDocument { supposing(.blank(name: L("My homestead"), widthM: 60, heightM: 45)) }
+
+    /// With the climate and the rules of where this computer most likely is.
+    /// A demonstration has to look the same everywhere, and says where it is.
+    private static func supposing(_ document: PlanDocument) -> PlanDocument {
+        let zone = UserDefaults.standard.bool(forKey: "demo") ? UserDefaults.standard.string(forKey: "zone") ?? "" : TimeZone.current.identifier
+        let model = ProjectModel(document: document)
+        model.suppose(Place.likely(timeZone: zone))
+        return model.document
+    }
+
+    /// The town whose winters, rules and prices to go by.
+    func choose(_ town: Place) {
+        store.edit(L("Change the place")) { model.updateSite(town.site, climate: town.climate, rules: town.rules) }
+        usePrices(of: town.country)
+    }
 
     private static func place() -> PlanStore.Shelf? {
         (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true))
@@ -222,16 +237,21 @@ final class Workspace {
 
     func start(from template: PlanTemplate) {
         guard putAway() else { return }
-        store.replace(with: template.document(named: L(template.title)))
+        let made = template.document(named: L(template.title)), document = Self.supposing(made)
+        store.replace(with: document)
         mode = template.mode
-        generate(seeds: [template.seed])
+        // The seed was picked for the general rules; others ask for a search.
+        generate(seeds: document.plot == made.plot ? [template.seed] : [template.seed] + (1..<Generate.tries(for: document.plot)).map { _ in Int.random(in: 0..<1_000_000) })
     }
 
     func start(from description: String) {
         // A plot already chosen stays; it is what the plan is for.
         if model.document.plot.boundary == Self.blank().plot.boundary {
             guard putAway() else { return }
+            // Nor is the town chosen for it forgotten.
+            let plot = model.document.plot, climate = model.document.brief.structuredInputs.climateZone
             store.replace(with: Self.blank())
+            if let site = plot.site { model.updateSite(site, climate: climate, rules: plot.regulatoryRegion) }
         }
         fillIn(from: description)
         generate()
