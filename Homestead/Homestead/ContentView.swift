@@ -126,6 +126,8 @@ struct ContentView: View {
                 if workspace.variant != nil, workspace.shownStage != nil { StageBar(workspace: workspace) }
             }
             .padding(.top, 14)
+            // Clear of the compass and the tools, on however narrow a view.
+            .padding(.horizontal, 66)
         }
         .overlay(alignment: .bottom) {
             if let notice = workspace.notice {
@@ -173,7 +175,7 @@ struct ContentView: View {
         }
         .font(.callout)
         .padding(.leading, 14).padding(.trailing, 7).padding(.vertical, 6)
-        .background(.regularMaterial, in: .capsule)
+        .background(.regularMaterial, in: .rect(cornerRadius: 14))
         .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
     }
 

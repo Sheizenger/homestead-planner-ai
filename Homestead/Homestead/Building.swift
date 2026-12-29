@@ -25,9 +25,13 @@ struct StageBar: View {
                     Text(L(shown.title)).fontWeight(.semibold)
                     Text(L("Stage %lld of %lld", place + 1, max(1, kinds.count))).font(.caption).foregroundStyle(.secondary)
                 }
-                .frame(minWidth: 150)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .frame(minWidth: 110, maxWidth: 220)
                 step("chevron.right", L("The next stage"), kinds.indices.contains(place + 1) ? kinds[place + 1] : nil)
-                Button(L("Show it all")) { workspace.shownStage = nil }.controlSize(.small)
+                Button { workspace.shownStage = nil } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 18, height: 22).contentShape(.rect) }
+                    .buttonStyle(.plain)
+                    .help(L("Show it all"))
+                    .accessibilityLabel(L("Show it all"))
             }
             .font(.callout)
             .padding(.horizontal, 12).padding(.vertical, 6)

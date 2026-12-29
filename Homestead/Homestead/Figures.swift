@@ -56,6 +56,8 @@ struct Card<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Side by side they start level, whatever is inside.
+        .alignmentGuide(.top) { _ in 0 }
     }
 }
 
