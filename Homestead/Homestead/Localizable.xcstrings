@@ -519,6 +519,16 @@
         }
       }
     },
+    "An extract from the Russian land register (XML), GeoJSON, KML, GPX, GML, or a table of coordinates": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выписка ЕГРН (XML), GeoJSON, KML, GPX, GML или таблица координат"
+          }
+        }
+      }
+    },
     "Anchorage": {
       "extractionState": "manual",
       "localizations": {
@@ -2390,6 +2400,16 @@
         }
       }
     },
+    "Finds the plot the middle of the drawing lies on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Находит участок, на котором лежит середина рисунка"
+          }
+        }
+      }
+    },
     "Fire-safety guidance recommends at least 6 m between combustible outbuildings.": {
       "extractionState": "manual",
       "localizations": {
@@ -4071,6 +4091,16 @@
         }
       }
     },
+    "Move the whole plot": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть весь участок"
+          }
+        }
+      }
+    },
     "Moved: %@.": {
       "localizations": {
         "ru": {
@@ -4303,6 +4333,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Денег пока не хватает"
+          }
+        }
+      }
+    },
+    "No plot was found in that file. It takes an extract from the Russian land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом файле участок не найден. Подойдёт выписка ЕГРН в XML, GeoJSON, KML, GPX, GML или строки с координатами."
           }
         }
       }
@@ -4595,6 +4635,16 @@
         }
       }
     },
+    "Open a file with the corners…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть файл с границами…"
+          }
+        }
+      }
+    },
     "Open ground": {
       "extractionState": "manual",
       "localizations": {
@@ -4700,6 +4750,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Контур"
+          }
+        }
+      }
+    },
+    "Outline in the file": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контур в файле"
           }
         }
       }
@@ -6606,6 +6666,16 @@
         }
       }
     },
+    "Take the boundary from the land register": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Взять границу из кадастра"
+          }
+        }
+      }
+    },
     "Take the honey": {
       "localizations": {
         "ru": {
@@ -6924,6 +6994,16 @@
         }
       }
     },
+    "The register has no plot at the middle of the drawing. Move it onto the plot and ask again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В кадастре нет участка под серединой рисунка. Сдвиньте рисунок на участок и попробуйте ещё раз."
+          }
+        }
+      }
+    },
     "The road is on this side: the gate goes here": {
       "extractionState": "manual",
       "localizations": {
@@ -6953,6 +7033,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Септик на %@ м выше дома: без насоса стоки до него не дойдут."
+          }
+        }
+      }
+    },
+    "The shape is exact, but the paper gives a local grid, not a place on the map. Drag it by the handle in the middle to where it lies.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Форма точная, но в документе местная система координат, а не место на карте. Перетащите участок за ручку в середине туда, где он лежит."
           }
         }
       }

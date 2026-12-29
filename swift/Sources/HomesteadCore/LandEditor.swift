@@ -14,7 +14,7 @@ public final class LandEditor {
         public var id: String { rawValue }
     }
 
-    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage, onlyNearby, offline }
+    public enum Trouble: Equatable, Sendable { case noSuchPlace, silentPage, onlyNearby, offline, notInRegister, unreadable }
 
     public private(set) var ground: Ground
     public private(set) var drawing = PlotDrawing()
@@ -26,6 +26,13 @@ public final class LandEditor {
     public private(set) var trouble: Trouble?
     public private(set) var isSearching = false
     public private(set) var isSurveying = false
+    /// What the file read last had in it, the largest first, and which of them
+    /// is on the drawing.
+    public private(set) var outlines: [PlotOutline] = []
+    public private(set) var outline = 0
+    /// The outline is right but nobody says where it lies: it has yet to be
+    /// moved to its place.
+    public private(set) var isAdrift = false
     /// For the climate, where there are no coordinates to ask it by.
     public var town: Place?
 
@@ -33,6 +40,8 @@ public final class LandEditor {
     /// the plan being changed.
     private var usualArea: Double
     private var past: [(PlotDrawing, Bool, Coordinate?)] = []
+    /// Where the whole plot was when it was taken hold of.
+    private var held: [Point]?
     private let service: LandService
 
     public init(ground: Ground, document: PlanDocument? = nil, service: LandService) {
@@ -118,6 +127,15 @@ public final class LandEditor {
         return Point(x: (p.x * 2).rounded() / 2, y: (p.y * 2).rounded() / 2)
     }
 
+    /// The whole plot, by the handle in the middle of it.
+    public func moveAll(by d: Point) {
+        if held == nil { remember(); held = drawing.corners }
+        drawing.corners = held!.map { Point(x: $0.x + d.x, y: $0.y + d.y) }
+        isAdrift = false
+    }
+
+    public func endMovingAll() { held = nil }
+
     public func split(_ side: Int, at p: Point) {
         remember()
         drawing.insert(at: p, onSide: side)
@@ -156,6 +174,8 @@ public final class LandEditor {
     /// Coordinates, a link to a map or a listing, or an address.
     public func find(_ text: String) async {
         guard !isSearching, text.contains(where: { !$0.isWhitespace }) else { return }
+        // Corners out of a paper, pasted where the address goes.
+        if Listing.link(in: text) == nil, case let corners = PlotOutline.read(Data(text.utf8)), !corners.isEmpty { return use(corners) }
         isSearching = true
         trouble = nil
         defer { isSearching = false }
@@ -179,6 +199,7 @@ public final class LandEditor {
         if let area { usualArea = area }
         origin = c
         ground = .map
+        isAdrift = false
         if isClosed, area == nil, let box = Rect(bounding: drawing.corners) {
             drawing.corners = drawing.corners.map { Point(x: $0.x - box.midX, y: $0.y - box.midY) }
         } else {
@@ -186,6 +207,60 @@ public final class LandEditor {
             isClosed = true
         }
         sights += 1
+    }
+
+    // MARK: - As it is on paper
+
+    /// A file with the corners in it: see `PlotOutline.read`.
+    public func read(_ file: Data) {
+        let found = PlotOutline.read(file)
+        if found.isEmpty { trouble = .unreadable } else { use(found) }
+    }
+
+    private func use(_ found: [PlotOutline]) {
+        outlines = found
+        trouble = nil
+        take(0)
+    }
+
+    /// One of the outlines that were read.
+    public func take(_ i: Int) {
+        guard outlines.indices.contains(i) else { return }
+        let new = outlines[i]
+        remember()
+        outline = i
+        isAdrift = false
+        if let place = new.origin {
+            origin = place
+            ground = .map
+            drawing = PlotDrawing(corners: new.corners)
+        } else if ground == .map, origin != nil {
+            // About where the plot was looked for.
+            let box = Rect(bounding: drawing.corners)
+            drawing = PlotDrawing(corners: new.corners.map { Point(x: $0.x + (box?.midX ?? 0), y: $0.y + (box?.midY ?? 0)) })
+            isAdrift = true
+        } else {
+            ground = .paper
+            drawing = PlotDrawing(corners: new.corners)
+        }
+        isClosed = true
+        sights += 1
+    }
+
+    private var middle: Coordinate? { Rect(bounding: drawing.corners).flatMap { coordinate(of: Point(x: $0.midX, y: $0.midY)) } }
+
+    public var hasRegister: Bool { ground == .map && isClosed && middle.map(LandService.hasRegister) == true }
+
+    /// The boundary the land register has for the plot the drawing lies on.
+    public func askRegister() async {
+        guard !isSearching, let middle else { return }
+        isSearching = true
+        trouble = nil
+        defer { isSearching = false }
+        if let found = await service.registered(at: middle) { use([found]) } else {
+            let isOffline = await service.isOffline()
+            trouble = isOffline ? .offline : .notInRegister
+        }
     }
 
     // MARK: - Done

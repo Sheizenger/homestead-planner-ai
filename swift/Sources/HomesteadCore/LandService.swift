@@ -123,7 +123,7 @@ public struct LandService: Sendable {
 
     // MARK: - One source each
 
-    private func get(_ url: URL, body: String? = nil) async -> Data? {
+    func get(_ url: URL, body: String? = nil) async -> Data? {
         var request = URLRequest(url: url)
         if let body {
             request.httpMethod = "POST"

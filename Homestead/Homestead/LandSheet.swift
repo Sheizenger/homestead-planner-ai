@@ -10,6 +10,7 @@
 import SwiftUI
 import MapKit
 import ImageIO
+import UniformTypeIdentifiers
 import HomesteadEngine
 import HomesteadCore
 
@@ -17,6 +18,7 @@ struct LandSheet: View {
     let workspace: Workspace
     @State private var editor: LandEditor
     @State private var text = ""
+    @State private var isOpening = false
     @State private var survey: Task<Void, Never>?
     @FocusState private var isTyping: Bool
     @Environment(\.dismiss) private var dismiss
@@ -41,6 +43,14 @@ struct LandSheet: View {
         .frame(minWidth: 740, idealWidth: 1_000, minHeight: 500, idealHeight: 640)
         .onAppear { isTyping = editor.ground == .map && editor.origin == nil }
         .onDisappear { survey?.cancel() }
+        .fileImporter(isPresented: $isOpening, allowedContentTypes: [.item]) { result in
+            if case .success(let file) = result { read(file) }
+        }
+        .dropDestination(for: URL.self) { files, _ in
+            guard let file = files.first(where: \.isFileURL) else { return false }
+            read(file)
+            return true
+        }
     }
 
     // MARK: - The ground
@@ -94,9 +104,29 @@ struct LandSheet: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 switch editor.ground {
-                case .map: search
+                case .map:
+                    search
+                    if editor.hasRegister {
+                        Button(L("Take the boundary from the land register"), systemImage: "building.columns") { Task { await editor.askRegister() } }
+                            .disabled(editor.isSearching)
+                            .help(L("Finds the plot the middle of the drawing lies on"))
+                    }
                 case .paper:
                     LabeledContent(L("Nearest town")) { TownMenu(title: town) { editor.town = $0 } }
+                }
+                Button(L("Open a file with the corners…"), systemImage: "doc.badge.arrow.up") { isOpening = true }
+                    .help(L("An extract from the Russian land register (XML), GeoJSON, KML, GPX, GML, or a table of coordinates"))
+                if editor.trouble == .unreadable { trouble(L("No plot was found in that file. It takes an extract from the Russian land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates.")) }
+                if editor.outlines.count > 1 {
+                    Picker(L("Outline in the file"), selection: Binding(get: { editor.outline }, set: { editor.take($0) })) {
+                        ForEach(editor.outlines.indices.prefix(200), id: \.self) { i in
+                            Text([editor.outlines[i].name, Format.acreage(editor.outlines[i].area)].compactMap { $0 }.joined(separator: " · ")).tag(i)
+                        }
+                    }
+                }
+                if editor.isAdrift {
+                    Label(L("The shape is exact, but the paper gives a local grid, not a place on the map. Drag it by the handle in the middle to where it lies."), systemImage: "hand.draw")
+                        .font(.callout).fixedSize(horizontal: false, vertical: true)
                 }
             } footer: {
                 Text(editor.ground == .map
@@ -134,12 +164,19 @@ struct LandSheet: View {
         case .silentPage: trouble(L("That page doesn’t say where the plot is. Copy the coordinates or the address from it instead."))
         case .onlyNearby: trouble(L("The exact address isn’t on the map, only the place it is in. Move the plot to where it lies."))
         case .offline: trouble(L("There is no connection to the internet, so the place can’t be looked up. Draw the plot on paper, or try again later."))
-        case nil: EmptyView()
+        case .notInRegister: trouble(L("The register has no plot at the middle of the drawing. Move it onto the plot and ask again."))
+        case .unreadable, nil: EmptyView()
         }
     }
 
     private func trouble(_ text: String) -> some View {
         Label(text, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func read(_ file: URL) {
+        let isLent = file.startAccessingSecurityScopedResource()
+        defer { if isLent { file.stopAccessingSecurityScopedResource() } }
+        editor.read((try? Data(contentsOf: file, options: .mappedIfSafe)) ?? Data())
     }
 
     private func find() {
@@ -392,6 +429,7 @@ private struct OutlineEditor: View {
                     ForEach(places.indices, id: \.self) { side in middle(of: side, places) }
                 }
                 ForEach(places.indices, id: \.self) { i in corner(i, at: places[i]) }
+                if editor.isClosed { handle(places) }
             }
         }
         .coordinateSpace(.named("outline"))
@@ -431,6 +469,31 @@ private struct OutlineEditor: View {
             .contextMenu { Button(L("Remove this corner"), role: .destructive) { editor.remove(i) }.disabled(editor.drawing.corners.count < 4) }
             .position(place)
             .accessibilityLabel(L("Corner %lld", i + 1))
+    }
+
+    /// Takes the whole plot along.
+    @ViewBuilder private func handle(_ places: [CGPoint]) -> some View {
+        let xs = places.map(\.x), ys = places.map(\.y)
+        // In the way of the corners when the plot is a speck.
+        if let left = xs.min(), let right = xs.max(), let top = ys.min(), let bottom = ys.max(), min(right - left, bottom - top) > 90 {
+            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 28, height: 28)
+                .background(.regularMaterial, in: .circle)
+                .overlay { Circle().strokeBorder(editor.isAdrift ? Color.orange : Theme.accent, lineWidth: editor.isAdrift ? 3 : 1.5) }
+                .contentShape(.circle)
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 2, coordinateSpace: .named("outline"))
+                        .onChanged { drag in
+                            guard let from = toPlot(drag.startLocation), let to = toPlot(drag.location) else { return }
+                            editor.moveAll(by: Point(x: to.x - from.x, y: to.y - from.y))
+                        }
+                        .onEnded { _ in editor.endMovingAll() }
+                )
+                .position(x: (left + right) / 2, y: (top + bottom) / 2)
+                .help(L("Move the whole plot"))
+                .accessibilityLabel(L("Move the whole plot"))
+        }
     }
 
     private func middle(of side: Int, _ places: [CGPoint]) -> some View {
