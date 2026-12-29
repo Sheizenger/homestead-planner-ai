@@ -3441,6 +3441,16 @@
         }
       }
     },
+    "L-shaped house": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Г-образный дом"
+          }
+        }
+      }
+    },
     "L-shaped, with a courtyard": {
       "extractionState": "manual",
       "localizations": {

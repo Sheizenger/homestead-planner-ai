@@ -27,12 +27,18 @@ public struct PlotDrawing: Equatable, Sendable {
     public var area: Double { corners.count > 2 ? Polygon.area(corners) : 0 }
     public var perimeter: Double { corners.count > 2 ? corners.indices.reduce(0) { $0 + length(ofSide: $1) } : 0 }
 
-    public func side(_ i: Int) -> (Point, Point) { (corners[i], corners[(i + 1) % corners.count]) }
+    /// Nothing long where there is no such side: a list of them on screen asks
+    /// once more for the ones just taken away before it lets them go.
+    public func side(_ i: Int) -> (Point, Point) {
+        guard corners.indices.contains(i) else { return (Point(x: 0, y: 0), Point(x: 0, y: 0)) }
+        return (corners[i], corners[(i + 1) % corners.count])
+    }
     public func length(ofSide i: Int) -> Double { let s = side(i); return distance(s.0, s.1) }
 
     /// A new corner on a side, where it was clicked.
     @discardableResult
     public mutating func insert(at p: Point, onSide i: Int) -> Int {
+        guard corners.indices.contains(i) else { return i }
         corners.insert(p, at: i + 1)
         if let road, road > i { self.road = road + 1 }
         return i + 1

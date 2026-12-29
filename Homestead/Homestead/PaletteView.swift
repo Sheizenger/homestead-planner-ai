@@ -16,7 +16,7 @@ struct PaletteView: View {
     private var groups: [(category: ObjectCategory, entries: [ObjectLibrary.Entry])] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let found = ObjectPalette.search("").filter {
-            needle.isEmpty || L($0.label).localizedCaseInsensitiveContains(needle) || $0.label.localizedCaseInsensitiveContains(needle)
+            needle.isEmpty || $0.title.localizedCaseInsensitiveContains(needle) || $0.label.localizedCaseInsensitiveContains(needle)
         }
         var order: [ObjectCategory] = []
         for entry in found where !order.contains(entry.category) { order.append(entry.category) }
@@ -67,15 +67,15 @@ struct PaletteView: View {
     /// Not a button: a button keeps the mouse to itself, and nothing could be
     /// dragged by it.
     private func item(_ entry: ObjectLibrary.Entry) -> some View {
-        Chip.Face(title: L(entry.label), symbol: ObjectSymbols.name(forType: entry.id), isOn: false)
-            .help(L(entry.label))
+        Chip.Face(title: entry.title, symbol: ObjectSymbols.name(forType: entry.id), isOn: false)
+            .help(entry.title)
             .onTapGesture { workspace.add(entry.id) }
             .draggable(tag(entry)) {
-                Label(L(entry.label), systemImage: ObjectSymbols.name(forType: entry.id))
+                Label(entry.title, systemImage: ObjectSymbols.name(forType: entry.id))
                     .padding(8).background(.regularMaterial, in: .rect(cornerRadius: 8))
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(L(entry.label))
+            .accessibilityLabel(entry.title)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { workspace.add(entry.id) }
             .accessibilityIdentifier("palette-" + entry.id)

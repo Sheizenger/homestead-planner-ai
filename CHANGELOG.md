@@ -23,6 +23,7 @@ Your plot as it is on paper.
 ### Fixed
 
 - A septic tank in Russia was put at half as much again as it costs, and a sauna at two thirds. Both now go by what is asked for them in 2026, and so does firewood in Russia, Germany, France and Poland.
+- Starting the outline of a plot over, or taking a corner off it, could close the app.
 - “Move closer” moved things without bringing them any closer.
 - A file dropped on the 3D view took the place of the plan.
 

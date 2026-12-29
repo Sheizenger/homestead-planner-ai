@@ -466,6 +466,7 @@ final class Workspace {
         }
         showsPalette = false
         selectedObjectID = id
+        scene.takeKeys()
     }
 
     // MARK: - What is there already

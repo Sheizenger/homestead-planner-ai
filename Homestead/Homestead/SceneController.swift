@@ -81,6 +81,9 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         run("homestead.setWarnings(\(literal(ids)))")
     }
 
+    /// The keys go to the plan, and not to whatever was being written before.
+    func takeKeys() { webView.window?.makeFirstResponder(webView) }
+
     /// Something of this size is on its way here from the list.
     func expect(_ size: Size) { run("homestead.setOptions({ incoming: { w: \(size.width), d: \(size.height) } })") }
 

@@ -119,8 +119,10 @@ struct LandSheet: View {
                 if editor.trouble == .unreadable { trouble(L("No plot was found in that file. It takes an extract from the Russian land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates.")) }
                 if editor.outlines.count > 1 {
                     Picker(L("Outline in the file"), selection: Binding(get: { editor.outline }, set: { editor.take($0) })) {
-                        ForEach(editor.outlines.indices.prefix(200), id: \.self) { i in
-                            Text([editor.outlines[i].name, Format.acreage(editor.outlines[i].area)].compactMap { $0 }.joined(separator: " · ")).tag(i)
+                        // Kept as it was: the next file may have fewer in it.
+                        let outlines = editor.outlines
+                        ForEach(outlines.indices.prefix(200), id: \.self) { i in
+                            Text([outlines[i].name, Format.acreage(outlines[i].area)].compactMap { $0 }.joined(separator: " · ")).tag(i)
                         }
                     }
                 }

@@ -69,6 +69,11 @@ extension PlanObject {
     var title: String { L(label) }
 }
 
+extension ObjectLibrary.Entry {
+    /// Side by side in a list, two houses have to be told apart.
+    var title: String { id == "house-l" ? L("L-shaped house") : L(label) }
+}
+
 extension Warning {
     /// The message in the user's language, put back together from what it is
     /// about: the engine sends the rule and the two objects as well as the

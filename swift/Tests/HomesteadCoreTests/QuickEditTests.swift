@@ -264,3 +264,15 @@ struct PlanLibraryTests {
     // Nothing floats on dry land.
     #expect(m.addObject(typeId: "dock", droppedAt: free, in: id) == nil)
 }
+
+/// The list of sides asks for those that have just been taken away.
+@Test func aSideThatIsGoneHasNoLength() {
+    var drawing = PlotDrawing.rectangle(area: 600, about: Point(x: 0, y: 0))
+    #expect(drawing.length(ofSide: 3) > 10)
+    drawing.remove(3)
+    #expect(drawing.length(ofSide: 3) == 0)
+    drawing.setLength(20, ofSide: 3)
+    drawing.insert(at: Point(x: 0, y: 0), onSide: 7)
+    #expect(drawing.corners.count == 3)
+    #expect(PlotDrawing().length(ofSide: 0) == 0)
+}
