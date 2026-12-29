@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-import HomesteadEngine
+@testable import HomesteadEngine
 @testable import HomesteadCore
 
 /// The plots people really buy in the greatest number: six hundredths of a
@@ -82,4 +82,17 @@ struct SmallPlotTests {
         let plan = plan(model(Dacha(width: 60, depth: 50, rules: .generic, floors: 1)))
         #expect(plan.objects.allSatisfy { $0.metadata["askedArea"] == nil })
     }
+}
+
+/// Six ares with everything on them: what a building code asks for is kept,
+/// and what gives way is how near the hens are, which no arrangement of a plot
+/// twenty metres wide can help.
+@Test func sixAresKeepEveryLineOfTheCode() throws {
+    let m = ProjectModel(document: .blank(name: "", widthM: 20, heightM: 30))
+    m.updateRegulatoryRegion(.ruSanPiN)
+    m.fillIn(from: "Дом, баня, теплица, грядки, скважина, септик, гараж, куры")
+    let plot = m.document.plot, brief = m.document.brief
+    let plan = try #require(Generate.best(of: (1...Generate.tries(for: plot)).map { Generate.variant(plot: plot, brief: brief, mode: .safetyFirst, seed: $0) }))
+    #expect(plan.warnings.filter { Constraints.norms.contains($0.ruleId) }.map(\.ruleId) == [])
+    #expect(!plan.warnings.contains { $0.severity == .critical })
 }

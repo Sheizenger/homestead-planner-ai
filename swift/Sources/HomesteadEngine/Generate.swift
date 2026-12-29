@@ -63,24 +63,31 @@ public enum Generate {
         let program = Sizing.buildProgram(mergedInputs, mode: mode).filter {
             policy == .frozen || !(standing.contains($0.typeId) || isHoused && ObjectLibrary.houseTypeIDs.contains($0.typeId))
         }
-        func layout(_ packing: Placement.Packing) -> Layout {
+        func layout(_ packing: Placement.Packing, settling: Bool = false) -> Layout {
             // The land that can be built on: a river is not.
             let taken = plot.existingObjects.map(\.transform) + kept.map(\.transform)
             let ground = Polygon.area(plot.boundary) - (WaterfrontModel.bounds(of: plot).map { $0.width * $0.height } ?? 0)
                 - taken.reduce(0) { $0 + $1.width * $1.height }
             let items = packing == .tight ? Sizing.fitted(program, to: ground) : program
             var placed = Placement.placeObjects(plot: plot, program: items, mode: mode, seed: seed, region: region, policy: policy, packing: packing, keeping: kept)
+            if settling { placed.objects = Settling.settle(placed.objects, plot: plot, region: region) }
             if policy == .corrected {
                 placed.objects = noting(program, in: Placement.spread(placed.objects, program: program, plot: plot, region: region))
             }
             return assemble(placed, plot: plot, inputs: mergedInputs, mode: mode, seed: seed, region: region, policy: policy)
         }
-        let roomy = layout(.roomy)
+        /// Gone over once more where that could help, and kept if it did.
+        func settled(_ packing: Placement.Packing) -> Layout {
+            let first = layout(packing)
+            guard policy == .corrected, Polygon.area(plot.boundary) < Settling.largest, first.warnings.contains(where: { !$0.objectIds.isEmpty }) else { return first }
+            return best(of: [first, layout(packing, settling: true)]) ?? first
+        }
+        let roomy = settled(.roomy)
         guard policy == .corrected, roomy.warnings.contains(where: { $0.ruleId == "capacity-overflow" }) || shortfall(in: roomy) > 0.5 else { return roomy }
         // Keeping every distance spreads things out. On a small plot that
         // costs something its place or the garden its ground, and that is a
         // worse answer than standing the gazebo a little near the hens.
-        return best(of: [roomy, layout(.close), layout(.tight)]) ?? roomy
+        return best(of: [roomy, settled(.close), settled(.tight)]) ?? roomy
     }
 
     /// The plot with nothing on it but what is there already.

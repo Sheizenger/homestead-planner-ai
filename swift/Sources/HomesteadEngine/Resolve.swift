@@ -55,6 +55,7 @@ public enum Resolve {
         for subject in ordered {
             guard let entry = ObjectLibrary[subject.typeId] else { continue }
             let others = objects.filter { $0.id != subject.id }
+            let partner = involved.first { $0.id != subject.id }
             let before = shortfall(
                 subject.transform, entry: entry, among: others, plot: plot, region: region, policy: policy
             )
@@ -74,7 +75,7 @@ public enum Resolve {
                     guard Polygon.contains(candidate, polygon: plot.boundary) else { continue }
                     let aabb = candidate.aabb
                     guard !others.contains(where: { aabb.overlaps($0.transform.aabb, margin: 0.3) }) else { continue }
-                    guard satisfies(warning.ruleId, transform: candidate, entry: entry,
+                    guard satisfies(warning.ruleId, transform: candidate, entry: entry, partner: partner,
                                     among: others, plot: plot, region: region, policy: policy) else { continue }
                     // Clearing one rule by breaking another is not a fix.
                     let after = shortfall(
@@ -128,12 +129,17 @@ public enum Resolve {
         _ ruleId: String,
         transform: Transform,
         entry: ObjectLibrary.Entry,
+        partner: PlanObject?,
         among others: [PlanObject],
         plot: Plot,
         region: RegulatoryRegion,
         policy: Constraints.SeparationPolicy
     ) -> Bool {
         switch rule(ruleId, region: region, policy: policy) {
+        case let .pair(constraint) where constraint.kind == .adjacency:
+            // Too far from one thing: any step at all used to pass for a cure.
+            guard let partner, let most = constraint.maxDistance else { return false }
+            return Constraints.separation(transform, partner.transform, policy) <= most
         case let .pair(constraint):
             return pairShortfall(constraint, transform, entry: entry, among: others, policy: policy) == 0
         case let .setback(setback):

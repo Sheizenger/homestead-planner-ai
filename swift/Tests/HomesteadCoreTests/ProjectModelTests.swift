@@ -26,17 +26,25 @@ struct ProjectModelTests {
     /// the warning it was asked about is gone afterwards, and the answer says
     /// which object moved so the caller can label an undo step with it.
     @Test func applyingAFixClearsTheWarningItAddresses() {
+        // The planner leaves little to put right by now, so somebody drags the hens
+        // halfway to the pool.
         let m = crowdedModel()
         var target: (Variant.ID, Warning)?
         for seed in 1...12 {
             let id = m.generateVariant(mode: .beautyBalanced, seed: seed)
-            if let warning = m.warnings(for: id).first(where: { $0.suggestedFix != nil }) {
+            guard let coop = m.variant(id)?.objects.first(where: { $0.typeId == "poultry-coop" }), let pool = m.variant(id)?.objects.first(where: { $0.typeId == "pool" }) else { continue }
+            var near = coop.transform
+            near.x += (pool.transform.x - near.x) * 0.5; near.y += (pool.transform.y - near.y) * 0.5
+            m.moveObject(coop.id, in: id, to: near)
+            if let warning = m.warnings(for: id).first(where: { warning in
+                warning.suggestedFix != nil && Resolve.fix(for: warning, objects: m.variant(id)!.objects, plot: m.document.plot) != nil
+            }) {
                 target = (id, warning)
                 break
             }
         }
         guard let (variantID, warning) = target else {
-            Issue.record("no fixable warning in twelve variants — the fixture brief stopped being crowded")
+            Issue.record("no fixable warning in twelve variants")
             return
         }
 
@@ -286,4 +294,17 @@ struct ProjectModelTests {
             }
         }
     }
+}
+
+/// "Too far from the pump" is put right by coming closer, not by any step at
+/// all; and where close is not to be had, nothing is moved for show.
+@Test func aThingTooFarAwayIsBroughtCloser() throws {
+    let m = ProjectModel(document: .blank(name: "", widthM: 60, heightM: 45)), id = m.generateVariant(mode: .beautyBalanced, seed: 1)
+    m.deleteObjects(Set(m.variant(id)!.objects.map(\.id)), in: id)
+    let well = try #require(m.addObject(typeId: "well", transform: Transform(x: 10, y: 10, width: 1.5, height: 1.5, rotationDeg: 0), in: id))
+    let pump = try #require(m.addObject(typeId: "pump", transform: Transform(x: 27, y: 10, width: 3, height: 3, rotationDeg: 0), in: id))
+    let warning = try #require(m.warnings(for: id).first { $0.ruleId == "well-pump-adjacency" })
+    let fix = try #require(m.applyFix(for: warning, in: id))
+    #expect([well, pump].contains(fix.objectId))
+    #expect(!m.warnings(for: id).contains { $0.ruleId == "well-pump-adjacency" })
 }
