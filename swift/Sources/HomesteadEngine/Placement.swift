@@ -191,7 +191,8 @@ public enum Placement {
             sorted = (0...3).flatMap { now in sorted.filter { turn($0) == now } }
         }
         if policy == .corrected { sorted = anchored(sorted) }
-        let cares: [Care] = policy == .frozen || packing == .close ? [.hardRules] : packing == .tight ? [.distancesAndTies, .distances, .hardRules] : [.distancesAndTies, .tiesCloseIn, .distances, .hardRules]
+        let cares: [Care] = policy == .frozen ? [.hardRules] : packing == .close ? [.norms, .hardRules]
+            : packing == .tight ? [.distancesAndTies, .distances, .norms, .hardRules] : [.distancesAndTies, .tiesCloseIn, .distances, .norms, .hardRules]
 
         var placed: [PlanObject] = plot.existingObjects.map { existing in
             let category = ObjectLibrary[existing.type]?.category ?? .residential
@@ -334,16 +335,23 @@ public enum Placement {
             // warning about it.
             let approaches = policy == .corrected ? PathsAndFences.approaches(objects: placed, plot: plot) : []
             var best: Candidate?
+            // The house goes first, and in the middle of a narrow plot it
+            // would shut the garage up behind it.
+            let leavesRoomForGarage = policy == .corrected && ObjectLibrary.houseTypeIDs.contains(entry.id) && sorted.contains { $0.typeId == "garage" }
             // Smaller rather than in front of the garage, and not at all rather
             // than there: a garage with a patio across its door is no garage.
-            search: do {
+            // Straight in from the road at any size, before turning in at full.
+            let least = policy == .corrected && entry.id == "garage" ? entry.minimumSize : Size(width: 0, height: 0)
+            search: for isStraight in policy == .corrected && entry.id == "garage" ? [true, false] : [false] {
                 for shrink in [1, 0.8, 0.6, 0.45] {
                     for care in cares {
                         best = searchBestCandidate(
-                            plot: plot, bounds: searchBounds, step: step, width: width * shrink, height: height * shrink,
+                            plot: plot, bounds: searchBounds, step: step,
+                            width: max(width * shrink, min(width, least.width)), height: max(height * shrink, min(height, least.height)),
                             entry: entry, placed: placed, houseCenter: houseCenter, weights: weights,
                             rand: rand, layout: layout, avoidBounds: avoidBounds, region: region,
-                            policy: policy, gate: gate(houseCenter), care: care, approaches: approaches
+                            policy: policy, gate: gate(houseCenter), care: care, approaches: approaches,
+                            leavesRoomForGarage: leavesRoomForGarage, isStraightIn: isStraight
                         )
                         if best != nil { break search }
                     }
@@ -567,7 +575,10 @@ public enum Placement {
         case distancesAndTies
         /// The same, without the breathing space a roomy plot allows.
         case tiesCloseIn
-        case distances, hardRules
+        case distances
+        /// What a building code asks for, comfort aside.
+        case norms
+        case hardRules
         var keepsTies: Bool { self == .distancesAndTies || self == .tiesCloseIn }
     }
 
@@ -591,11 +602,13 @@ public enum Placement {
         policy: Constraints.SeparationPolicy,
         gate: Point?,
         care: Care,
-        approaches: [Rect]
+        approaches: [Rect],
+        leavesRoomForGarage: Bool = false,
+        isStraightIn: Bool = false
     ) -> Candidate? {
         let sun = Shade.Sun(plot)
         let rules = Constraints.all(for: region, policy: policy).filter {
-            ($0.hard || care != .hardRules) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
+            ($0.hard || care != .hardRules && care != .norms || care == .norms && Constraints.norms.contains($0.id)) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
         }
         // Near enough, too: the battery room by the panels, the pump by the well.
         let ties = !care.keepsTies ? [] : Constraints.all(for: region, policy: policy).filter { $0.kind == .adjacency && $0.maxDistance != nil }
@@ -605,15 +618,22 @@ public enum Placement {
         let orientations = width == height ? [0] : [0, 90]
         var best: Candidate?
 
-        var x = bounds.minX + width / 2
-        while x <= bounds.maxX - width / 2 {
+        var columns: [Double] = [], x = bounds.minX + width / 2
+        while x <= bounds.maxX - width / 2 { columns.append(x); x += step }
+        // Right by the side of the plot, where on a narrow one there may be
+        // the only place, and a step of the search goes past it.
+        let regular = columns.count
+        if policy == .corrected, leavesRoomForGarage || entry.id == "garage" {
+            for half in [width / 2, height / 2] { columns += [bounds.minX + margin + half + 0.01, bounds.maxX - margin - half - 0.01] }
+        }
+        for (column, x) in columns.enumerated() {
             var y = bounds.minY + height / 2
             while y <= bounds.maxY - height / 2 {
                 for rot in orientations {
                     let w = rot == 90 ? height : width
                     let h = rot == 90 ? width : height
                     let transform = Transform(
-                        x: x + (rand.next() - 0.5) * step * 0.3,
+                        x: x + (rand.next() - 0.5) * step * (column < regular ? 0.3 : 0),
                         y: y + (rand.next() - 0.5) * step * 0.3,
                         width: w,
                         height: h,
@@ -628,6 +648,12 @@ public enum Placement {
                     if overlaps { continue }
                     // Nor in front of the garage, or between the road and the door.
                     if approaches.contains(where: { aabb.overlaps($0) }) { continue }
+
+                    if leavesRoomForGarage, care != .hardRules, max(aabb.minX - bounds.minX, bounds.maxX - aabb.maxX) < 4.6 { continue }
+                    if policy == .corrected, entry.id == "garage" {
+                        let garage = PlanObject(id: "garage", typeId: entry.id, category: entry.category, transform: transform, label: "", layerId: entry.category)
+                        if PathsAndFences.wayIn(to: garage, among: placed, plot: plot, isStraight: isStraightIn) == nil { continue }
+                    }
 
                     // Eaves, a path round the back, somewhere to stand and
                     // mend the fence: nothing is built on the property line.
@@ -681,7 +707,6 @@ public enum Placement {
                 }
                 y += step
             }
-            x += step
         }
         return best
     }

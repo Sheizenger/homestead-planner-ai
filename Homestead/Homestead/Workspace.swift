@@ -222,7 +222,7 @@ final class Workspace {
         }
         func names(_ types: [String]) -> String { types.map { L(ObjectLibrary[$0]?.label ?? $0) }.formatted(.list(type: .and)) }
         let parts: [(String, [String])] = [
-            (L("Added: %@."), outcome.added), (L("Taken away: %@."), outcome.removed), (L("Moved: %@."), outcome.moved), (L("Changed: %@."), outcome.changed),
+            (L("Added: %@."), outcome.added), (L("Taken away: %@."), outcome.removed), (L("Moved: %@."), outcome.moved), (L("Changed: %@."), outcome.changed), (L("Already on the plan: %@."), outcome.present),
             (L("No room for: %@."), outcome.noRoom), (L("Locked, so left alone: %@."), outcome.locked), (L("Not on this plan: %@."), outcome.absent),
         ]
         let told = parts.filter { !$0.1.isEmpty }.map { $0.0.replacingOccurrences(of: "%@", with: names($0.1)) }

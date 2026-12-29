@@ -8,7 +8,7 @@
         { "en": "Stages: what to build first, what each stage costs and what the place looks like when it is done. Put in what you have and what you can set aside, and see in what year each will be paid for.", "ru": "Этапы: что строить сначала, сколько стоит каждый этап и как участок будет выглядеть после него. Впишите, сколько отложено и сколько можно откладывать, — и увидите, в каком году хватит на каждый." },
         { "en": "Your own prices for anything on the plan, and for the land.", "ru": "Свои цены на всё, что есть на плане, и на землю." },
         { "en": "Rabbits, pigs and cows, with their sheds, feed, water, work and what they give.", "ru": "Кролики, свиньи и коровы: где живут, сколько едят и пьют, сколько с ними работы и что они дают." },
-        { "en": "Tell the plan what to do: “move the sauna to the river, no pool, add goats”.", "ru": "Планом можно командовать словами: «перенеси баню к реке, убери бассейн, добавь коз»." },
+        { "en": "Tell the plan what to do: “move the sauna to the river, no pool, add three beehives, a barn instead of the shed”. What is not clear is left alone.", "ru": "Планом можно командовать словами: «перенеси баню к реке, убери бассейн, добавь три улья, амбар вместо сарая». Непонятное не трогается." },
         { "en": "Plans side by side, drawn and in figures, with the best of each marked. One button makes a plan for every aim.", "ru": "Планы рядом — рисунком и в цифрах, лучшее отмечено. Одна кнопка составляет план под каждую цель." },
         { "en": "Your plans are kept in the app and open from the start screen.", "ru": "Ваши планы хранятся в приложении и открываются с начального экрана." },
         { "en": "How the harvest grows from the first summer, while the trees do.", "ru": "Как растёт урожай с первого лета, пока подрастают деревья." }
@@ -18,12 +18,14 @@
         { "en": "Starting a new plan loses nothing, so the app no longer asks.", "ru": "Начать новый план можно без потерь, поэтому приложение больше не переспрашивает." }
       ],
       "fixed": [
+        { "en": "On a narrow plot the garage ended up behind the house with no way in. Now a car always gets to it straight from the road.", "ru": "На узком участке гараж оказывался за домом, и заехать в него было нельзя. Теперь к нему ведёт прямой заезд с улицы." },
+        { "en": "When there is not enough room, distances the building rules ask for are the last thing to give way.", "ru": "Если места не хватает, расстояния из строительных норм сокращаются в последнюю очередь." },
         { "en": "Something named in the description came back into the plan after it was unticked.", "ru": "То, что было названо в описании, возвращалось в план, даже если снять галочку." },
         { "en": "A patio could land far from the house, and a dock on top of a building by the water.", "ru": "Патио могло оказаться далеко от дома, а причал — на постройке у воды." },
         { "en": "Roof panels stayed in the air when the house was deleted.", "ru": "Панели с крыши оставались висеть в воздухе, если удалить дом." },
         { "en": "Russian rules read again from the text of SP 53.13330: it asks for no 12 m between the house and animals, but does ask for 5 m between outbuildings and the road, and for no more than 30% of the plot to be built over.", "ru": "Нормы для России сверены с текстом СП 53.13330: 12 м от дома до животных он не требует, зато требует 5 м от хозпостроек до улицы и советует застраивать не больше 30% участка." },
         { "en": "Animals in the United States: 25 ft from the property line, not 5.", "ru": "Животные в США: 25 футов до границы участка, а не 5." },
-        { "en": "Building near Moscow was put a third too low.", "ru": "Стройка в Подмосковье оценивалась почти на треть ниже, чем стоит." }
+        { "en": "Building near Moscow was put more than a quarter too low.", "ru": "Стройка в Подмосковье оценивалась больше чем на четверть дешевле, чем стоит." }
       ]
     },
     {

@@ -95,6 +95,94 @@ struct QuickEditTests {
         #expect(outcome.added == ["greenhouse", "gazebo"] && outcome.removed == ["pool"])
     }
 
+    private static func told(_ text: String) -> [String] {
+        PlanCommands.read(text).commands.map { command in
+            var said = "\(command.verb) \(command.kinds[0])"
+            if let count = command.count { said += " ×\(count)" }
+            switch command.mark {
+            case let .thing(kind): said += " @ \(kind)"
+            case .water: said += " @ water"
+            case .gate: said += " @ gate"
+            case nil: break
+            }
+            return said
+        }
+    }
+
+    /// What is said, and all that may be done for it.
+    @Test(arguments: [
+        ("убери сарай и поставь ещё одну теплицу", ["remove shed", "another greenhouse ×1"]),
+        ("хочу бассейн рядом с домом и убрать кур", ["near pool @ house", "remove poultry-coop"]),
+        ("move the greenhouse to the gate and delete the shed", ["near greenhouse @ gate", "remove shed"]),
+        ("убери сарай, а баню к реке", ["remove shed", "near banya @ water"]),
+        ("убери сарай и баню", ["remove shed", "remove banya"]),
+        ("баню и сарай убери", ["remove banya", "remove shed"]),
+        ("поставь баню у реки и беседку у дома", ["add banya @ water", "add gazebo @ house"]),
+        ("гараж к воротам, пожалуйста", ["near garage @ gate"]),
+        ("перенеси баню подальше от дома к реке", ["near banya @ water"]),
+        ("убери сарай рядом с домом", ["remove shed"]),
+        ("remove the shed next to the big house", ["remove shed"]),
+        ("take away the hen house", ["remove poultry-coop"]),
+        // Never the house, unless it is the house that is meant.
+        ("дом без бассейна", ["remove pool"]),
+        ("a house without a garage", ["remove garage"]),
+        ("не трогай дом", ["lock house"]),
+        ("don’t touch the house", ["lock house"]),
+        ("не убирай сарай", ["lock shed"]),
+        ("не надо убирать сарай", ["lock shed"]),
+        ("не строй бассейн", ["remove pool"]),
+        ("не забудь баню", ["add banya"]),
+        ("не хватает теплицы", ["add greenhouse"]),
+        ("убери домашнюю птицу", ["remove poultry-coop"]),
+        ("убери дом", ["remove house"]),
+        // Counted.
+        ("добавь двух коров", ["add cow-pasture ×2"]),
+        ("add 5 hens", ["add poultry-coop ×5"]),
+        ("поставь две теплицы у ворот", ["add greenhouse ×2 @ gate"]),
+        // One for another.
+        ("замени сарай на баню", ["replace shed @ banya"]),
+        ("сарай замени на баню", ["replace shed @ banya"]),
+        ("поставь баню вместо сарая", ["replace shed @ banya"]),
+        ("replace the shed with a sauna", ["replace shed @ banya"]),
+        ("a sauna instead of the shed", ["replace shed @ banya"]),
+        // The one spoken of a moment ago.
+        ("возьми сарай и перенеси его к реке", ["near shed @ water"]),
+        ("I want to remove the shed", ["remove shed"]),
+        ("I would like to have a pool", ["add pool"]),
+        // Not to be guessed at.
+        ("сарай убери баню перенеси к реке", []),
+        ("убери всё лишнее", []),
+        ("сарай мне не нравится", []),
+        ("больше урожая", []),
+    ] as [(String, [String])])
+    func onlyWhatIsMeantIsDone(_ text: String, _ expected: [String]) {
+        #expect(Self.told(text) == expected)
+    }
+
+    @Test func countsAndReplacementsAreCarriedOut() throws {
+        let (m, id) = model(), shed = try #require(thing("shed", m, id))
+        #expect(say("замени сарай на теплицу", m, id) == { var o = PlanCommands.Outcome(); o.removed = ["shed"]; o.added = ["greenhouse"]; return o }())
+        #expect(distance(try #require(thing("greenhouse", m, id)).transform.center, shed.transform.center) < 8)
+        #expect(say("добавь теплицу", m, id).present == ["greenhouse"])
+        #expect(say("добавь двух коз", m, id).added == ["goat-paddock"])
+        func heads(_ type: String) -> Double? { thing(type, m, id)?.metadata["animalCount"]?.doubleValue }
+        #expect(heads("goat-paddock") == 2)
+        #expect(say("добавь ещё трёх коз", m, id).changed == ["goat-paddock"])
+        #expect(heads("goat-paddock") == 5)
+        #expect(m.document.brief.structuredInputs.animals == [AnimalRequest(type: "goats", count: 5)])
+        _ = say("убери 4 козы", m, id)
+        #expect(heads("goat-paddock") == 1)
+        #expect(say("убери козу", m, id).removed == ["goat-paddock"])
+    }
+
+    /// The form reads the same words by the same rule.
+    @Test func withoutIsAboutWhatComesAfterIt() {
+        let reading = BriefText.read("Сад без теплицы, две коровы и десяток кур")
+        #expect(reading.crops == ["orchard"] && reading.excluded == ["greenhouse"])
+        #expect(reading.animals.map(\.count) == [2, 10])
+        #expect(BriefText.read("бассейн не нужен").excluded == ["pool"])
+    }
+
     @Test func goatsComeWithTheirShed() {
         let (m, id) = model()
         #expect(say("заведи коз", m, id).added == ["goat-paddock"])

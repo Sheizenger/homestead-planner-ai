@@ -499,6 +499,16 @@
         }
       }
     },
+    "Already on the plan: %@.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уже есть на плане: %@."
+          }
+        }
+      }
+    },
     "Already there": {
       "localizations": {
         "ru": {

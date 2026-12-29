@@ -59,7 +59,7 @@ public enum BriefText {
         ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"), ("кролик", "rabbits"), ("крольч", "rabbits"), ("свин", "pigs"), ("поросят", "pigs"), ("поросен", "pigs"), ("хряк", "pigs"), ("коров", "cows"), ("телят", "cows"),
         ("солнечн", "solar"), ("колод", "well"), ("скважин", "well"), ("септик", "septic"), ("канализац", "septic"),
         ("бак", "water-tank"), ("генератор", "generator"), ("компост", "compost"), ("погреб", "cellar"), ("дровник", "woodshed"),
-        ("дров", "woodshed"), ("гараж", "garage"), ("амбар", "barn"), ("сара", "barn"), ("бассейн", "pool"), ("беседк", "gazebo"),
+        ("дров", "woodshed"), ("гараж", "garage"), ("амбар", "barn"), ("бассейн", "pool"), ("беседк", "gazebo"),
         ("пасек", "apiary"), ("ульи", "apiary"), ("ульев", "apiary"), ("пчел", "apiary"), ("пчёл", "apiary"), ("бан", "banya"),
         ("саун", "banya"), ("коптильн", "smokehouse"), ("мастерск", "workshop"), ("цистерн", "rainwater-cistern"),
         ("дождев", "rainwater-cistern"), ("причал", "dock"), ("пирс", "dock"), ("пристан", "dock"), ("гидротурбин", "micro-hydro"),
@@ -95,6 +95,8 @@ public enum BriefText {
     ]
 
     private static let denials: Set<String> = ["no", "without", "not", "без", "не", "нет"]
+    /// Speak of what comes after them only.
+    private static let absences: Set<String> = ["no", "without", "без"]
     private static let animals: Set<String> = Set(Sizing.animalVocabulary.map(\.key))
     private static let crops: Set<String> = Set(Sizing.cropVocabulary.map(\.key))
 
@@ -130,8 +132,15 @@ public enum BriefText {
                 if isStreet { reading.street = style } else { reading.fence = style }
             }
             if isDenied {
-                reading.excluded.formUnion(named)
-                continue
+                // "Сад без теплицы" is no word against the garden.
+                if let absence = words.firstIndex(where: absences.contains), !words[..<absence].contains(where: { $0 == "не" || $0 == "not" }) {
+                    let gone = read("не " + words[(absence + 1)...].joined(separator: " ")).excluded
+                    reading.excluded.formUnion(gone)
+                    named.removeAll(where: gone.contains)
+                } else {
+                    reading.excluded.formUnion(named)
+                    continue
+                }
             }
             for key in named {
                 if animals.contains(key) {
@@ -146,10 +155,18 @@ public enum BriefText {
         return reading
     }
 
+    private static let numbers: [String: Int] = [
+        "один": 1, "одну": 1, "одна": 1, "одного": 1, "одно": 1, "два": 2, "две": 2, "двух": 2, "двоих": 2, "пара": 2, "пару": 2, "три": 3, "трёх": 3, "трех": 3, "троих": 3, "тройку": 3,
+        "четыре": 4, "четырёх": 4, "четырех": 4, "пять": 5, "пяти": 5, "пятёрку": 5, "пятерку": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "десяток": 10, "десятка": 10, "дюжину": 12, "дюжина": 12, "двадцать": 20,
+        "one": 1, "two": 2, "couple": 2, "pair": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "dozen": 12, "twenty": 20,
+    ]
+    /// A number in figures or in a word.
+    static func number(_ word: String) -> Int? { Int(word) ?? numbers[word] }
+
     /// The number right before the animal, if there is one.
     private static func count(of animal: String, in words: [String]) -> Int? {
         for (before, word) in zip(words, words.dropFirst()) {
-            guard let number = Int(before), number > 0 else { continue }
+            guard let number = number(before), number > 0 else { continue }
             if russian.contains(where: { $0.key == animal && word.hasPrefix($0.stem) }) || TextParser.parse(word).animals.contains(animal) { return number }
         }
         return nil

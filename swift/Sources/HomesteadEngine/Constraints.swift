@@ -129,6 +129,14 @@ public enum Constraints {
         boundarySetbacks(for: region).filter { !$0.isRoadOnly && matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(least, max)
     }
 
+    /// Written in a building code, and so the last thing to give way when
+    /// there is not room for everything. The rest is for comfort.
+    static let norms: Set<String> = [
+        "ru-banya-house", "ru-well-compost", "ru-setback-animals", "ru-setback-outbuilding", "ru-setback-road",
+        "us-fire-house-outbuilding", "us-fire-outbuilding-mutual", "us-well-drainfield", "us-setback-outbuilding", "us-setback-animals", "us-setback-septic",
+        "setback-house", "de-setback-house", "es-setback-house",
+    ]
+
     /// How much of a plot may be built over, where there is a figure for it.
     static func builtShare(for region: RegulatoryRegion) -> Double? { region == .ruSanPiN ? 0.3 : nil }
 
@@ -550,10 +558,11 @@ public enum Constraints {
                     apart("ru-well-compost", ["well"], ["compost"], 8, "SP 53.13330 keeps compost at least 8 m from the well."),
                     apart("ru-septic-house", ["septic"], ["house", "house-l"], 5, "A septic tank is usually kept at least 5 m from the foundations."),
                 ],
-                ["setback-outbuilding"],
+                // A well is one of the outbuildings there, by 3.14.
+                ["setback-outbuilding", "setback-well"],
                 [
                     BoundarySetback(id: "ru-setback-animals", appliesTo: ["animal"], minDistanceM: 4, severity: .caution, message: "is closer to the neighbours than the 4 m SP 53.13330 asks for animals."),
-                    BoundarySetback(id: "ru-setback-outbuilding", appliesTo: ["storage", "banya", "garage"], minDistanceM: 1, severity: .caution, message: "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings."),
+                    BoundarySetback(id: "ru-setback-outbuilding", appliesTo: ["storage", "banya", "garage", "well"], minDistanceM: 1, severity: .caution, message: "is closer to the neighbours than the 1 m SP 53.13330 asks for outbuildings."),
                     BoundarySetback(id: "ru-setback-road", appliesTo: ["storage", "banya", "greenhouse", "goat-shelter", "poultry-coop", "rabbit-hutches", "pigsty", "cow-byre"], minDistanceM: 5, severity: .caution, message: "is closer to the road than the 5 m SP 53.13330 asks for outbuildings. Only a garage may stand at the fence.", isRoadOnly: true),
                 ]
             )

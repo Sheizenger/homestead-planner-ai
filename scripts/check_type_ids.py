@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Static checks for the app layer, which cannot be built or tested on Linux.
 
-Four things, all of which have reached the user's Xcode as a build failure
+Five things, all of which have reached the user's Xcode as a build failure
 rather than being caught here:
 
 1. Every catalog type id named in the app layer must actually exist.
@@ -12,6 +12,9 @@ rather than being caught here:
    scripted edit slicing between two anchors has swallowed a helper that
    happened to sit between them, leaving the call behind.
 4. Every file imports the module of every type it names.
+5. Everything the app uses of the other two layers is public there. A struct
+   without a written initialiser has one its own module can call and the app
+   cannot, and the tests, which see internals, never notice.
 
 On (1): the view layer keys tables by type id. A typo or a renamed catalog
 entry makes the row silently unreachable: the object still shows, with the
@@ -187,6 +190,51 @@ def check_imports():
     return failures
 
 
+def check_access() -> list[str]:
+    """What the app calls in the other layers and is not let to."""
+    public, hidden, closed = set(), {}, set()
+    for path in sorted(ROOT.glob("swift/Sources/Homestead*/*.swift")):
+        source = path.read_text()
+        for line in source.splitlines():
+            found = re.match(r"\s*((?:@\w+ |public |private\(set\) |private |fileprivate |internal |static |final |nonisolated |mutating |indirect )*)(func|var|let|case) (\w+)", line)
+            if not found:
+                continue
+            modifiers, kind, name = found.groups()
+            if "public" in modifiers or kind == "case":
+                public.add(name)
+            elif len(line) - len(line.lstrip()) <= 8:
+                hidden.setdefault(name, path.name)
+        # Structs whose only initialiser is the one the compiler writes.
+        for indent, name in re.findall(r"^( *)public struct (\w+)", source, re.M):
+            body = re.search(r"^" + indent + r"public struct " + name + r"\b.*?^" + indent + r"\}", source, re.M | re.S)
+            if body and not re.search(r"^" + indent + r"    public init", body.group(0), re.M):
+                closed.add((bool(indent), name))
+        for name in re.findall(r"extension (?:\w+\.)*(\w+)[^{]*\{\s*(?:///[^\n]*\n\s*)*public init", source):
+            closed -= {(True, name), (False, name)}
+
+    app = {path: path.read_text() for path in sorted(APP.glob("*.swift"))}
+    own = {name for source in app.values() for name in re.findall(r"(?:struct|class|enum|func|var|let|case) (\w+)", source)}
+    types = {name for path in ROOT.glob("swift/Sources/Homestead*/*.swift")
+             for name in re.findall(r"public (?:enum|struct|final class|class) (\w+)", path.read_text())}
+    failures = []
+    for path, source in app.items():
+        for number, line in enumerate(source.splitlines(), 1):
+            if line.strip().startswith("//"):
+                continue
+            # A nested one is always written with its owner; bare, the name is
+            # somebody else's, as SwiftUI's `Path` is.
+            for dot, name in re.findall(r"(\.?)\b([A-Z]\w*)\(", line):
+                if (bool(dot), name) in closed and name not in own:
+                    failures.append(f"{path.relative_to(ROOT)}:{number}: makes {name}, which has no public initialiser")
+            for owner, name in re.findall(r"\b([A-Z]\w*)\.([a-z]\w*)\b", line):
+                if owner in types and owner not in own and name in hidden and name not in public:
+                    failures.append(f"{path.relative_to(ROOT)}:{number}: uses {owner}.{name}, which is not public in {hidden[name]}")
+            for name in re.findall(r"\bmodel\.([a-z]\w*)\b", line):
+                if name in hidden and name not in public and name not in own:
+                    failures.append(f"{path.relative_to(ROOT)}:{number}: uses model.{name}, which is not public in {hidden[name]}")
+    return failures
+
+
 def main() -> int:
     known = set(re.findall(r'id: "([a-z0-9\-]+)"', LIBRARY.read_text()))
     if not known:
@@ -209,6 +257,7 @@ def main() -> int:
     failures += check_nested_types()
     failures += check_missing_calls()
     failures += check_imports()
+    failures += check_access()
 
     for failure in failures:
         print(f"error: {failure}", file=sys.stderr)

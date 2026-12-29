@@ -564,6 +564,37 @@ public final class ProjectModel {
         return addObject(typeId: typeId, transform: spot, in: variantID)
     }
 
+    /// Adds up to ten more of `typeId`, as long as there is room. How many
+    /// were added.
+    func addObjects(_ count: Int, typeId: String, near point: Point?, in variantID: Variant.ID) -> Int {
+        for done in 0..<min(10, max(0, count)) where addObject(typeId: typeId, near: point, in: variantID) == nil { return done }
+        return min(10, max(0, count))
+    }
+
+    /// Keeps this many animals on `objectID`, on more ground where they need
+    /// it and it is there to be had.
+    public func setHeads(_ count: Int, of objectID: String, in variantID: Variant.ID) {
+        guard let variant = variant(variantID), let ground = variant.objects.first(where: { $0.id == objectID }),
+              let kind = Livestock.on(ground.typeId), let entry = ObjectLibrary[ground.typeId] else { return }
+        let count = min(200, max(1, count)), scale = (Double(count) / Double(kind.usual)).squareRoot()
+        var transform = ground.transform
+        let needed = Size(width: entry.defaultSize.width * scale, height: entry.defaultSize.height * scale)
+        if transform.width * transform.height < needed.width * needed.height * 0.95,
+           let spot = Placement.freeSpot(for: ground.typeId, size: needed, near: transform.center, objects: variant.objects.filter { $0.id != objectID }, plot: document.plot, rotationDeg: transform.rotationDeg) {
+            transform = spot
+        }
+        withVariant(variantID) { variant in
+            guard let index = variant.objects.firstIndex(where: { $0.id == objectID }) else { return }
+            variant.objects[index].metadata["animalCount"] = .number(Double(count))
+            variant.objects[index].transform = transform
+        }
+        refreshDerived(variantID)
+        wish(in: variantID) { inputs in
+            inputs.animals.removeAll { $0.type == kind.key }
+            inputs.animals.append(AnimalRequest(type: kind.key, count: count))
+        }
+    }
+
     /// An empty paddock is a fence round some grass. It starts with as many
     /// animals as the brief keeps, or a few.
     private func startingMetadata(for typeId: String) -> [String: JSONValue] {

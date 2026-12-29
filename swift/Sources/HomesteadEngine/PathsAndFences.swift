@@ -73,6 +73,38 @@ public enum PathsAndFences {
         return isClear ? ahead : opposite
     }
 
+    /// The ground a car needs to get into a garage: a straight run in from
+    /// the road or, failing that, enough before one of its doors to turn in.
+    /// `nil` when there is neither, and what stands there is no garage.
+    static func wayIn(to garage: PlanObject, among objects: [PlanObject], plot: Plot, isStraight: Bool = false) -> Rect? {
+        let others = objects.filter { $0.id != garage.id && !$0.isRoofMounted }.map(\.transform.aabb), water = WaterfrontModel.bounds(of: plot)
+        func isFree(_ lane: Rect) -> Bool { !others.contains { lane.overlaps($0) } && !(water.map { lane.overlaps($0) } ?? false) }
+        func lane(from a: Point, to b: Point) -> Rect {
+            let isAlong = abs(a.x - b.x) > abs(a.y - b.y), side = 1.6
+            return Rect(
+                minX: min(a.x, b.x) - (isAlong ? 0 : side), minY: min(a.y, b.y) - (isAlong ? side : 0),
+                maxX: max(a.x, b.x) + (isAlong ? 0 : side), maxY: max(a.y, b.y) + (isAlong ? side : 0)
+            )
+        }
+        let centre = garage.transform.center
+        if let road = roadSide(of: plot) {
+            let ahead = Polygon.project(centre, onto: road.0, road.1)
+            if min(abs(ahead.x - centre.x), abs(ahead.y - centre.y)) < 0.01, distance(ahead, road.0) > 2, distance(ahead, road.1) > 2 {
+                let run = lane(from: centre, to: ahead), box = garage.transform.aabb
+                // In at the end, not at the side: a car is five metres long.
+                let isEndOn = (abs(ahead.x - centre.x) > abs(ahead.y - centre.y) ? box.width : box.height) >= 4.9
+                if isFree(run), isEndOn || !isStraight { return run }
+            }
+        }
+        if isStraight { return nil }
+        return PathNetwork.doors(of: garage).lazy
+            .map { door in lane(from: door.at, to: Point(x: door.at.x + door.out.x * 6, y: door.at.y + door.out.y * 6)) }
+            .first { apron in
+                isFree(apron) && [Point(x: apron.minX, y: apron.minY), Point(x: apron.maxX, y: apron.minY), Point(x: apron.maxX, y: apron.maxY), Point(x: apron.minX, y: apron.maxY)]
+                    .allSatisfy { Polygon.contains($0, polygon: plot.boundary) }
+            }
+    }
+
     /// The ground between the road and the garage, and between the road and
     /// the front door, to be built on by nothing.
     static func approaches(objects: [PlanObject], plot: Plot) -> [Rect] {
@@ -87,7 +119,7 @@ public enum PathsAndFences {
         let inwards = PathNetwork.inward(at: gate, plot: plot)
         let door = PathNetwork.doors(of: house).first { $0.out.x * inwards.x + $0.out.y * inwards.y < -0.999 }
         let garage = objects.first { $0.typeId == "garage" }
-        return [garage.flatMap { strip($0.transform.center, 1.75) }, door.flatMap { strip($0.at, 0.95) }].compactMap { $0 }
+        return [garage.flatMap { wayIn(to: $0, among: objects, plot: plot) ?? strip($0.transform.center, 1.75) }, door.flatMap { strip($0.at, 0.95) }].compactMap { $0 }
     }
 
     /// Every way in. The gate for the car goes opposite the garage; when that

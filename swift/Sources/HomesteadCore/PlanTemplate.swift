@@ -31,7 +31,7 @@ public enum PlanTemplate: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .family: return 7
         case .riverside: return 7
-        case .farm: return 7
+        case .farm: return 1
         }
     }
 
