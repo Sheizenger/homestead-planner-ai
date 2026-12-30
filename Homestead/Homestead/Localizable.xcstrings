@@ -519,12 +519,12 @@
         }
       }
     },
-    "An extract from the Russian land register (XML), GeoJSON, KML, GPX, GML, or a table of coordinates": {
+    "An extract from the Russian land register (XML, or the ZIP it came in), GeoJSON, KML, KMZ, GPX, GML, or a table of coordinates": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Выписка ЕГРН (XML), GeoJSON, KML, GPX, GML или таблица координат"
+            "value": "Выписка ЕГРН или кадастровый план территории (XML или ZIP, в котором он пришёл), GeoJSON, KML, KMZ, GPX, GML или таблица координат"
           }
         }
       }
@@ -4357,12 +4357,12 @@
         }
       }
     },
-    "No plot was found in that file. It takes an extract from the Russian land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates.": {
+    "No plot was found in that file. It takes an extract from the Russian land register as XML or ZIP, not PDF, or GeoJSON, KML, KMZ, GPX, GML, or rows of coordinates.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "В этом файле участок не найден. Подойдёт выписка ЕГРН в XML, GeoJSON, KML, GPX, GML или строки с координатами."
+            "value": "Участок в этом файле не найден. Подойдёт выписка ЕГРН в XML или ZIP (не PDF), GeoJSON, KML, KMZ, GPX, GML или строки координат."
           }
         }
       }
@@ -4545,6 +4545,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Новосибирск"
+          }
+        }
+      }
+    },
+    "Number of the plot": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Номер участка"
           }
         }
       }

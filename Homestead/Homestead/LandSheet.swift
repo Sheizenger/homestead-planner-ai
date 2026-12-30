@@ -18,6 +18,7 @@ struct LandSheet: View {
     let workspace: Workspace
     @State private var editor: LandEditor
     @State private var text = ""
+    @State private var wanted = ""
     @State private var isOpening = false
     @State private var survey: Task<Void, Never>?
     @FocusState private var isTyping: Bool
@@ -115,13 +116,21 @@ struct LandSheet: View {
                     LabeledContent(L("Nearest town")) { TownMenu(title: town) { editor.town = $0 } }
                 }
                 Button(L("Open a file with the corners…"), systemImage: "doc.badge.arrow.up") { isOpening = true }
-                    .help(L("An extract from the Russian land register (XML), GeoJSON, KML, GPX, GML, or a table of coordinates"))
-                if editor.trouble == .unreadable { trouble(L("No plot was found in that file. It takes an extract from the Russian land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates.")) }
+                    .help(L("An extract from the Russian land register (XML, or the ZIP it came in), GeoJSON, KML, KMZ, GPX, GML, or a table of coordinates"))
+                if editor.trouble == .unreadable { trouble(L("No plot was found in that file. It takes an extract from the Russian land register as XML or ZIP, not PDF, or GeoJSON, KML, KMZ, GPX, GML, or rows of coordinates.")) }
                 if editor.outlines.count > 1 {
+                    // Kept as it was: the next file may have fewer in it.
+                    let outlines = editor.outlines
+                    // A block of the register has hundreds of plots in it.
+                    if outlines.count > 12 {
+                        TextField(L("Number of the plot"), text: $wanted, prompt: Text(outlines.first { $0.name != nil }?.name ?? ""))
+                            .onSubmit {
+                                let whole = outlines.firstIndex { $0.name == wanted || $0.name?.hasSuffix(":" + wanted) == true }
+                                if !wanted.isEmpty, let i = whole ?? outlines.firstIndex(where: { $0.name?.contains(wanted) == true }) { editor.take(i) }
+                            }
+                    }
                     Picker(L("Outline in the file"), selection: Binding(get: { editor.outline }, set: { editor.take($0) })) {
-                        // Kept as it was: the next file may have fewer in it.
-                        let outlines = editor.outlines
-                        ForEach(outlines.indices.prefix(200), id: \.self) { i in
+                        ForEach(outlines.indices.filter { $0 == editor.outline || wanted.isEmpty || outlines[$0].name?.contains(wanted) == true }.prefix(200), id: \.self) { i in
                             Text([outlines[i].name, Format.acreage(outlines[i].area)].compactMap { $0 }.joined(separator: " · ")).tag(i)
                         }
                     }
@@ -178,6 +187,7 @@ struct LandSheet: View {
     private func read(_ file: URL) {
         let isLent = file.startAccessingSecurityScopedResource()
         defer { if isLent { file.stopAccessingSecurityScopedResource() } }
+        wanted = ""
         editor.read((try? Data(contentsOf: file, options: .mappedIfSafe)) ?? Data())
     }
 

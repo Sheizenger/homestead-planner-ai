@@ -65,8 +65,12 @@ public struct PlotOutline: Equatable, Sendable {
 
     /// Everything in a file that could be a plot, the largest first: an extract
     /// of the Russian land register (XML), GeoJSON, KML, GPX, GML, WKT, or a
-    /// table of coordinates copied out of a paper.
+    /// table of coordinates copied out of a paper. Zipped, as the register sends
+    /// its own, or not.
     public static func read(_ data: Data) -> [PlotOutline] {
+        if Unzip.isArchive(data) {
+            return Unzip.files(in: data, kinds: ["xml", "kml", "gml", "gpx", "json", "geojson", "wkt", "txt", "csv"]).flatMap(read).sorted { $0.area > $1.area }
+        }
         let text = data.prefix(40_000_000)
         let start = text.first { $0 > 32 && $0 < 128 }
         let found: [PlotOutline]
@@ -129,27 +133,56 @@ public struct PlotOutline: Equatable, Sendable {
     // MARK: XML
 
     private static func xml(_ data: Data) -> [PlotOutline] {
-        var found: [PlotOutline] = [], name: String?
-        // The ring being read: metres north and east from the register, or degrees.
-        var north: [Double] = [], east: [Double] = [], walked: [Coordinate] = [], x: Double?
+        // The Russian register puts plots, quarters, zones and whole districts
+        // into one file. Where there are plots in it, the rest is not wanted.
+        var plots: [PlotOutline] = [], found: [PlotOutline] = [], isPlot = false, isPart = false, isAbout = false, isContour = false
+        // Of the plot, and of one of several pieces with a number of its own.
+        var name: String?, piece: String?
+        // The ring being read, x east and y north, and those before it in the
+        // same piece; or a walk in degrees.
+        var ring: [Point] = [], rings: [[Point]] = [], walked: [Coordinate] = [], x: Double?
         func close() {
-            if let outline = PlotOutline(north: north, east: east, name: name) { found.append(outline) }
-            (north, east) = ([], [])
+            if ring.count > 2, !isPart { rings.append(ring) }
+            ring = []
+        }
+        /// What lies within another ring of the piece is a hole in it.
+        func finish() {
+            close()
+            var outer: [[Point]] = []
+            for ring in rings.sorted(by: { Polygon.area($0) > Polygon.area($1) }) where !outer.contains(where: { Polygon.contains(ring[0], polygon: $0) }) { outer.append(ring) }
+            let read = outer.compactMap { PlotOutline(north: $0.map(\.y), east: $0.map(\.x), name: piece ?? name) }
+            if isPlot { plots += read } else { found += read }
+            rings = []
         }
         func add(_ n: Double, _ e: Double) {
             // Back at the start: the next one begins another ring.
-            if north.count > 2, north[0] == n, east[0] == e { return close() }
-            north.append(n); east.append(e)
+            let p = Point(x: e, y: n)
+            if ring.count > 2, ring[0] == p { return close() }
+            ring.append(p)
         }
         scan(data) { tag, attributes, text in
             func value(_ key: String) -> String? { attribute(key, in: attributes()) }
             switch tag {
-            case "cad_number": name = text().trimmingCharacters(in: .whitespacesAndNewlines)
-            case "parcel": name = value("cadastralnumber") ?? name
+            case "land_record": (isPlot, name, piece) = (true, nil, nil)
+            case "parcel": (isPlot, name, piece) = (true, value("cadastralnumber"), nil)
+            case "/land_record", "/parcel": finish(); (isPlot, name, piece) = (false, nil, nil)
+            case "common_data": isAbout = true
+            case "/common_data": isAbout = false
+            case "contour": (isContour, piece) = (true, nil)
+            case "/contour": isContour = false; piece = nil
+            case "entryparcel": piece = value("cadastralnumber")
+            case "/entryparcel": piece = nil
+            case "object_parts", "subparcels": isPart = true
+            case "/object_parts", "/subparcels": close(); isPart = false
+            case "cad_number":
+                // Others in there are what the plot was made of, or stands on it.
+                let number = text().trimmingCharacters(in: .whitespacesAndNewlines)
+                if isAbout { name = number } else if isContour, !number.isEmpty { piece = number }
+            case "/entity_spatial", "/entityspatial": finish()
             case "nationalcadastralreference": found.indices.last.map { found[$0].name = text().trimmingCharacters(in: .whitespacesAndNewlines) }
             case "spatial_element", "/spatial_element": close()
             case "x": x = number(text())
-            case "y": if let n = x, let e = number(text()) { add(n, e); x = nil }
+            case "y", "_y": if let n = x, let e = number(text()) { add(n, e); x = nil }
             case "ordinate", "newordinate": if let n = value("x").flatMap(number), let e = value("y").flatMap(number) { add(n, e) }
             case "poslist":
                 // In these the latitude comes first.
@@ -168,8 +201,8 @@ public struct PlotOutline: Equatable, Sendable {
             default: break
             }
         }
-        close()
-        return found
+        finish()
+        return plots.isEmpty ? found : plots
     }
 
     private static func number(_ text: String) -> Double? { Double(text.trimmingCharacters(in: .whitespacesAndNewlines).replacing(",", with: ".")) }

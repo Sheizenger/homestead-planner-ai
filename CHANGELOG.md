@@ -3,6 +3,19 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.3.1 — 2026-12-30
+
+Files from the Russian land register, checked against real ones.
+
+### Added
+
+- The ZIP an extract arrives in opens as it is, and so does a KMZ.
+- The plan of a whole cadastral block: find your plot in it by its number.
+
+### Fixed
+
+- Boundaries of blocks, zones and districts in a file from the register were offered as plots, and so were holes in a plot. Some extracts were not read at all, or showed a number the plot had before.
+
 ## 1.3.0 — 2026-12-29
 
 Your plot as it is on paper.

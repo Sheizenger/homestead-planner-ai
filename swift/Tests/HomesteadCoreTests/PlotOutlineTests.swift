@@ -44,6 +44,48 @@ import Foundation
         #expect(old.name == "50:20:0010203:45")
     }
 
+    /// A block of the register, zipped inside another archive with its
+    /// signature, as it is sent: three plots, one with a hole in it and one in
+    /// two pieces, the block round them and a zone across them.
+    private static let sent = Data(base64Encoded: """
+    UEsDBBQAAAAAAAAAIQBc6mEQ7wIAAO8CAAARAAAAUmVzcG9uc2UtODAtMS5aSVBQSwMEFAAAAAgAAAAhAAGlyswAAgAACg8AAAwAAAByZXBvcnQtMS54bWzNl9ty2yAQhu/7FBnf1xws
+    JbWHkLs+QXvNIInpqJYgA6Rj9+m7ja2zOgpUOfhqF60+WPZnjdjDqa5ufinrSqPvN2SLNzdK56Yo9Y/7zfdvXz9/2TzwT0ydvJW5F7kspAOzEo+V1MIra0tv7Jmz7klWmfzImVW5sYUo
+    pJecQXAhLiNu4HFmsp8q9wAwdW30NR5oQj/VmbI8xQeKDxgTTPHukKQM9R6C038NtTAIqUp9hMlM1UVPsQcy4vXDUQ+TG+3Nk3UCspMedqsbai3OlPalPwv3CCGy4swdRVnAXFvK0MVm
+    12dOqErVEO/aoWYE1myhANIr15mcnXhyh+G3xQydODtzSnHjn58Dha4zDgk15rN1fXvMSZY4NI6zG3N2L+PgJU4Sx5nklc5zUG/P0aQgIRUioxWQyApRusChcZyLH16hcV4TThLHIatU
+    CM2cKzQ+jqg9qKg7vGjmaKNBi/qffnUb2q/Cm86/J78bTv7m3YnEdie6xKFxnJW6E1mpOxH8Htp/v38rGq2HdIFD4zgr6YGupAeKP3wvRMOrHBpc85qVXLxXltftft/fPrJv/GB5JYsc
+    Gs6BWqY4Rl6jvGY5SThnNq9XlNdQC7+NVq4VUSY+xHUadigd7VAapyC6yKHhnL8NIY1U0CInCefM5vXWDWpWOmgoLzT5GEWLH7B/AFBLAwQUAAAAAAAAACEAfaMzpQkAAAAJAAAAEAAA
+    AHJlcG9ydC0xLnhtbC5zaWcwgm5vIHBsb3RQSwECFAMUAAAACAAAACEAAaXKzAACAAAKDwAADAAAAAAAAAAAAAAAgAEAAAAAcmVwb3J0LTEueG1sUEsBAhQDFAAAAAAAAAAhAH2jM6UJ
+    AAAACQAAABAAAAAAAAAAAAAAAIABKgIAAHJlcG9ydC0xLnhtbC5zaWdQSwUGAAAAAAIAAgB4AAAAYQIAAAAAUEsDBBQAAAAAAAAAIQBp+ws+FAAAABQAAAAKAAAAcmVhZG1lLnR4dE91
+    dCBvZiB0aGUgcmVnaXN0ZXIuUEsBAhQDFAAAAAAAAAAhAFzqYRDvAgAA7wIAABEAAAAAAAAAAAAAAIABAAAAAFJlc3BvbnNlLTgwLTEuWklQUEsBAhQDFAAAAAAAAAAhAGn7Cz4UAAAA
+    FAAAAAoAAAAAAAAAAAAAAIABHgMAAHJlYWRtZS50eHRQSwUGAAAAAAIAAgB3AAAAWgMAAAAA
+    """, options: .ignoreUnknownCharacters)!
+
+    @Test func onlyThePlotsOutOfABlockOfTheRegister() {
+        let found = PlotOutline.read(Self.sent)
+        #expect(found.map(\.name) == ["50:20:0010203:45", "50:20:0010203:46", "50:20:0010203:47"])
+        for (o, area) in zip(found, [1_200.0, 750, 600]) { #expect(abs(o.area - area) < 0.5, "\(o.name ?? "") \(o.area)") }
+    }
+
+    @Test func aBrokenArchiveIsNoWorseThanAnEmptyOne() {
+        let whole = [UInt8](Self.sent)
+        for n in stride(from: 0, to: whole.count, by: 7) { _ = PlotOutline.read(Data(whole[..<n])) }
+        for i in whole.indices { for flip in [UInt8(0xFF), 0x10] {
+            var bad = whole
+            bad[i] ^= flip
+            _ = PlotOutline.read(Data(bad))
+        } }
+    }
+
+    /// Some of the extracts have it so, and the parts others may walk over are
+    /// no plots of their own.
+    @Test func theOtherSpellingOfAnExtract() throws {
+        let row = grid.map { "<ordinate><x>\($0.0)</x><_y>\($0.1)</_y></ordinate>" }.joined()
+        let ring = "<entity_spatial><spatials_elements><spatial_element><ordinates>\(row)</ordinates></spatial_element></spatials_elements></entity_spatial>"
+        let o = try only("<extract_about_property_land><land_record><object><common_data><cad_number>1:2:3:4</cad_number></common_data></object><object_parts><object_part><contours><contour>\(ring)</contour></contours></object_part></object_parts><contours_location><contours><contour>\(ring)</contour></contours></contours_location></land_record></extract_about_property_land>")
+        holds(o)
+        #expect(o.name == "1:2:3:4")
+    }
+
     @Test func rowsCopiedOutOfAPaper() throws {
         holds(try only("№ X Y Mt\n" + grid.enumerated().map { "\($0 + 1) \($1.0) \($1.1) 0.10" }.joined(separator: "\n")))
         holds(try only(grid.enumerated().map { "н\($0 + 1);\(String($1.0).replacing(".", with: ","));\(String($1.1).replacing(".", with: ","));0,10" }.joined(separator: "\r\n")))

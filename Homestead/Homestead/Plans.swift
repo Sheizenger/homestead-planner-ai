@@ -209,14 +209,14 @@ struct ComparisonSheet: View {
             return Line(title: title, values: written, best: best)
         }
         return [
-            line(L("Food for the year"), figures.map(\.food.coverage), isMoreBetter: true, Format.percent),
+            line(L("Food for the year"), figures.map(\.food.coverage), isMoreBetter: true) { Format.percent($0) },
             line(L("Work in a week"), figures.map(\.labour.hoursPerWeek), isMoreBetter: false) { L("%@ h", Format.number($0)) },
             line(L("To build"), costs.map(\.constructionTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("To keep, a year"), costs.map(\.annualMaintenanceTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("Bills, a year"), bills.map(\.billUsd), isMoreBetter: false) { Format.money($0, in: currency) },
-            line(L("Own power"), figures.map(\.energy.coverage), isMoreBetter: true, Format.percent),
-            line(L("Beds, fields and trees"), figures.map(\.land.growing), isMoreBetter: nil, Format.area),
-            line(L("Open ground"), figures.map(\.land.open), isMoreBetter: nil, Format.area),
+            line(L("Own power"), figures.map(\.energy.coverage), isMoreBetter: true) { Format.percent($0) },
+            line(L("Beds, fields and trees"), figures.map(\.land.growing), isMoreBetter: nil) { Format.area($0) },
+            line(L("Open ground"), figures.map(\.land.open), isMoreBetter: nil) { Format.area($0) },
             line(L("Issues to look at"), variants.map { Double(model.warnings(for: $0.id).filter { $0.severity != .info }.count) }, isMoreBetter: false) { Format.number($0) },
         ]
     }

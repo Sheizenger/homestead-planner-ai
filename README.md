@@ -83,7 +83,8 @@ Norway, Estonia, Slovenia; North Carolina, Vermont, Massachusetts, Connecticut,
 New Jersey, Maine, Ohio, Wisconsin, North Dakota and Florida.
 
 Everywhere else the outline can come from a file: an extract from the Russian
-land register in XML, GeoJSON, KML, GPX, GML, or rows of coordinates. A paper
+land register or its plan of a block, in XML or the ZIP it came in, GeoJSON,
+KML, KMZ, GPX, GML, or rows of coordinates. A paper
 that gives a local grid has the shape right and says nothing of the place;
 drag the outline to where it lies.
 

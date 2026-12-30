@@ -1,6 +1,18 @@
 {
   "releases": [
     {
+      "version": "1.3.1",
+      "date": "2026-12-30",
+      "title": { "en": "Files from the Russian land register, checked against real ones", "ru": "Файлы ЕГРН, сверенные с настоящими" },
+      "added": [
+        { "en": "The ZIP an extract arrives in opens as it is, and so does a KMZ.", "ru": "Архив ZIP, в котором приходит выписка, открывается как есть, и KMZ тоже." },
+        { "en": "The plan of a whole cadastral block: find your plot in it by its number.", "ru": "Подходит и кадастровый план целого квартала: свой участок в нём ищется по номеру." }
+      ],
+      "fixed": [
+        { "en": "Boundaries of blocks, zones and districts in a file from the register were offered as plots, and so were holes in a plot. Some extracts were not read at all, or showed a number the plot had before.", "ru": "Границы кварталов, зон и районов из файла ЕГРН предлагались как участки, и вырезы внутри участка тоже. Некоторые выписки не читались совсем или показывали прежний номер участка." }
+      ]
+    },
+    {
       "version": "1.3.0",
       "date": "2026-12-29",
       "title": { "en": "Your plot as it is on paper", "ru": "Участок точно по документам" },
