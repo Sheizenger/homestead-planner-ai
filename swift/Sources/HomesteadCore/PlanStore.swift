@@ -29,6 +29,8 @@ public final class PlanStore {
     public let model: ProjectModel
     public private(set) var fileURL: URL?
     public private(set) var trouble: Trouble?
+    /// The plan open last could not be read, and is back as it was before.
+    @ObservationIgnored public private(set) var isRepaired = false
     private var history = EditHistory<PlanDocument>()
     /// `nil` when nothing is to be kept, as with an example.
     @ObservationIgnored private let place: Shelf?
@@ -58,8 +60,10 @@ public final class PlanStore {
             // Only an older version left a whole plan there.
             if let old = document, !old.variants.isEmpty {
                 if let library, (try? library.save(old)) != nil { try? FileManager.default.removeItem(at: place.sketch) }
-            } else if let id = place.defaults.string(forKey: Self.openKey).flatMap(UUID.init(uuidString:)), let last = library?.document(id) {
-                document = last
+            } else if let id = place.defaults.string(forKey: Self.openKey).flatMap(UUID.init(uuidString:)), let library {
+                // A spoilt file is not an empty plan.
+                if library.document(id) == nil, library.repair().contains(id) { isRepaired = true }
+                if let last = library.document(id) { document = last }
             }
         }
         hadPlans = document != nil
@@ -116,6 +120,16 @@ public final class PlanStore {
         replace(with: document)
         return true
     }
+
+    /// Back to how the plan on screen was, as a step like any other.
+    public func goBack(to version: PlanLibrary.Version, naming step: String) -> Bool {
+        guard var earlier = library?.document(version), earlier.id == model.document.id else { return false }
+        earlier.updatedAt = Date()
+        edit(step) { model.restore(earlier) }
+        return true
+    }
+
+    public var earlierVersions: [PlanLibrary.Version] { library?.versions(of: model.document.id) ?? [] }
 
     public func open(from url: URL) throws {
         let document = try PlanDocumentCodec.decode(Data(contentsOf: url))

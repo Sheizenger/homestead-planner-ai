@@ -84,9 +84,11 @@ public final class ProjectModel {
         )
     }
 
-    /// The work of a year on this plan.
-    public func jobs(for variantID: Variant.ID) -> [Year.Job] {
-        variant(variantID).map { Year.jobs(objects: $0.objects, plot: document.plot) } ?? []
+    /// The work of a year on this plan. Whether there is firewood to cut
+    /// depends on what heats best at the prices of `region`.
+    public func jobs(for variantID: Variant.ID, region: CostRegion? = nil) -> [Year.Job] {
+        let heating = document.brief.structuredInputs.heating ?? region.flatMap { utilities(for: variantID, region: $0)?.heat?.chosen.source }
+        return variant(variantID).map { Year.jobs(objects: $0.objects, plot: document.plot, heating: heating) } ?? []
     }
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {

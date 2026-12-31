@@ -898,6 +898,13 @@ const homestead = window.homestead = {
     if (options.hour !== undefined || options.month !== undefined) relight();
     draw();
   },
+  /// Whose plan this is, for a page that stands on its own.
+  about({ title, facts = [], note = '' }) {
+    const make = (tag, text, ...inner) => { const e = document.createElement(tag); if (text) e.textContent = text; e.append(...inner); return e; };
+    const box = $('about');
+    box.replaceChildren(make('h1', title), make('dl', '', ...facts.map(([name, value]) => make('div', '', make('dt', name), make('dd', value)))), make('p', note));
+    box.hidden = false;
+  },
   view(theta, phi, seconds = 0) { frame(theta, phi, seconds); },
   fit: () => setTop(state.top),
   top: (on = !state.top) => setTop(on),

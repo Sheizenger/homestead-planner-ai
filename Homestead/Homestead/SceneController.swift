@@ -28,7 +28,7 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     @ObservationIgnored var onDrop: (String, Point) -> Void = { _, _ in }
     @ObservationIgnored var onKey: (String) -> Void = { _ in }
 
-    @ObservationIgnored private var shown: ViewerPlan?
+    @ObservationIgnored private(set) var shown: ViewerPlan?
     @ObservationIgnored private var selected: String?
     @ObservationIgnored private var warned: [String] = []
     @ObservationIgnored private var restarts = 0
@@ -138,9 +138,8 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         (try? JSONEncoder().encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "null"
     }
 
-    private func greet() {
-        isReady = true
-        failure = nil
+    /// What the page is told before any plan: its words and its units.
+    static func options(editable: Bool) -> String {
         let words: [String: String] = [
             "north": L("Turn north up"), "fit": L("Fit the plot"), "top": L("From above"), "names": L("Names"), "tape": L("Measure"),
             "locked": L("Locked"), "drag": L("Drag to move"), "under": L("Under the ground"), "cut": L("Section"),
@@ -148,7 +147,14 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
             "frozen": L("Ground here may never thaw all through. Pipes need a calculation of their own."), "deep": L("deep"),
             "pumped": L("Needs a pump: too far to run downhill"), "m": Format.lengthUnit, "m2": Format.areaUnit, "mm": L("mm"),
         ]
-        run("homestead.setOptions({ editable: true, perMetre: \(Format.lengthFactor), strings: \(literal(words)) })")
+        let json = (try? JSONEncoder().encode(words)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        return "{ editable: \(editable), perMetre: \(Format.lengthFactor), strings: \(json) }"
+    }
+
+    private func greet() {
+        isReady = true
+        failure = nil
+        run("homestead.setOptions(\(Self.options(editable: true)))")
         sendPlan()
         if startsUnderground { showUnderground() }
         run("homestead.setWarnings(\(literal(warned)))")
@@ -200,6 +206,13 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         } else {
             load(in: webView)
         }
+    }
+
+    /// Nothing but the page itself: a file let go over the plan would
+    /// otherwise open in its place.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        return (url.isFileURL && url.lastPathComponent == "SceneViewer.html") || url.absoluteString == "about:blank" ? .allow : .cancel
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

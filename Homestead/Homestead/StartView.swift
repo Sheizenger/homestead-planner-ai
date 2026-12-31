@@ -12,7 +12,7 @@ import HomesteadCore
 struct StartView: View {
     @Bindable var workspace: Workspace
     @State private var reading = BriefText.Reading()
-    @State private var kept: [PlanLibrary.Entry] = []
+    @State private var kept = KeptPlans.Contents()
     @FocusState private var isWriting: Bool
 
     var body: some View {
@@ -69,7 +69,7 @@ struct StartView: View {
                         land(L("Any shape"), L("Draw the outline corner by corner, by the lengths in the papers."), "skew") { workspace.chooseLand(on: .paper) }
                     }
 
-                    if !kept.isEmpty { KeptPlans(workspace: workspace, entries: $kept) }
+                    if !kept.isEmpty { KeptPlans(workspace: workspace, contents: $kept) }
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text(L("Or start from one of these"))

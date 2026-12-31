@@ -187,6 +187,26 @@
         }
       }
     },
+    "%@ objects": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Объектов: %@"
+          }
+        }
+      }
+    },
+    "%@ of a year’s calories for people here: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ калорий на год; людей: %@"
+          }
+        }
+      }
+    },
     "%@ of house need about %@ kWh of heat a year, and %@ kW on the coldest days.": {
       "localizations": {
         "ru": {
@@ -234,6 +254,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чтобы жить со своей земли (человек: %lld), нужно около %@ м². Здесь не хватает %@ м²."
+          }
+        }
+      }
+    },
+    "3D page for any browser…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D-страница для любого браузера…"
           }
         }
       }
@@ -289,6 +319,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дом, огород и несколько кур"
+          }
+        }
+      }
+    },
+    "A newer version of Homestead made it. Update the app to open it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Его сохранила более новая версия Homestead. Обновите приложение, чтобы открыть."
           }
         }
       }
@@ -1451,6 +1491,16 @@
         }
       }
     },
+    "Check the heating before winter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить отопление перед зимой"
+          }
+        }
+      }
+    },
     "Chelyabinsk": {
       "extractionState": "manual",
       "localizations": {
@@ -1785,6 +1835,16 @@
         }
       }
     },
+    "Couldn’t put that plan back": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось вернуть план"
+          }
+        }
+      }
+    },
     "Couldn’t save": {
       "extractionState": "manual",
       "localizations": {
@@ -1930,26 +1990,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Удалить этот план"
-          }
-        }
-      }
-    },
-    "Delete “%@”?": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить «%@»?"
-          }
-        }
-      }
-    },
-    "Delete…": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Удалить…"
           }
         }
       }
@@ -2190,6 +2230,26 @@
         }
       }
     },
+    "Earlier Versions…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежние версии…"
+          }
+        }
+      }
+    },
+    "Earlier versions": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежние версии"
+          }
+        }
+      }
+    },
     "East": {
       "extractionState": "manual",
       "localizations": {
@@ -2287,6 +2347,26 @@
         }
       }
     },
+    "Export 3D Page…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт 3D-страницы…"
+          }
+        }
+      }
+    },
+    "Export Calendar…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт календаря…"
+          }
+        }
+      }
+    },
     "Export Drawing (DXF)…": {
       "localizations": {
         "ru": {
@@ -2315,6 +2395,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Экспорт отчёта…"
+          }
+        }
+      }
+    },
+    "Export Spreadsheet…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экспорт таблицы…"
           }
         }
       }
@@ -2690,6 +2780,16 @@
         }
       }
     },
+    "From": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С"
+          }
+        }
+      }
+    },
     "From above": {
       "extractionState": "manual",
       "localizations": {
@@ -2871,6 +2971,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Германия"
+          }
+        }
+      }
+    },
+    "Go back to an earlier version": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуться к прежней версии"
           }
         }
       }
@@ -3251,6 +3361,16 @@
         }
       }
     },
+    "How this plan was after each sitting. Going back is a step you can undo.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каким план был после каждой работы над ним. Возврат можно отменить."
+          }
+        }
+      }
+    },
     "In your own words": {
       "extractionState": "manual",
       "localizations": {
@@ -3327,16 +3447,6 @@
         }
       }
     },
-    "It can’t be brought back. Files you saved elsewhere stay.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вернуть его будет нельзя. Файлы, которые вы сохранили сами, останутся."
-          }
-        }
-      }
-    },
     "It is": {
       "localizations": {
         "ru": {
@@ -3347,13 +3457,12 @@
         }
       }
     },
-    "It may not be a homestead plan, or it was made by a newer version.": {
-      "extractionState": "manual",
+    "It is not a homestead plan, or the file is damaged.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Возможно, это не план участка или он создан в более новой версии."
+            "value": "Это не план участка, или файл повреждён."
           }
         }
       }
@@ -3472,6 +3581,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Окот, начинается молоко"
+          }
+        }
+      }
+    },
+    "Kilocalories": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Килокалорий"
+          }
+        }
+      }
+    },
+    "Kilograms a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Килограммов в год"
           }
         }
       }
@@ -3656,6 +3785,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отдых"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Длина"
           }
         }
       }
@@ -3893,6 +4032,16 @@
         }
       }
     },
+    "Made, kWh": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выработано, кВт·ч"
+          }
+        }
+      }
+    },
     "Madrid": {
       "extractionState": "manual",
       "localizations": {
@@ -4126,6 +4275,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Уже отложено"
+          }
+        }
+      }
+    },
+    "Month": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Месяц"
           }
         }
       }
@@ -4485,6 +4644,16 @@
         }
       }
     },
+    "No earlier versions yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прежних версий пока нет"
+          }
+        }
+      }
+    },
     "No fence": {
       "extractionState": "manual",
       "localizations": {
@@ -4622,6 +4791,16 @@
         }
       }
     },
+    "Note": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Примечание"
+          }
+        }
+      }
+    },
     "Nothing has been changed yet.": {
       "localizations": {
         "ru": {
@@ -4649,6 +4828,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ничего не удалось распознать. Назовите, что нужно: теплица, козы, баня…"
+          }
+        }
+      }
+    },
+    "Nothing on this plan has a season.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этом плане нет сезонных дел."
           }
         }
       }
@@ -4681,6 +4870,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Съедобного здесь пока ничего нет."
+          }
+        }
+      }
+    },
+    "Nothing to put in a calendar": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нечего записать в календарь"
           }
         }
       }
@@ -4830,6 +5029,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Один"
+          }
+        }
+      }
+    },
+    "One is put by whenever you come back to a plan after a break, and every hour while you work.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия сохраняется, когда вы возвращаетесь к плану после перерыва, и каждый час во время работы."
           }
         }
       }
@@ -5011,6 +5220,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Своего электричества станет не %@ годового расхода, а %@."
+          }
+        }
+      }
+    },
+    "Own, kWh": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своё, кВт·ч"
           }
         }
       }
@@ -5359,6 +5578,16 @@
         }
       }
     },
+    "Plans here that can’t be read: %lld. They are left as they are; a newer version may have made them.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не читается планов: %lld. Они оставлены как есть; возможно, их сохранила более новая версия."
+          }
+        }
+      }
+    },
     "Plans made so far": {
       "extractionState": "manual",
       "localizations": {
@@ -5553,6 +5782,16 @@
         }
       }
     },
+    "Price": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цена"
+          }
+        }
+      }
+    },
     "Prices in": {
       "extractionState": "manual",
       "localizations": {
@@ -5623,6 +5862,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Насос далеко от бака."
+          }
+        }
+      }
+    },
+    "Put back": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть"
           }
         }
       }
@@ -5740,6 +5989,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Узнаём холмы, дороги, лес и погоду этого места…"
+          }
+        }
+      }
+    },
+    "Recently deleted (%lld)": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Недавно удалённые (%lld)"
           }
         }
       }
@@ -6325,6 +6584,16 @@
         }
       }
     },
+    "Show in Finder": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать в Finder"
+          }
+        }
+      }
+    },
     "Show it all": {
       "localizations": {
         "ru": {
@@ -6668,6 +6937,26 @@
         }
       }
     },
+    "Spreadsheet of figures…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Таблица с цифрами…"
+          }
+        }
+      }
+    },
+    "Stage": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этап"
+          }
+        }
+      }
+    },
     "Stage %lld of %lld": {
       "localizations": {
         "ru": {
@@ -6955,6 +7244,16 @@
         }
       }
     },
+    "Take this version": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуться к этой"
+          }
+        }
+      }
+    },
     "Taken away: %@.": {
       "localizations": {
         "ru": {
@@ -7202,6 +7501,16 @@
         }
       }
     },
+    "The last plan could not be read. This is how it was a little earlier.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Последний план не прочитался. Это он же, каким был немного раньше."
+          }
+        }
+      }
+    },
     "The map shows buildings on the plot, and they are on the plan: %lld. Select one to say what it is, or that it isn’t there.": {
       "localizations": {
         "ru": {
@@ -7409,6 +7718,16 @@
         }
       }
     },
+    "The year for a calendar…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дела года для календаря…"
+          }
+        }
+      }
+    },
     "There is money for it now": {
       "localizations": {
         "ru": {
@@ -7523,6 +7842,16 @@
         }
       }
     },
+    "To the boundary": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До границы"
+          }
+        }
+      }
+    },
     "Tomatoes & cucumbers": {
       "extractionState": "manual",
       "localizations": {
@@ -7600,6 +7929,16 @@
         }
       }
     },
+    "Total": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Итого"
+          }
+        }
+      }
+    },
     "Total to build": {
       "extractionState": "manual",
       "localizations": {
@@ -7628,6 +7967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Повернуть вид"
+          }
+        }
+      }
+    },
+    "Turn it, come nearer, look under the ground. A guide, not a permit.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поверните, приблизьте, загляните под землю. Это ориентир, а не разрешение на стройку."
           }
         }
       }
@@ -7847,6 +8196,26 @@
         }
       }
     },
+    "Until": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По"
+          }
+        }
+      }
+    },
+    "Until %@ %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До %@ %@"
+          }
+        }
+      }
+    },
     "Until a town is chosen the winter is an average one.": {
       "localizations": {
         "ru": {
@@ -7875,6 +8244,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Расход за год"
+          }
+        }
+      }
+    },
+    "Used, kWh": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Израсходовано, кВт·ч"
           }
         }
       }
@@ -8164,6 +8543,16 @@
         }
       }
     },
+    "What": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что"
+          }
+        }
+      }
+    },
     "What draws the most": {
       "extractionState": "manual",
       "localizations": {
@@ -8171,6 +8560,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что потребляет больше всего"
+          }
+        }
+      }
+    },
+    "What is on it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что на участке"
+          }
+        }
+      }
+    },
+    "What it gives and what it takes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что даёт и чего требует"
           }
         }
       }
@@ -8544,6 +8953,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отдалить"
+          }
+        }
+      }
+    },
+    "a week": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в неделю"
           }
         }
       }
@@ -9089,6 +9508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось сохранить «%@»"
+          }
+        }
+      }
+    },
+    "“%@” is deleted. It can be put back for a month.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» удалён. Месяц его можно вернуть."
           }
         }
       }

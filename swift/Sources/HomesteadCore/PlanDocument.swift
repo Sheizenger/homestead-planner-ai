@@ -207,7 +207,13 @@ public enum PlanDocumentCodec {
         try encoder().encode(document)
     }
 
+    /// Refuses what a later version wrote: read as far as it is understood and
+    /// saved again, it would lose the rest without a word.
     public static func decode(_ data: Data) throws -> PlanDocument {
-        try decoder().decode(PlanDocument.self, from: data)
+        struct Head: Decodable { var schemaVersion: Int }
+        if let head = try? decoder().decode(Head.self, from: data), head.schemaVersion > PlanDocument.currentSchemaVersion { throw NewerVersion() }
+        return try decoder().decode(PlanDocument.self, from: data)
     }
+
+    public struct NewerVersion: Error {}
 }

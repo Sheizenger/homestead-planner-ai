@@ -41,6 +41,8 @@ final class Workspace {
     var selectedWarningID: String?
     /// What is being written on the start screen, for either of its buttons.
     var words = ""
+    /// The list of how this plan was before is open.
+    var showsVersions = false
     var mode: PlanningMode = .beautyBalanced
     var panel: Panel = .overview
     var showsInspector = true
@@ -79,6 +81,7 @@ final class Workspace {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak store = self.store] _ in
             MainActor.assumeIsolated { _ = store?.writeDraft() }
         }
+        if store.isRepaired { Task { say(L("The last plan could not be read. This is how it was a little earlier."), symbol: "exclamationmark.triangle") } }
         if isDemo {
             let name = UserDefaults.standard.string(forKey: "template") ?? ""
             if name != "none" { start(from: PlanTemplate(rawValue: name) ?? .riverside) }
@@ -598,16 +601,21 @@ final class Workspace {
         settleIn()
     }
 
-    /// Asks first: a plan kept here has nowhere else to come back from.
-    func forget(_ entry: PlanLibrary.Entry) -> Bool {
-        let alert = NSAlert()
-        alert.messageText = L("Delete “%@”?", entry.name)
-        alert.informativeText = L("It can’t be brought back. Files you saved elsewhere stay.")
-        alert.addButton(withTitle: L("Delete")).hasDestructiveAction = true
-        alert.addButton(withTitle: L("Cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return false }
-        do { try store.library?.delete(entry.id) } catch { self.alert(L("Couldn’t delete that plan"), error.localizedDescription); return false }
-        return true
+    /// To be had back for a month, so nothing is asked.
+    func forget(_ entry: PlanLibrary.Entry) {
+        do {
+            try store.library?.delete(entry.id)
+            say(L("“%@” is deleted. It can be put back for a month.", entry.name), symbol: "trash")
+        } catch { alert(L("Couldn’t delete that plan"), error.localizedDescription) }
+    }
+
+    func putBack(_ entry: PlanLibrary.Entry) {
+        do { try store.library?.restore(entry.id) } catch { alert(L("Couldn’t put that plan back"), error.localizedDescription) }
+    }
+
+    func goBack(to version: PlanLibrary.Version) {
+        guard store.goBack(to: version, naming: L("Go back to an earlier version")) else { return alert(L("Couldn’t open that plan"), "") }
+        settleIn()
     }
 
     func renameDocument(to name: String) {
@@ -618,20 +626,30 @@ final class Workspace {
 
     func openPlan() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.json]
-        guard panel.runModal() == .OK, let url = panel.url, putAway() else { return }
+        panel.allowedContentTypes = [.homestead, .json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        open(file: url)
+    }
+
+    /// Chosen in the panel, or double-clicked in the Finder.
+    func open(file url: URL) {
+        guard url.isFileURL, putAway() else { return }
         do {
             try store.open(from: url)
+            words = ""
             settleIn()
+            NSDocumentController.shared.noteNewRecentDocumentURL(url)
+        } catch is PlanDocumentCodec.NewerVersion {
+            alert(L("Couldn’t open that plan"), L("A newer version of Homestead made it. Update the app to open it."))
         } catch {
-            alert(L("Couldn’t open that plan"), L("It may not be a homestead plan, or it was made by a newer version."))
+            alert(L("Couldn’t open that plan"), L("It is not a homestead plan, or the file is damaged."))
         }
     }
 
     @discardableResult
     func savePlan(asking: Bool) -> Bool {
         var destination = asking ? nil : store.fileURL
-        if destination == nil { destination = chooseFile(named: model.document.name + ".homestead.json", type: .json) }
+        if destination == nil { destination = chooseFile(named: model.document.name + ".homestead", type: .homestead) }
         guard let destination else { return false }
         do { try store.save(to: destination) } catch { alert(L("Couldn’t save"), error.localizedDescription); return false }
         return true
@@ -665,6 +683,40 @@ final class Workspace {
         write(Data(DXF.text(plot: model.document.plot, variant: variant, label: { L($0) }).utf8), to: url)
     }
 
+    /// To look at in any browser, for whoever has no Homestead.
+    func exportPage(region: CostRegion, currency: CurrencyCode) {
+        guard let variant, let shown = scene.shown, let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
+              let viewer = Bundle.main.url(forResource: "SceneViewer", withExtension: "html").flatMap({ try? String(contentsOf: $0, encoding: .utf8) }),
+              let url = chooseFile(named: model.document.name + ".html", type: .html) else { return }
+        let about = PlanPage.About(title: model.document.name, facts: [
+            [L("Plot"), Format.acreage(Polygon.area(model.document.plot.boundary))],
+            [L("To build"), Format.money(cost.constructionTotalUsd, in: currency)],
+            [L("Food"), Format.percent(figures.food.coverage)],
+            [L("Work"), L("%@ h", Format.number(figures.labour.hoursPerWeek)) + " " + L("a week")],
+        ], note: L("Turn it, come nearer, look under the ground. A guide, not a permit."))
+        guard let page = PlanPage.html(viewer: viewer, plan: shown, options: SceneController.options(editable: false), about: about, language: Release.language) else { return alert(L("Couldn’t export"), "") }
+        write(Data(page.utf8), to: url)
+    }
+
+    func exportSpreadsheet(region: CostRegion, currency: CurrencyCode) {
+        guard let variant, let type = UTType(filenameExtension: "xlsx"), let url = chooseFile(named: model.document.name + ".xlsx", type: type) else { return }
+        let style = PlanTables.Style(
+            word: { L($0) }, length: (Format.lengthFactor, Format.lengthUnit), area: (Format.areaFactor, Format.areaUnit), currency: currency,
+            fence: { MaterialNames.fence($0) }, path: { MaterialNames.path($0.group) }, months: Calendar.current.standaloneMonthSymbols
+        )
+        guard let data = PlanTables.spreadsheet(of: model, plan: variant.id, region: region, style: style) else { return alert(L("Couldn’t export"), "") }
+        write(data, to: url)
+    }
+
+    /// When to sow, prune and mow, for the calendar on the telephone.
+    func exportCalendar(region: CostRegion) {
+        guard let variant, let type = UTType(filenameExtension: "ics") else { return }
+        let jobs = model.jobs(for: variant.id, region: region), months = Calendar.current.monthSymbols
+        guard !jobs.isEmpty else { return alert(L("Nothing to put in a calendar"), L("Nothing on this plan has a season.")) }
+        guard let url = chooseFile(named: model.document.name + ".ics", type: type) else { return }
+        write(Data(Calendars.file(jobs: jobs, plan: model.document.id, title: { L($0.title) }, until: { L("Until %@ %@", "\($1)", months[$0]) }).utf8), to: url)
+    }
+
     private func write(_ data: Data, to url: URL) {
         do {
             try data.write(to: url, options: .atomic)
@@ -687,4 +739,9 @@ final class Workspace {
         alert.informativeText = detail
         alert.runModal()
     }
+}
+
+extension UTType {
+    /// A plan in a file of its own.
+    static let homestead = UTType(exportedAs: "io.github.sheizenger.homestead.plan", conformingTo: .json)
 }

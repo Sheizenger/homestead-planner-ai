@@ -145,6 +145,7 @@ struct ObjectEditor: View {
 struct OverviewPanel: View {
     let workspace: Workspace
     let variant: Variant
+    @AppStorage("costRegion") private var costRegion = CostChoice.regionID
 
     var body: some View {
         if let figures = workspace.model.statistics(for: variant.id) {
@@ -158,7 +159,7 @@ struct OverviewPanel: View {
                 water(figures.water)
                 work(figures.labour)
                 ObjectList(workspace: workspace, variant: variant)
-                Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id), plot: workspace.model.document.plot) { workspace.scene.show(month: $0) } }
+                Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id, region: CostChoice.region(costRegion)), plot: workspace.model.document.plot) { workspace.scene.show(month: $0) } }
                 Text(L("Planning averages for a mature garden in an ordinary year. A real one can fall a third either side."))
                     .font(.caption)
                     .foregroundStyle(.secondary)

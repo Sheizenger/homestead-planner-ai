@@ -63,34 +63,82 @@ struct PlanThumbnail: View {
 
 /// The plans kept here, on the start screen.
 struct KeptPlans: View {
+    nonisolated struct Contents: Sendable {
+        var entries: [PlanLibrary.Entry] = []
+        var deleted: [PlanLibrary.Entry] = []
+        var unreadable: [URL] = []
+        var isEmpty: Bool { entries.isEmpty && deleted.isEmpty && unreadable.isEmpty }
+    }
+
     let workspace: Workspace
-    @Binding var entries: [PlanLibrary.Entry]
+    @Binding var contents: Contents
     @State private var showsAll = false
+    @State private var showsDeleted = false
 
     private static let few = 6
+    private static let columns = [GridItem(.adaptive(minimum: 170), spacing: 12)]
 
     var body: some View {
+        let entries = contents.entries
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(L("Your plans")).font(.headline)
-                Spacer()
-                if entries.count > Self.few { Button(showsAll ? L("Fewer") : L("All (%lld)", entries.count)) { showsAll.toggle() }.buttonStyle(.link) }
+            if !entries.isEmpty {
+                HStack {
+                    Text(L("Your plans")).font(.headline)
+                    Spacer()
+                    if entries.count > Self.few { Button(showsAll ? L("Fewer") : L("All (%lld)", entries.count)) { showsAll.toggle() }.buttonStyle(.link) }
+                }
+                LazyVGrid(columns: Self.columns, spacing: 12) {
+                    ForEach(showsAll ? entries : Array(entries.prefix(Self.few))) { entry in
+                        Button { workspace.open(entry.id) } label: { card(entry) }
+                            .buttonStyle(.plain)
+                            .contextMenu {
+                                Button(L("Open")) { workspace.open(entry.id) }
+                                Button(L("Delete"), role: .destructive) { workspace.forget(entry); again() }
+                            }
+                    }
+                }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 12)], spacing: 12) {
-                ForEach(showsAll ? entries : Array(entries.prefix(Self.few))) { entry in
-                    Button { workspace.open(entry.id) } label: { card(entry) }
-                        .buttonStyle(.plain)
-                        .contextMenu {
-                            Button(L("Open")) { workspace.open(entry.id) }
-                            Button(L("Delete…"), role: .destructive) { if workspace.forget(entry) { entries.removeAll { $0.id == entry.id } } }
+            if !contents.unreadable.isEmpty {
+                HStack(alignment: .firstTextBaseline) {
+                    Label(L("Plans here that can’t be read: %lld. They are left as they are; a newer version may have made them.", contents.unreadable.count), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting(contents.unreadable) }.buttonStyle(.link)
+                }
+                .font(.callout)
+            }
+            if !contents.deleted.isEmpty {
+                Button { showsDeleted.toggle() } label: {
+                    Label(L("Recently deleted (%lld)", contents.deleted.count), systemImage: showsDeleted ? "chevron.down" : "chevron.right")
+                }
+                .buttonStyle(.plain).font(.callout).foregroundStyle(.secondary)
+                if showsDeleted {
+                    LazyVGrid(columns: Self.columns, spacing: 12) {
+                        ForEach(contents.deleted) { entry in
+                            Button { workspace.putBack(entry); again() } label: {
+                                card(entry).opacity(0.6).overlay(alignment: .topTrailing) {
+                                    Label(L("Put back"), systemImage: "arrow.uturn.backward").font(.caption).padding(.horizontal, 8).padding(.vertical, 4)
+                                        .background(.regularMaterial, in: .capsule).padding(14)
+                                }
+                            }
+                            .buttonStyle(.plain)
                         }
+                    }
                 }
             }
         }
     }
 
-    nonisolated static func read(_ library: PlanLibrary) async -> [PlanLibrary.Entry] {
-        await Task.detached(priority: .userInitiated) { library.entries() }.value
+    private func again() {
+        guard let library = workspace.store.library else { return }
+        Task { contents = await Self.read(library) }
+    }
+
+    nonisolated static func read(_ library: PlanLibrary) async -> Contents {
+        await Task.detached(priority: .userInitiated) {
+            library.repair()
+            return Contents(entries: library.entries(), deleted: library.deleted(), unreadable: library.unreadable())
+        }.value
     }
 
     private func card(_ entry: PlanLibrary.Entry) -> some View {
@@ -109,6 +157,63 @@ struct KeptPlans: View {
         .contentShape(.rect(cornerRadius: 14))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// How the plan on screen was before, each to go back to.
+struct VersionsSheet: View {
+    let workspace: Workspace
+    @Environment(\.dismiss) private var dismiss
+    @State private var versions: [Seen]?
+
+    nonisolated private struct Seen: Identifiable, Sendable {
+        let version: PlanLibrary.Version
+        let plot: Plot
+        let variant: Variant
+        var id: URL { version.id }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Earlier versions")).font(.title2).fontWeight(.semibold)
+                    Text(L("How this plan was after each sitting. Going back is a step you can undo.")).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(L("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+            .padding(18)
+            Divider()
+            if let versions, !versions.isEmpty {
+                List(versions) { seen in
+                    HStack(spacing: 14) {
+                        PlanThumbnail(plot: seen.plot, variant: seen.variant).frame(width: 110, height: 78).background(Color.primary.opacity(0.04), in: .rect(cornerRadius: 8))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(seen.version.date, format: .dateTime.day().month(.wide).hour().minute()).font(.headline)
+                            Text(L("%@ objects", Format.number(Double(seen.variant.objects.count))) + " · " + Format.acreage(Polygon.area(seen.plot.boundary))).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button(L("Take this version")) { workspace.goBack(to: seen.version); dismiss() }
+                    }
+                    .padding(.vertical, 4)
+                }
+            } else if versions != nil {
+                ContentUnavailableView(L("No earlier versions yet"), systemImage: "clock.arrow.circlepath", description: Text(L("One is put by whenever you come back to a plan after a break, and every hour while you work.")))
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .frame(width: 620, height: 520)
+        .task {
+            let kept = workspace.store.earlierVersions, library = workspace.store.library
+            versions = await Task.detached(priority: .userInitiated) {
+                kept.compactMap { version in
+                    guard let document = library?.document(version), let variant = document.variants.first(where: { $0.id == document.activeVariantID }) ?? document.variants.first else { return nil }
+                    return Seen(version: version, plot: document.plot, variant: variant)
+                }
+            }.value
+        }
     }
 }
 

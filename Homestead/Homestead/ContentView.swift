@@ -235,7 +235,10 @@ struct ContentView: View {
                 Button(L("Report with figures…")) {
                     workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
                 }
+                Button(L("3D page for any browser…")) { workspace.exportPage(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd) }
+                Button(L("Spreadsheet of figures…")) { workspace.exportSpreadsheet(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd) }
                 Button(L("Drawing for CAD (DXF)…")) { workspace.exportDrawing() }
+                Button(L("The year for a calendar…")) { workspace.exportCalendar(region: CostChoice.region(costRegion)) }
             } label: {
                 Label(L("Export"), systemImage: "square.and.arrow.up")
             }

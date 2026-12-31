@@ -146,14 +146,22 @@ async function run(browser, file) {
   const words = () => tell(() => [...document.querySelectorAll('.length')].map((t) => t.textContent));
   await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); window.sent = []; }, plan);
   await tell((id) => homestead.select(id), movable.id); await redraw();
-  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowUp'); await redraw();
-  const clear = await words();
+  // In one breath: how long a machine takes from one tap to the next is not
+  // what this is about.
+  const clear = await tell(() => {
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowUp']) window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    return [...document.querySelectorAll('.length')].map((t) => t.textContent);
+  });
   check(`${tag}: how far the rest is shows meanwhile`, clear.length >= 2 && clear.length <= 4 && clear.every((t) => /^\d+(\.\d)? m$/.test(t)), clear.join(', '));
   await page.waitForFunction(() => window.sent.some((m) => m.type === 'move'), null, { timeout: 5000 });
   const steps = await tell(() => window.sent.filter((m) => m.type === 'move'));
   check(`${tag}: three taps on the arrows are one move`, steps.length === 1 && Math.abs(steps[0].x - movable.x - 1) < 1e-6 && Math.abs(steps[0].y - movable.y + 0.5) < 1e-6, JSON.stringify(steps));
   await redraw();
   check(`${tag}: and then the figures go`, !(await words()).length);
+  await tell(() => { window.sent = []; });
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForFunction(() => window.sent.some((m) => m.type === 'move'), null, { timeout: 5000 });
+  check(`${tag}: and a real key does the same`, Math.abs((await last('move')).x - movable.x - 0.5) < 1e-6, JSON.stringify(await last('move')));
 
   // By a corner: larger on that side, the corner across staying put.
   await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); window.sent = []; }, plan);
@@ -167,6 +175,16 @@ async function run(browser, file) {
   check(`${tag}: a corner pulled makes it larger`, larger?.id === movable.id && larger.w > movable.w && larger.d > movable.d && [larger.w, larger.d].every((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6), JSON.stringify(larger));
   check(`${tag}: and the corner across stays`, larger && across(larger).every((v, i) => Math.abs(v - across(movable)[i]) < 1e-6));
   await tell((id) => { homestead.select(id); window.sent = []; }, movable.id); await redraw();
+
+  // On a page of its own it says whose plan it is, and cannot be changed.
+  const alone = await tell((id) => {
+    const wasShown = !document.getElementById('about').hidden;
+    homestead.setOptions({ editable: false }); homestead.about({ title: '<b>Ours</b>', facts: [['Food', '50 %']], note: 'Note' }); homestead.select(id); homestead.freeze(true);
+    const box = document.getElementById('about'), out = { wasShown, text: box.innerText, tags: box.querySelectorAll('b').length, corners: [...document.querySelectorAll('.corner')].filter((c) => !c.hidden).length };
+    box.hidden = true; homestead.setOptions({ editable: true });
+    return out;
+  }, movable.id);
+  check(`${tag}: a page of its own names the plan and leaves it alone`, !alone.wasShown && alone.text.includes('<b>Ours</b>') && alone.text.includes('50 %') && !alone.tags && !alone.corners, JSON.stringify(alone));
 
   // With the tape: from one click to the next, and no thing selected by it.
   // Along a wall in the middle of the view, clear of the tools at its edge.

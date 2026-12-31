@@ -52,6 +52,12 @@ struct YearTests {
     }
 
     @Test func nothingIsGrownWhereItNeverThaws() {
+        // Nobody cuts firewood for a house on gas, unless something else burns it.
+        let house = [object("house", 5, 5)], fire = "Cut and stack firewood"
+        #expect(Year.jobs(objects: house, plot: plot(moscow), heating: .wood).contains { $0.title == fire })
+        #expect(!Year.jobs(objects: house, plot: plot(moscow), heating: .gas).contains { $0.title == fire })
+        #expect(Year.jobs(objects: house + [object("banya", 30, 5)], plot: plot(moscow), heating: .gas).contains { $0.title == fire })
+        #expect(!Year.jobs(objects: house, plot: plot(moscow), heating: .electric).contains { $0.title.contains("chimney") })
         #expect(Year.jobs(objects: [object("vegetable-area", 5, 5)], plot: plot(Array(repeating: -5, count: 12))).isEmpty)
         #expect(Year.growingDays(of: plot(Array(repeating: -5, count: 12))) == nil)
     }

@@ -124,6 +124,38 @@ final class ButtonTests: XCTestCase {
         XCTAssert(selected.waitForNonExistence(timeout: 10), "the arrows did not move it")
     }
 
+    /// Out to a file of its own and back: the steps taken since are not there.
+    func testSavingAndOpening() {
+        open("family")
+        waitForPlan()
+        let folder = "/tmp/homestead-\(UUID().uuidString.prefix(8))"
+        XCTAssertNoThrow(try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true))
+        app.typeKey("s", modifierFlags: [.command, .shift])
+        Thread.sleep(forTimeInterval: 3)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        Thread.sleep(forTimeInterval: 2)
+        app.typeText(folder + "\n")
+        Thread.sleep(forTimeInterval: 2)
+        app.typeKey(.return, modifierFlags: [])
+        Thread.sleep(forTimeInterval: 3)
+        let saved = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
+        XCTAssertEqual(saved.count, 1, "nothing was saved")
+        guard let name = saved.first else { return }
+        XCTAssert(name.hasSuffix(".homestead"), name)
+        openPalette(for: "shed\n")
+        XCTAssert(app.buttons["Undo"].firstMatch.isEnabled)
+        app.typeKey("o", modifierFlags: .command)
+        Thread.sleep(forTimeInterval: 3)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        Thread.sleep(forTimeInterval: 2)
+        app.typeText(folder + "/" + name + "\n")
+        Thread.sleep(forTimeInterval: 2)
+        app.typeKey(.return, modifierFlags: [])
+        let isBack = expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: app.buttons["Undo"].firstMatch)
+        wait(for: [isBack], timeout: 15)
+        XCTAssert(app.buttons["Overview"].exists || app.radioButtons["Overview"].firstMatch.exists)
+    }
+
     func testAPlotDrawnCornerByCorner() {
         open("family", "-sheet", "paper")
         let sheet = app.sheets.firstMatch
@@ -178,8 +210,8 @@ final class ButtonTests: XCTestCase {
         XCTAssert(app.radioButtons["Overview"].firstMatch.waitForNonExistence(timeout: 10))
         app.typeKey("i", modifierFlags: [.command, .option])
         XCTAssert(app.radioButtons["Overview"].firstMatch.waitForExistence(timeout: 10))
-        app.typeKey("?", modifierFlags: .command)
-        XCTAssert(app.windows["Keys and Gestures"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("/", modifierFlags: .command)
+        XCTAssert(app.staticTexts["Looking round"].firstMatch.waitForExistence(timeout: 10))
         app.typeKey("w", modifierFlags: .command)
         app.typeKey("k", modifierFlags: .command)
         XCTAssert(app.sheets.firstMatch.waitForExistence(timeout: 10))

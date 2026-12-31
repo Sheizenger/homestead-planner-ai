@@ -51,6 +51,7 @@ struct LocalisationTests {
         all.formUnion(Year.titles + HeatSource.allCases.map(\.label) + ["Heating"])
         all.formUnion(ServiceKind.allCases.map(\.label) + ["Pipes & cables", "Street"])
         all.formUnion(Place.all.map(\.name))
+        all.formUnion(PlanTables.Word.allCases.map(\.rawValue))
         for region in RegulatoryRegion.allCases {
             all.formUnion(Constraints.all(for: region).map(\.message))
             all.formUnion(Constraints.boundarySetbacks(for: region).map(\.message))

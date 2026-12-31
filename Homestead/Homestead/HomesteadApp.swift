@@ -19,6 +19,8 @@ struct HomesteadApp: App {
         Window(L("Homestead"), id: "main") {
             ContentView(workspace: workspace)
                 .tint(Theme.accent)
+                .onOpenURL { workspace.open(file: $0) }
+                .sheet(isPresented: $workspace.showsVersions) { VersionsSheet(workspace: workspace) }
         }
         .defaultSize(width: 1_440, height: 900)
         .windowToolbarStyle(.unified)
@@ -47,16 +49,20 @@ struct HomesteadApp: App {
             Button(L("Save")) { workspace.savePlan(asking: false) }.keyboardShortcut("s")
             Button(L("Save As…")) { workspace.savePlan(asking: true) }.keyboardShortcut("s", modifiers: [.command, .shift])
             Button(L("Rename Homestead…")) { workspace.isRenamingDocument = true }.disabled(workspace.variant == nil)
+            Button(L("Earlier Versions…")) { workspace.showsVersions = true }.disabled(workspace.variant == nil)
             Divider()
             Button(L("Export Picture…")) { workspace.exportPicture() }.keyboardShortcut("e").disabled(workspace.variant == nil)
             Button(L("Export Report…")) {
                 workspace.exportReport(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd)
             }
             .keyboardShortcut("p").disabled(workspace.variant == nil)
+            Button(L("Export 3D Page…")) { workspace.exportPage(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd) }.disabled(workspace.variant == nil)
+            Button(L("Export Spreadsheet…")) { workspace.exportSpreadsheet(region: CostChoice.region(costRegion), currency: CurrencyCode(rawValue: currency) ?? .usd) }.disabled(workspace.variant == nil)
             Button(L("Export Drawing (DXF)…")) { workspace.exportDrawing() }.disabled(workspace.variant == nil)
+            Button(L("Export Calendar…")) { workspace.exportCalendar(region: CostChoice.region(costRegion)) }.disabled(workspace.variant == nil)
         }
         CommandGroup(replacing: .help) {
-            HelpButton(title: L("Keys and Gestures"), window: GuideView.id).keyboardShortcut("?")
+            HelpButton(title: L("Keys and Gestures"), window: GuideView.id).keyboardShortcut("/")
             HelpButton(title: L("What’s New"), window: WhatsNewView.id)
         }
         CommandGroup(replacing: .undoRedo) {

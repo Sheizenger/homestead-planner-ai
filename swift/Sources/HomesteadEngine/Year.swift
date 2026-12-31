@@ -92,7 +92,8 @@ public enum Year {
     }
 
     /// The work of a year on this plan, in the order it comes.
-    public static func jobs(objects: [PlanObject], plot: Plot) -> [Job] {
+    /// `heating` is what the house is heated by, where that is known.
+    public static func jobs(objects: [PlanObject], plot: Plot, heating: HeatSource? = nil) -> [Job] {
         let warmth = warmth(of: plot)
         // Too cold to grow anything outside: under glass and indoors only.
         let growing = span(above: 5, warmth), frostFree = frostFree(warmth)
@@ -113,7 +114,8 @@ public enum Year {
         add(["berry-rows"], "Prune the berries", spring - 10, spring + 10)
         add(["greenhouse", "vegetable-area"], "Sow seedlings indoors", last - 60, last - 40)
         add(["goat-paddock"], "Kids are born, milk begins", spring - 15, spring + 15)
-        add(["woodshed", "house", "house-l"], "Cut and stack firewood", spring, spring + 40)
+        let houses = ["house", "house-l"]
+        add(["woodshed", "banya", "smokehouse"] + (heating == nil || heating == .wood ? houses : []), "Cut and stack firewood", spring, spring + 40)
         add(["apiary"], "Look into the hives", spring + 10, spring + 25)
         add(["raised-beds", "vertical-beds"], "Sow salads and herbs", spring + 5, first - 40)
         add(["vegetable-area"], "Sow carrots, onions and peas", spring + 10, spring + 30)
@@ -136,7 +138,7 @@ public enum Year {
         add(["potato-area"], "Lift the potatoes", min(last + 100, first - 15), min(last + 120, first + 5))
         add(["orchard-trees"], "Pick the fruit", min(last + 90, first - 30), first + 10)
         add(["vineyard"], "Pick the grapes", first - 25, first)
-        add(["house", "house-l"], "Sweep the chimney, check the heating", first - 15, first)
+        add(houses, heating == .electric || heating == .heatPump ? "Check the heating before winter" : "Sweep the chimney, check the heating", first - 15, first)
         if let swimming = span(above: 16, warmth) {
             add(["pool"], "Fill and start the pool", swimming.start - 15, swimming.start)
             if swimming.days < length { add(["pool"], "Close the pool for winter", swimming.start + swimming.days, swimming.start + swimming.days + 14) }
@@ -152,7 +154,7 @@ public enum Year {
         "Cut and stack firewood", "Thin the wood for next winter", "Look into the hives", "Sow salads and herbs", "Sow carrots, onions and peas", "Sow the grain",
         "Plant out under glass", "Plant the potatoes", "Plant out seedlings", "Pick the berries", "Make hay", "Pick tomatoes and cucumbers",
         "Pick the vegetables", "Empty the septic tank", "Take the honey", "Bring in the grain", "Lift the potatoes", "Pick the fruit",
-        "Pick the grapes", "Sweep the chimney, check the heating", "Fill and start the pool", "Close the pool for winter", "Drain the garden pipes",
+        "Pick the grapes", "Sweep the chimney, check the heating", "Check the heating before winter", "Fill and start the pool", "Close the pool for winter", "Drain the garden pipes",
     ]
 
     /// The frost-free part of the year, for a sentence about it.

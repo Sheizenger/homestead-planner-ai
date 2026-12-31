@@ -45,20 +45,25 @@ enum Report {
             self.currency = currency
             self.plot = model.document.plot
             self.variant = variant
-            self.jobs = model.jobs(for: variant.id)
+            self.jobs = model.jobs(for: variant.id, region: region)
             self.stages = model.stages(for: variant.id, region: region)
             self.budget = model.document.budget
         }
     }
 
-    static let page = CGSize(width: 595, height: 842)
+    /// A4, or Letter where that is what printers hold.
+    static var page: CGSize { Format.isUS ? CGSize(width: 612, height: 792) : CGSize(width: 595, height: 842) }
 
     static func pdf(_ facts: Facts) -> Data? {
         let data = NSMutableData()
         var box = CGRect(origin: .zero, size: page)
         guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: &box, nil) else { return nil }
+        var count = 0
         func sheet(_ content: some View, drawing: SitePlan? = nil) {
-            let renderer = ImageRenderer(content: content.frame(width: page.width, height: page.height, alignment: .top).background(.white).environment(\.colorScheme, .light))
+            count += 1
+            let foot = HStack { Text(facts.name).lineLimit(1); Spacer(); Text("\(count)").monospacedDigit() }
+                .font(.system(size: 8)).foregroundStyle(.secondary).padding(.horizontal, side).padding(.bottom, 20)
+            let renderer = ImageRenderer(content: content.frame(width: page.width, height: page.height, alignment: .top).overlay(alignment: .bottom) { foot }.background(.white).environment(\.colorScheme, .light))
             renderer.render { _, draw in
                 context.beginPDFPage(nil)
                 draw(context)
@@ -75,16 +80,22 @@ enum Report {
         let layout = SitePlan(plot: facts.plot, variant: facts.variant, on: room, words: words)
         sheet(DrawingPage(facts: facts, drawing: layout), drawing: layout)
         sheet(SecondPage(facts: facts))
+        sheet(HarvestPage(facts: facts))
         for part in IssuesPage.parts(of: facts.warnings) { sheet(IssuesPage(facts: facts, warnings: part)) }
         if !facts.stages.isEmpty { sheet(StagesPage(facts: facts)) }
-        let services = SitePlan(plot: facts.plot, variant: facts.variant, subject: .services, on: Size(width: 515, height: 500), words: words)
+        let services = SitePlan(plot: facts.plot, variant: facts.variant, subject: .services, on: Size(width: wide, height: page.height - 342), words: words)
         sheet(ServicesPage(facts: facts, drawing: services), drawing: services)
-        if !facts.jobs.isEmpty { sheet(YearPage(facts: facts)) }
+        // As many as the paper is tall for.
+        let most = Int((page.height - 160) / 30)
+        for from in stride(from: 0, to: facts.jobs.count, by: most) { sheet(YearPage(facts: facts, jobs: Array(facts.jobs[from..<min(facts.jobs.count, from + most)]))) }
         context.closePDF()
         return data as Data
     }
 
     private static let margin = 40.0
+    /// Every page is as wide as the text on A4, whatever the paper.
+    private static let wide = 515.0
+    private static var side: Double { (page.width - wide) / 2 }
     /// How far down the page a drawing starts, below its title.
     private static let drawingTop = 84.0
 
@@ -95,7 +106,7 @@ enum Report {
             return CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
         }
         // A PDF page counts up from the bottom.
-        func at(_ p: Point) -> CGPoint { CGPoint(x: margin + p.x, y: page.height - drawingTop - p.y) }
+        func at(_ p: Point) -> CGPoint { CGPoint(x: side + p.x, y: page.height - drawingTop - p.y) }
         context.saveGState()
         context.setLineJoin(.round)
         for mark in drawing.marks {
@@ -165,7 +176,7 @@ enum Report {
                 }
             }
             .font(.system(size: 9))
-            .padding(margin)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
 
         private func column(_ items: ArraySlice<SitePlan.Item>) -> some View {
@@ -197,7 +208,36 @@ enum Report {
                 UtilityRuns(figures: facts.utilities, currency: facts.currency)
             }
             .font(.system(size: 9))
-            .padding(margin)
+            .padding(.vertical, margin).padding(.horizontal, side)
+        }
+    }
+
+    /// What comes out of the ground and what goes into it, all of it.
+    private struct HarvestPage: View {
+        let facts: Facts
+
+        var body: some View {
+            let food = facts.figures.food, energy = facts.figures.energy, water = facts.figures.water
+            VStack(alignment: .leading, spacing: 18) {
+                Title(text: L("What it gives and what it takes"), note: L("%@ of a year’s calories for people here: %@", Format.percent(food.coverage), Format.number(Double(facts.people))))
+                HStack(alignment: .top, spacing: 24) {
+                    Card(title: L("Harvest"), note: L("Bars compare calories.")) {
+                        RankedBars(rows: food.crops.prefix(18).map { .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms)) })
+                    }
+                    VStack(spacing: 18) {
+                        Card(title: L("Power"), note: L("Without heating: that is under Services.")) {
+                            if energy.produced > 0 { MonthBars(months: energy.months) }
+                            RankedBars(rows: energy.uses.map { .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: L("%@ kWh", Format.rough($0.amount))) })
+                        }
+                        Card(title: L("Water")) {
+                            RankedBars(rows: water.uses.map { .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: Format.volume($0.amount)) })
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 10))
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
     }
 
@@ -223,7 +263,7 @@ enum Report {
                 Spacer(minLength: 0)
             }
             .font(.system(size: 10))
-            .padding(margin)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
     }
 
@@ -253,7 +293,7 @@ enum Report {
                 Spacer(minLength: 0)
             }
             .font(.system(size: 9))
-            .padding(margin)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
 
         private func column(_ items: ArraySlice<BuildStage.Item>) -> some View {
@@ -268,15 +308,16 @@ enum Report {
 
     private struct YearPage: View {
         let facts: Facts
+        let jobs: [Year.Job]
 
         var body: some View {
             VStack(alignment: .leading, spacing: 16) {
                 Title(text: L("The year"), note: facts.name)
-                YearCalendar(jobs: facts.jobs, plot: facts.plot, marksToday: false)
+                YearCalendar(jobs: jobs, plot: facts.plot, marksToday: false)
                 Spacer(minLength: 0)
             }
             .font(.system(size: 11))
-            .padding(margin)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
     }
 
@@ -291,7 +332,7 @@ enum Report {
                 }
                 if let picture = facts.picture {
                     Image(nsImage: picture).resizable().scaledToFill()
-                        .frame(width: 515, height: 320).clipShape(.rect(cornerRadius: 8))
+                        .frame(width: wide, height: page.height - 522).clipShape(.rect(cornerRadius: 8))
                 }
                 HStack(alignment: .top, spacing: 8) {
                     Tile(title: L("Food"), value: Format.percent(facts.figures.food.coverage), note: L("of a year’s calories"), symbol: "fork.knife")
@@ -310,7 +351,7 @@ enum Report {
                 Spacer(minLength: 0)
             }
             .font(.system(size: 11))
-            .padding(40)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
     }
 
@@ -356,7 +397,7 @@ enum Report {
                     .font(.system(size: 9)).foregroundStyle(.secondary)
             }
             .font(.system(size: 11))
-            .padding(40)
+            .padding(.vertical, margin).padding(.horizontal, side)
         }
 
         private typealias Line = (String, String)
