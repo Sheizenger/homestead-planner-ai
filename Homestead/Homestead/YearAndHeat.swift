@@ -87,6 +87,10 @@ struct HeatingCard: View {
         Card(title: L("Heating"), note: L("For a house insulated as new ones have to be. An old one takes twice as much.")) {
             Text(L("%@ of house need about %@ kWh of heat a year, and %@ kW on the coldest days.", Format.area(heat.floorAreaM2), Format.rough(heat.kilowattHours), Format.number(heat.peakKilowatts, digits: 1)))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
+            if heat.ownWood > 0.05 {
+                Text(L("The woodlot gives about %@ m³ of stacked firewood a year once it is grown, already off the price here.", Format.number(heat.ownWood, digits: 1)))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             VStack(spacing: 2) {
                 ForEach(heat.options) { option in
                     let isChosen = option.source == heat.chosen.source

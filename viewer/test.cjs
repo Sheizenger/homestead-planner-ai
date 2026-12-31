@@ -225,8 +225,14 @@ async function run(browser, file) {
   const july = await white(6, 0.5), january = await white(0, 0.5);
   check(`${tag}: a hard winter is white`, january.pale > july.pale + 0.3 && january.green < 0.12, JSON.stringify([july, january]));
   check(`${tag}: and summer is green`, july.green > 0.3 && july.pale < 0.25, JSON.stringify(july));
-  const dusk = await white(6, 1), day = await white(6, 0.5);
-  if (plan.objects.some((o) => o.type.startsWith('house'))) check(`${tag}: windows light up in the evening`, dusk.glow > 8 && dusk.glow > day.glow, `${day.glow} → ${dusk.glow}`);
+  const dusk = await white(6, 1);
+  if (plan.objects.some((o) => o.type.startsWith('house'))) {
+    // Against the same evening with nobody home: straw is as yellow by day.
+    await tell(([plan, warmth]) => { homestead.setPlan({ ...plan, warmth, objects: plan.objects.filter((o) => !/^house|banya|workshop/.test(o.type) && !o.roofOf) }); homestead.view(0.62, 0.9); homestead.freeze(true); }, [plan, north]);
+    const empty = await white(6, 1);
+    check(`${tag}: windows light up in the evening`, dusk.glow > 8 && dusk.glow > empty.glow * 2, `${empty.glow} → ${dusk.glow}`);
+    await year(north);
+  }
   check(`${tag}: and none of it builds anything`, january.made === (await white(6, 0.5)).made);
   await year(north.map((t) => 18 + t / 6));
   const mild = await white(0, 0.5);

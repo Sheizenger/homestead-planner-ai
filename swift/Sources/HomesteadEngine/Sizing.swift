@@ -20,6 +20,8 @@ public enum Sizing {
         "berries": "berry-rows",
         "orchard": "orchard-trees",
         "vineyard": "vineyard",
+        "hay": "hay-meadow",
+        "woodlot": "woodlot",
         "greenhouse": "greenhouse",
         "hydroponic": "hydroponic-tower",
         "raised-beds": "raised-beds",
@@ -168,6 +170,45 @@ public enum Sizing {
         }
 
         return items
+    }
+
+    /// How large one of these would be, asked for on this plot by these people.
+    public static func wanted(_ typeId: String, for inputs: StructuredInputs, on plot: Plot) -> Size? {
+        guard let usual = ObjectLibrary[typeId]?.defaultSize else { return nil }
+        let program = buildProgram(inputs, mode: .beautyBalanced).filter { $0.typeId != typeId } + [ProgramItem(typeId: typeId, size: usual, count: 1, metadata: [:])]
+        return tuned(program, for: inputs, on: plot).last?.size
+    }
+
+    /// What goes by need and not by a usual size: panels by the power the home
+    /// will use and the sun it gets, a meadow by who eats the hay, and trees by
+    /// how much land there is.
+    static func tuned(_ program: [ProgramItem], for inputs: StructuredInputs, on plot: Plot) -> [ProgramItem] {
+        let land = Polygon.area(plot.boundary), weather = Statistics.climate(inputs.climateZone)
+        func scaled(_ item: ProgramItem, to area: Double) -> ProgramItem {
+            guard let least = ObjectLibrary[item.typeId]?.minimumSize else { return item }
+            var item = item
+            let scale = (area / (item.size.width * item.size.height)).squareRoot()
+            item.size = Size(width: max(least.width, item.size.width * scale), height: max(least.height, item.size.height * scale))
+            return item
+        }
+        return program.map { item in
+            switch item.typeId {
+            case "solar-array":
+                let use = program.reduce(1_450 + 900 * Double(max(1, inputs.householdSize))) { sum, other in
+                    let area = other.size.width * other.size.height
+                    return sum + (["pool": 1_100, "workshop": 350, "barn": 150, "greenhouse": area * 6, "hydroponic-tower": area * 180][other.typeId] ?? 0)
+                }
+                // A little over, for the years to come and the panels' age.
+                let peak = use * 1.1 / (plot.site?.sunHours ?? weather.sun)
+                return scaled(item, to: min(90, max(12, peak / (0.21 * 0.95))))
+            case "hay-meadow":
+                let eaten = program.reduce(0.0) { $0 + (Statistics.hayEaten[$1.typeId] ?? 0) * ($1.metadata["animalCount"]?.doubleValue ?? 0) }
+                let wanted = eaten > 0 ? eaten / (Statistics.hayPerM2 * weather.growth * Statistics.soil(inputs.soilType)) : 1_200
+                return scaled(item, to: min(wanted, land * 0.3))
+            case "woodlot": return scaled(item, to: min(5_000, land * 0.1))
+            default: return item
+            }
+        }
     }
 
     /// The same program cut to the plot. Beds and pens give way first, all in

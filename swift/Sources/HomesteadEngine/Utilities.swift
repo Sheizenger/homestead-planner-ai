@@ -77,10 +77,6 @@ public enum Utilities {
         }
     }
 
-    /// Of what the panels make, how much falls when somebody is using it:
-    /// a third by itself, twice that with a battery to carry it into the night.
-    static let usedAsMade = 0.33, usedWithBattery = 0.68
-
     static func load(of object: PlanObject) -> Double {
         switch object.typeId {
         case "workshop": return 3
@@ -132,10 +128,7 @@ public enum Utilities {
 
         func has(_ id: String) -> Bool { objects.contains { $0.typeId == id } }
         let energy = statistics.energy, water = statistics.water
-        // A turbine runs day and night, so all it makes can be used.
-        let steady = energy.sources.first { $0.key == "micro-hydro" }?.amount ?? 0
-        let bySun = energy.produced - steady
-        let own = min(energy.used, steady + bySun * (has("battery-room") ? usedWithBattery : usedAsMade))
+        let own = energy.own
         let bought = max(0, energy.used - own)
 
         let watering = water.uses.first { $0.key == "irrigation" }?.amount ?? 0

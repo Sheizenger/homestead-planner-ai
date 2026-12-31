@@ -25,6 +25,11 @@ public struct Transform: Equatable, Hashable, Codable, Sendable {
     public var corners: [Point] {
         let hw = width / 2
         let hh = height / 2
+        // Nearly everything on a plan stands square, and this is asked for
+        // millions of times while one is made.
+        if rotationDeg == 0 {
+            return [Point(x: x - hw, y: y - hh), Point(x: x + hw, y: y - hh), Point(x: x + hw, y: y + hh), Point(x: x - hw, y: y + hh)]
+        }
         let rad = rotationDeg * .pi / 180
         let cos = Foundation.cos(rad)
         let sin = Foundation.sin(rad)
@@ -78,8 +83,11 @@ public struct Transform: Equatable, Hashable, Codable, Sendable {
     /// checks agree with it to the last bit; at any other angle, from the
     /// corners. The original swaps the sides there as well, which is no box
     /// round anything: a house turned eighteen degrees had a shed in it.
+    /// In line with the page, whichever way round.
+    var isSquareOn: Bool { rotationDeg == 0 || rotationDeg.truncatingRemainder(dividingBy: 90) == 0 }
+
     public var aabb: Rect {
-        guard rotationDeg.truncatingRemainder(dividingBy: 90) == 0 else { return Rect(bounding: corners)! }
+        guard isSquareOn else { return Rect(bounding: corners)! }
         let rotated = rotationDeg.truncatingRemainder(dividingBy: 180) != 0
         let w = rotated ? height : width
         let h = rotated ? width : height

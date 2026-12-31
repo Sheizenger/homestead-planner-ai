@@ -37,6 +37,8 @@ enum ObjectSymbols {
         "greenhouse": "leaf.fill",
         "hydroponic-tower": "drop.circle.fill",
         "orchard-trees": "tree.fill",
+        "hay-meadow": "wind",
+        "woodlot": "tree",
         "berry-rows": "leaf.circle.fill",
         "vineyard": "leaf.circle",
         "raised-beds": "square.grid.3x3.fill",

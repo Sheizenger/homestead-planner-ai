@@ -127,6 +127,8 @@ public enum Placement {
         ["goat-shelter", "goat-paddock", "poultry-coop", "apiary", "rabbit-hutches", "pigsty", "cow-byre", "cow-pasture"],
         ["raised-beds", "vertical-beds", "vegetable-area", "potato-area", "grain-field", "orchard-trees", "berry-rows", "vineyard"],
         ["compost", "patio", "pool", "gazebo", "banya", "smokehouse"],
+        // Last, on what is left: they go anywhere.
+        ["hay-meadow", "woodlot"],
     ]
 
     private static func tier(of typeId: String) -> Int {
@@ -191,6 +193,12 @@ public enum Placement {
             sorted = (0...3).flatMap { now in sorted.filter { turn($0) == now } }
         }
         if policy == .corrected { sorted = anchored(sorted) }
+        // The bank is what the gazebo and the bathhouse are for, and there is
+        // none of it left once the beds are down.
+        if policy == .corrected, plot.waterfront != nil, let after = sorted.lastIndex(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) || $0.typeId == "garage" }) {
+            let ashore = sorted[(after + 1)...].filter { ["gazebo", "banya"].contains($0.typeId) }
+            sorted = sorted[...after] + ashore + sorted[(after + 1)...].filter { !["gazebo", "banya"].contains($0.typeId) }
+        }
         let cares: [Care] = policy == .frozen ? [.hardRules] : packing == .close ? [.norms, .hardRules]
             : packing == .tight ? [.distancesAndTies, .distances, .norms, .hardRules] : [.distancesAndTies, .tiesCloseIn, .distances, .norms, .hardRules]
 
@@ -226,8 +234,8 @@ public enum Placement {
 
         for item in sorted {
             guard let entry = ObjectLibrary[item.typeId] else { continue }
-            let width = item.size.width
-            let height = item.size.height
+            var width = item.size.width
+            var height = item.size.height
 
             if waterLovingTypes.contains(item.typeId), waterfrontBounds == nil {
                 // A dock or micro-hydro turbine was requested but no
@@ -319,6 +327,11 @@ public enum Placement {
                     ))
                     continue
                 }
+            }
+
+            if item.typeId == "solar-array", policy == .corrected {
+                // On the ground the rows stand apart, out of one another's shadow.
+                width *= 1.38; height *= 1.38
             }
 
             let isWaterLoving = waterLovingTypes.contains(item.typeId)
@@ -557,6 +570,7 @@ public enum Placement {
         let beside: [(follower: String, anchors: Set<String>)] = [
             // Last here is nearest: the garage has first call on the road side.
             ("pool", ObjectLibrary.houseTypeIDs), ("patio", ObjectLibrary.houseTypeIDs), ("garage", ObjectLibrary.houseTypeIDs),
+            ("goat-shelter", ["goat-paddock"]), ("cow-byre", ["cow-pasture"]),
             ("inverter-room", ["solar-array"]), ("battery-room", ["solar-array", "micro-hydro"]), ("pump", ["well"]), ("water-tank", ["pump"]),
         ]
         var items = items
@@ -580,6 +594,14 @@ public enum Placement {
         case norms
         case hardRules
         var keepsTies: Bool { self == .distancesAndTies || self == .tiesCloseIn }
+    }
+
+    /// A rule, and something standing that it speaks of.
+    private struct Pair {
+        let constraint: Constraint
+        let typeId: String
+        let transform: Transform
+        let isOnRoof: Bool
     }
 
     /// Metres kept clear inside the boundary whatever the regional rules say.
@@ -611,17 +633,33 @@ public enum Placement {
         seed: Int = 0
     ) -> Candidate? {
         let sun = Shade.Sun(plot)
-        let rules = Constraints.all(for: region, policy: policy).filter {
-            ($0.hard || care != .hardRules && care != .norms || care == .norms && Constraints.norms.contains($0.id)) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
+        // Which of the rules speak of this and of something already standing is
+        // the same wherever it is tried, and it is tried in thousands of places.
+        let every = Constraints.all(for: region, policy: policy)
+        let pairs = every.flatMap { constraint -> [Pair] in
+            let asSubject = Constraints.matches(entry, constraint.subjectTypes)
+            guard asSubject || Constraints.matches(entry, constraint.relatedTypes) else { return [] }
+            return placed.compactMap { other in
+                guard let otherEntry = ObjectLibrary[other.typeId], Constraints.matches(otherEntry, asSubject ? constraint.relatedTypes : constraint.subjectTypes) else { return nil }
+                return Pair(constraint: constraint, typeId: other.typeId, transform: other.transform, isOnRoof: other.isRoofMounted)
+            }
         }
+        let setbacks = Constraints.boundarySetbacks(for: region).filter { Constraints.applies($0, to: entry, policy) }
+        let standing = placed.map(\.transform.aabb)
+        let rules = Set(every.filter {
+            ($0.hard || care != .hardRules && care != .norms || care == .norms && Constraints.norms.contains($0.id)) && ($0.kind == .separation || $0.kind == .safety) && $0.minDistance != nil
+        }.map(\.id))
+        // Checked both ways: a pair like well/septic must not end up close
+        // together regardless of which of the two gets placed first.
+        let apart = pairs.filter { rules.contains($0.constraint.id) && !(policy == .corrected && $0.isOnRoof) }
         // Near enough, too: the battery room by the panels, the pump by the well.
-        let ties = !care.keepsTies ? [] : Constraints.all(for: region, policy: policy).filter { $0.kind == .adjacency && $0.maxDistance != nil }
+        let ties = policy == .frozen ? [] : Constraints.ties(of: entry, among: placed, in: every)
         let margin = care != .hardRules
             ? Constraints.margin(for: entry, in: region, atLeast: boundaryMargin)
             : boundaryMargin
         // How far back from the road. For a house it depends on which road it
         // is: half of the tries keep it, and the best of them all is taken.
-        let roadRules = Constraints.boundarySetbacks(for: region).filter { $0.isRoadOnly && Constraints.matches(entry, $0.appliesTo) }
+        let roadRules = Constraints.boundarySetbacks(for: region).filter { $0.isRoadOnly && Constraints.applies($0, to: entry, policy) }
         let roadside = policy == .frozen || care == .hardRules ? [] : roadRules.filter {
             Constraints.norms.contains($0.id) || seed.isMultiple(of: 2) && care != .norms
         }
@@ -657,13 +695,12 @@ public enum Placement {
                         height: h,
                         rotationDeg: 0
                     )
-                    guard Polygon.contains(transform, polygon: plot.boundary) else { continue }
-
                     let aabb = transform.aabb
                     if let avoidBounds, aabb.overlaps(avoidBounds) { continue }
 
-                    let overlaps = placed.contains { aabb.overlaps($0.transform.aabb, margin: care == .tiesCloseIn ? 1.5 : layout.spacingPad) }
+                    let overlaps = standing.contains { aabb.overlaps($0, margin: care == .tiesCloseIn ? 1.5 : layout.spacingPad) }
                     if overlaps { continue }
+                    guard Polygon.contains(transform, polygon: plot.boundary) else { continue }
                     // Nor in front of the garage, or between the road and the door.
                     if approaches.contains(where: { aabb.overlaps($0) }) { continue }
 
@@ -683,45 +720,16 @@ public enum Placement {
                         Constraints.clearance(transform, for: rule, on: plot, policy).map { $0 < rule.minDistanceM } ?? false
                     }) { continue }
 
-                    let hardViolation = rules.contains { constraint in
-                        guard let minDistance = constraint.minDistance
-                        else { return false }
-                        // Checked both ways: a pair like well/septic must not
-                        // end up close together regardless of which of the
-                        // two happens to get placed first — matching
-                        // subjectTypes-only would silently stop enforcing
-                        // this the moment the "related" side is placed
-                        // before the "subject" side ever exists to check.
-                        let asSubject = Constraints.matches(entry, constraint.subjectTypes)
-                        let asRelated = Constraints.matches(entry, constraint.relatedTypes)
-                        guard asSubject || asRelated else { return false }
-                        return placed.contains { other in
-                            if policy == .corrected, other.isRoofMounted { return false }
-                            guard let otherEntry = ObjectLibrary[other.typeId] else { return false }
-                            let otherMatches = asSubject
-                                ? Constraints.matches(otherEntry, constraint.relatedTypes)
-                                : Constraints.matches(otherEntry, constraint.subjectTypes)
-                            guard otherMatches else { return false }
-                            return Constraints.separation(transform, other.transform, policy) < minDistance
-                        }
-                    }
+                    let hardViolation = apart.contains { Constraints.separation(transform, $0.transform, policy) < $0.constraint.minDistance! }
                     if hardViolation { continue }
 
-                    let isTooFar = ties.contains { tie in
-                        let asSubject = Constraints.matches(entry, tie.subjectTypes), asRelated = Constraints.matches(entry, tie.relatedTypes)
-                        guard asSubject || asRelated else { return false }
-                        return placed.contains { other in
-                            guard let otherEntry = ObjectLibrary[other.typeId],
-                                  Constraints.matches(otherEntry, asSubject ? tie.relatedTypes : tie.subjectTypes) else { return false }
-                            return Constraints.separation(transform, other.transform, policy) > tie.maxDistance!
-                        }
-                    }
-                    if isTooFar { continue }
+                    let reaches = ties.map { (tie: $0, nearest: $0.shortest(from: transform)) }
+                    if care.keepsTies, reaches.contains(where: { $0.nearest.distance > $0.tie.most }) { continue }
 
                     let candidate = scoreCandidate(
                         transform: transform, entry: entry, placed: placed, houseCenter: houseCenter,
                         bounds: bounds, weights: weights, boundary: plot.boundary, layout: layout, plot: plot,
-                        region: region, policy: policy, gate: gate, sun: sun
+                        region: region, policy: policy, gate: gate, sun: sun, reaches: reaches, setbacks: setbacks, pairs: pairs
                     )
                     if best == nil || candidate.score > best!.score {
                         best = Candidate(transform: transform, score: candidate.score, reasons: candidate.reasons)
@@ -745,7 +753,10 @@ public enum Placement {
         region: RegulatoryRegion,
         policy: Constraints.SeparationPolicy,
         gate: Point?,
-        sun: Shade.Sun
+        sun: Shade.Sun,
+        reaches: [(tie: Constraints.Tie, nearest: (typeId: String, distance: Double))],
+        setbacks: [BoundarySetback],
+        pairs: [Pair]
     ) -> (score: Double, reasons: [String]) {
         var score = 0.0
         var reasons: [String] = []
@@ -795,6 +806,14 @@ public enum Placement {
             // You carry the plates out to it: a terrace is part of the house.
             if policy == .corrected, entry.id == "patio" {
                 score -= max(0, Constraints.separation(transform, house, policy) - 2.5) * 6
+                // Behind the house as a rule, but not in its shadow where
+                // there is a side of it the sun gets to.
+                score -= Shade.share(of: transform, behind: house, height: 6, sun: sun) * 14
+            }
+            // By the water if there is any within a stroll of the house.
+            if policy == .corrected, entry.id == "gazebo" || entry.id == "banya", let shore = WaterfrontModel.shoreline(of: plot),
+               Polygon.clearance(house.corners, shore) < 70 {
+                score -= min(40, max(0, Polygon.clearance(transform.corners, shore) - 3)) * 1.8
             }
 
             if entry.category == .leisure {
@@ -829,8 +848,7 @@ public enum Placement {
             reasons.append("roadFacing")
         }
 
-        for setback in Constraints.boundarySetbacks(for: region) {
-            guard Constraints.matches(entry, setback.appliesTo) else { continue }
+        for setback in setbacks {
             guard let d = Constraints.clearance(transform, for: setback, on: plot, policy) else { continue }
             if d < setback.minDistanceM {
                 score -= (setback.minDistanceM - d) * weights.separation * 2
@@ -839,61 +857,60 @@ public enum Placement {
             }
         }
 
-        for constraint in Constraints.all(for: region, policy: policy) {
-            // Checked both ways — see the matching comment in
-            // searchBestCandidate's hard-violation check: a directional
-            // subjectTypes/relatedTypes match would only ever influence
-            // placement of whichever side of the pair is placed second.
-            let asSubject = Constraints.matches(entry, constraint.subjectTypes)
-            let asRelated = Constraints.matches(entry, constraint.relatedTypes)
-            guard asSubject || asRelated else { continue }
-            for other in placed {
-                guard let otherEntry = ObjectLibrary[other.typeId] else { continue }
-                let otherMatches = asSubject
-                    ? Constraints.matches(otherEntry, constraint.relatedTypes)
-                    : Constraints.matches(otherEntry, constraint.subjectTypes)
-                guard otherMatches else { continue }
-                let d = Constraints.separation(transform, other.transform, policy)
-                if (constraint.kind == .separation || constraint.kind == .safety),
-                   let minDistance = constraint.minDistance, d < minDistance {
-                    // Superlinear in the shortfall, so the penalty says what
-                    // the rule means: missing a 12 m separation by a metre is
-                    // a mild preference, and putting the pool against the goat
-                    // pen is decisive. Under `.frozen` the gain is 0 and this
-                    // reduces to the web app's flat penalty, where those two
-                    // differ only by a factor of twelve — which a single
-                    // strong access or sun pull outbids either way.
-                    let shortfall = minDistance - d
-                    let severity = 1 + (shortfall / minDistance) * separationShortfallGain(policy)
-                    score -= shortfall * weights.separation * severity
-                    reasons.append("apartFrom:\(other.typeId)")
+        // Both ways round, for whichever of the two is placed second.
+        for pair in pairs {
+            let constraint = pair.constraint
+            let d = Constraints.separation(transform, pair.transform, policy)
+            if (constraint.kind == .separation || constraint.kind == .safety),
+               let minDistance = constraint.minDistance, d < minDistance {
+                // Superlinear in the shortfall, so the penalty says what
+                // the rule means: missing a 12 m separation by a metre is
+                // a mild preference, and putting the pool against the goat
+                // pen is decisive. Under `.frozen` the gain is 0 and this
+                // reduces to the web app's flat penalty, where those two
+                // differ only by a factor of twelve — which a single
+                // strong access or sun pull outbids either way.
+                let shortfall = minDistance - d
+                let severity = 1 + (shortfall / minDistance) * separationShortfallGain(policy)
+                score -= shortfall * weights.separation * severity
+                reasons.append("apartFrom:\(pair.typeId)")
+            }
+            if policy == .frozen, constraint.kind == .adjacency, let maxDistance = constraint.maxDistance {
+                // Adjacency is a functional requirement, not an
+                // aesthetic taste — keep it meaningfully strong even in
+                // modes that otherwise weight "access" low, so a plan
+                // doesn't rack up avoidable adjacency warnings just
+                // because the active mode deprioritizes walking
+                // distance. Every mode should still try to satisfy
+                // these; they should just differ in everything else.
+                let adjacencyPull = max(weights.access, 1.3)
+                if d > maxDistance {
+                    // Superlinear, for the same reason separations are:
+                    // a pump 2 m past its limit is a preference, a solar
+                    // array at four times the limit is a cable run nobody
+                    // would pay for. Flat, the pull loses every argument
+                    // with a separation and things that belong together
+                    // end up scattered — which is why every plan carried
+                    // "far from the battery room" warnings it could have
+                    // avoided.
+                    let excess = d - maxDistance
+                    let severity = 1 + (excess / maxDistance) * adjacencyExcessGain(policy)
+                    score -= excess * adjacencyPull * 1.8 * severity
+                } else {
+                    score += (maxDistance - d) * adjacencyPull * 0.6
+                    reasons.append("near:\(pair.typeId)")
                 }
-                if constraint.kind == .adjacency, let maxDistance = constraint.maxDistance {
-                    // Adjacency is a functional requirement, not an
-                    // aesthetic taste — keep it meaningfully strong even in
-                    // modes that otherwise weight "access" low, so a plan
-                    // doesn't rack up avoidable adjacency warnings just
-                    // because the active mode deprioritizes walking
-                    // distance. Every mode should still try to satisfy
-                    // these; they should just differ in everything else.
-                    let adjacencyPull = max(weights.access, 1.3)
-                    if d > maxDistance {
-                        // Superlinear, for the same reason separations are:
-                        // a pump 2 m past its limit is a preference, a solar
-                        // array at four times the limit is a cable run nobody
-                        // would pay for. Flat, the pull loses every argument
-                        // with a separation and things that belong together
-                        // end up scattered — which is why every plan carried
-                        // "far from the battery room" warnings it could have
-                        // avoided.
-                        let excess = d - maxDistance
-                        let severity = 1 + (excess / maxDistance) * adjacencyExcessGain(policy)
-                        score -= excess * adjacencyPull * 1.8 * severity
-                    } else {
-                        score += (maxDistance - d) * adjacencyPull * 0.6
-                        reasons.append("near:\(other.typeId)")
-                    }
-                }
+            }
+        }
+
+        for (tie, nearest) in reaches {
+            let pull = max(weights.access, 1.3)
+            if nearest.distance > tie.most {
+                let excess = nearest.distance - tie.most
+                score -= excess * pull * 1.8 * (1 + excess / tie.most * adjacencyExcessGain(policy))
+            } else {
+                score += (tie.most - nearest.distance) * pull * 0.6
+                reasons.append("near:\(nearest.typeId)")
             }
         }
 

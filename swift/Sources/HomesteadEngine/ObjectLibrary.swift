@@ -341,6 +341,34 @@ public enum ObjectLibrary {
             description: "Trellised vine planting, full sun, south-facing slope preferred."
         ),
         Entry(
+            id: "hay-meadow",
+            label: "Hay Meadow",
+            category: .foodPerennial,
+            shape: .rect,
+            defaultSize: Size(width: 36, height: 28),
+            minimumSize: Size(width: 10, height: 10),
+            sunNeed: .partial,
+            noiseLevel: .quiet,
+            odorLevel: .none,
+            needsAccess: false,
+            requiresFence: false,
+            description: "Grass let grow and cut twice a summer: winter feed for goats and cows, and less lawn to mow."
+        ),
+        Entry(
+            id: "woodlot",
+            label: "Woodlot",
+            category: .foodPerennial,
+            shape: .rect,
+            defaultSize: Size(width: 24, height: 16),
+            minimumSize: Size(width: 8, height: 8),
+            sunNeed: .partial,
+            noiseLevel: .quiet,
+            odorLevel: .none,
+            needsAccess: false,
+            requiresFence: false,
+            description: "Trees for firewood, shade and shelter from the wind. Thinned a little every winter."
+        ),
+        Entry(
             id: "goat-shelter",
             label: "Goat Shelter",
             category: .animal,

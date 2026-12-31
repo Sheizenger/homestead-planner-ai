@@ -30,7 +30,7 @@ struct AdviceTests {
         model.take(power)
         #expect(model.isStale(before))
         let after = model.generateVariant(mode: .beautyBalanced, seed: 2)
-        #expect(try #require(model.statistics(for: after)).energy.coverage > to * 0.6)
+        #expect(try #require(model.statistics(for: after)).energy.independence > to * 0.9)
     }
 
     @Test func aCrampedGardenIsOfferedASecondStorey() throws {

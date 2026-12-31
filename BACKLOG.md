@@ -22,7 +22,7 @@ country gets the general set.
 - Separation rules are enforced as scoring penalties, not filters (only
   `hard` ones filter), so a plan on a plot too small for its program still
   ships with real violations — correctly reported, but present. `Settling`
-  goes over plots under 24 ares again and leaves few of them: on six ares it
+  goes over plots under 60 ares again and leaves few of them: on six ares it
   is how near the hens are. Making more of them hard trades that for unplaced
   items; the sweep in `SeparationQualityTests` is the place to test any change.
 - Adjacency rules now also measure between footprints, which is right for a
@@ -37,6 +37,12 @@ country gets the general set.
   Poland, Canada and the United States it is an estimate, and so is firewood
   outside the United States, Germany, France, Poland and Russia. Heat is for a
   house insulated as new ones are.
+- How a year of sun falls on the months is a table by latitude from satellite
+  means: a foggy valley or a mountain wall is not in it. How much of its own
+  power a house uses by day (two fifths, nearly all with a battery) is one
+  figure for everybody.
+- Hay is 4.5 tonnes a hectare in two cuts, a woodlot 7 stacked cubic metres a
+  hectare a year once grown, whatever the soil and the climate.
 - What a thing costs to build is a general table times an index of the
   country. A septic tank and a sauna in Russia, and a septic system in the
   United States, go by asking prices of 2026: `CostData.local`.

@@ -22,6 +22,17 @@ public struct Constraint: Equatable, Sendable {
 }
 
 extension Constraint {
+    /// Herbs are wanted near the kitchen, not near the garage; and a
+    /// greenhouse can have its water and its light from the house.
+    var nearTheHouseItself: Constraint {
+        let houses = ObjectLibrary.houseTypeIDs.sorted()
+        let related = id == "kitchen-garden-adjacency" ? houses : id == "greenhouse-utility-adjacency" ? relatedTypes + houses : relatedTypes
+        return Constraint(
+            id: id, kind: kind, subjectTypes: subjectTypes, relatedTypes: related, minDistance: minDistance,
+            maxDistance: maxDistance, hard: hard, severity: severity, message: message
+        )
+    }
+
     /// What goes for the goats' shelter goes for a sty and a byre.
     var withNewShelters: Constraint {
         func more(_ types: [String]) -> [String] { types.contains("goat-shelter") ? types + Livestock.newShelters : types }
@@ -104,7 +115,11 @@ public enum Constraints {
     public static func separation(_ a: Transform, _ b: Transform, _ policy: SeparationPolicy) -> Double {
         switch policy {
         case .frozen: return distance(a.center, b.center)
-        case .corrected: return Polygon.clearance(a.corners, b.corners)
+        case .corrected:
+            guard a.isSquareOn, b.isSquareOn else { return Polygon.clearance(a.corners, b.corners) }
+            let a = a.aabb, b = b.aabb
+            let across = max(0, a.minX - b.maxX, b.minX - a.maxX), along = max(0, a.minY - b.maxY, b.minY - a.maxY)
+            return (across * across + along * along).squareRoot()
         }
     }
 
@@ -124,9 +139,15 @@ public enum Constraints {
         return transform.corners.map { distance($0, Polygon.project($0, onto: road.0, road.1)) }.min()
     }
 
+    /// A fenced meadow is ground and not a building: it may run up to the
+    /// neighbour's fence, and it is the shed on it that has to keep away.
+    static func applies(_ setback: BoundarySetback, to entry: ObjectLibrary.Entry, _ policy: SeparationPolicy) -> Bool {
+        matches(entry, setback.appliesTo) && (policy == .frozen || !Livestock.pastures.contains(entry.id) || setback.appliesTo.contains(entry.id))
+    }
+
     /// The closest to any side something may be built.
     static func margin(for entry: ObjectLibrary.Entry, in region: RegulatoryRegion, atLeast least: Double) -> Double {
-        boundarySetbacks(for: region).filter { !$0.isRoadOnly && matches(entry, $0.appliesTo) }.map(\.minDistanceM).reduce(least, max)
+        boundarySetbacks(for: region).filter { !$0.isRoadOnly && applies($0, to: entry, .corrected) }.map(\.minDistanceM).reduce(least, max)
     }
 
     /// Written in a building code, and so the last thing to give way when
@@ -477,6 +498,17 @@ public enum Constraints {
             message: "Swimming pool is a long way from the house — a wet walk, and nobody can keep an eye on it."
         ),
         Constraint(
+            id: "patio-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["patio"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 5,
+            hard: false,
+            severity: .caution,
+            message: "The terrace stands away from the house, and every plate is carried out to it."
+        ),
+        Constraint(
             id: "vertical-beds-adjacency",
             kind: .adjacency,
             subjectTypes: ["vertical-beds"],
@@ -523,7 +555,37 @@ public enum Constraints {
     ]
 
     public static func all(for region: RegulatoryRegion, policy: SeparationPolicy = .corrected) -> [Constraint] {
-        policy == .frozen ? all(for: region) : all(for: region).map(\.withNewShelters) + correctedAdditions
+        policy == .frozen ? all(for: region) : all(for: region).map(\.withNewShelters).map(\.nearTheHouseItself) + correctedAdditions
+    }
+
+    /// What one more thing would be tied to, on a plan with `placed` on it.
+    ///
+    /// A greenhouse wants a tap within reach, not every tap, tank and battery
+    /// on the plot: whichever of them is nearest is the one that counts.
+    struct Tie {
+        let ruleId: String
+        /// Near enough to any of these will do.
+        let to: [(typeId: String, transform: Transform)]
+        let most: Double
+
+        func shortest(from transform: Transform) -> (typeId: String, distance: Double) {
+            to.lazy.map { ($0.typeId, Constraints.separation(transform, $0.transform, .corrected)) }.min { $0.1 < $1.1 } ?? ("", 0)
+        }
+    }
+
+    static func ties(of entry: ObjectLibrary.Entry, among placed: [PlanObject], in rules: [Constraint]) -> [Tie] {
+        let known = placed.compactMap { object in ObjectLibrary[object.typeId].map { (object, $0) } }
+        return rules.flatMap { rule -> [Tie] in
+            guard rule.kind == .adjacency, let most = rule.maxDistance else { return [] }
+            let related = known.filter { matches($0.1, rule.relatedTypes) }.map { (typeId: $0.0.typeId, transform: $0.0.transform) }
+            if matches(entry, rule.subjectTypes) { return related.isEmpty ? [] : [Tie(ruleId: rule.id, to: related, most: most)] }
+            guard matches(entry, rule.relatedTypes) else { return [] }
+            // The other way round it helps only who has nothing near yet.
+            return known.filter { matches($0.1, rule.subjectTypes) }.compactMap { subject, _ in
+                if related.contains(where: { separation(subject.transform, $0.transform, .corrected) <= most }) { return nil }
+                return Tie(ruleId: rule.id, to: [(subject.typeId, subject.transform)], most: most)
+            }
+        }
     }
 
     private static func all(for region: RegulatoryRegion) -> [Constraint] {

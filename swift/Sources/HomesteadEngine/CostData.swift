@@ -107,6 +107,9 @@ public enum CostData {
         CostRegion(id: "pl-national", country: "Poland", region: "National average", landPricePerM2Usd: 4, laborIndex: 0.55, maintenanceIndex: 0.5),
     ]
 
+    /// Small bales by the barn door, a dollar or so for six kilos.
+    public static let hayPerKilogram = 0.16
+
     /// US-national baseline (laborIndex 1.0) construction/installation and
     /// annual upkeep costs in USD, per object-library type id. Scaled per
     /// region by laborIndex/maintenanceIndex in `Costs`. Rough planning
@@ -129,6 +132,9 @@ public enum CostData {
         "grain-field": ObjectCostEntry(installPerM2: 4, installFixed: nil, annualPerM2: 3, annualFixed: nil, annualPerAnimal: nil),
         "orchard-trees": ObjectCostEntry(installPerM2: 12, installFixed: nil, annualPerM2: 3, annualFixed: nil, annualPerAnimal: nil),
         "berry-rows": ObjectCostEntry(installPerM2: 15, installFixed: nil, annualPerM2: 5, annualFixed: nil, annualPerAnimal: nil),
+        "hay-meadow": ObjectCostEntry(installPerM2: 0.3, annualPerM2: 0.05),
+        // Whips at two metres, a tube and a stake to each.
+        "woodlot": ObjectCostEntry(installPerM2: 1.2, annualPerM2: 0.05),
         "vineyard": ObjectCostEntry(installPerM2: 20, installFixed: nil, annualPerM2: 6, annualFixed: nil, annualPerAnimal: nil),
         "goat-shelter": ObjectCostEntry(installPerM2: 300, installFixed: nil, annualPerM2: 5, annualFixed: nil, annualPerAnimal: nil),
         "goat-paddock": ObjectCostEntry(installPerM2: 6, installFixed: nil, annualPerM2: 2, annualFixed: nil, annualPerAnimal: 250),

@@ -170,8 +170,8 @@ struct OverviewPanel: View {
     private func tiles(_ figures: PlanStatistics) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
             Tile(title: L("Food"), value: Format.percent(figures.food.coverage), note: L("of a year’s calories"), symbol: "fork.knife")
-            Tile(title: L("Power"), value: figures.energy.produced > 0 ? Format.percent(figures.energy.coverage) : "—",
-                 note: figures.energy.produced > 0 ? L("of what it uses in a year") : L("all from the grid"), symbol: "bolt.fill")
+            Tile(title: L("Power"), value: figures.energy.produced > 0 ? Format.percent(figures.energy.independence) : "—",
+                 note: figures.energy.produced > 0 ? L("of a year’s use is its own") : L("all from the grid"), symbol: "bolt.fill")
             Tile(title: L("Work"), value: L("%@ h", Format.number(figures.labour.hoursPerWeek)), note: L("a week, over the year"), symbol: "clock")
             Tile(title: L("Water"), value: Format.volume(figures.water.demand), note: L("a year"), symbol: "drop.fill")
         }
@@ -179,6 +179,12 @@ struct OverviewPanel: View {
 
     @ViewBuilder private func food(_ food: PlanStatistics.Food) -> some View {
         Card(title: L("Harvest"), note: food.feedKilograms > 0 ? L("The animals also eat about %@ of feed a year.", Format.weight(food.feedKilograms)) : nil) {
+            if food.hayKilograms > 0 {
+                Text(food.hayEaten > 0
+                    ? L("The meadow gives about %@ of hay a year, and the animals eat %@ of it.", Format.weight(food.hayKilograms), Format.weight(food.hayEaten))
+                    : L("The meadow gives about %@ of hay a year, to sell or to mulch with.", Format.weight(food.hayKilograms)))
+                    .font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
             if food.crops.isEmpty {
                 Text(L("Nothing to eat grows here yet.")).foregroundStyle(.secondary)
             } else {
@@ -201,8 +207,10 @@ struct OverviewPanel: View {
     @ViewBuilder private func energy(_ energy: PlanStatistics.Energy) -> some View {
         Card(title: L("Power"), note: L("Without heating: that is under Services.")) {
             if energy.produced > 0 {
-                Meter(share: energy.coverage, caption: L("Makes %@ of the %@ kWh used in a year", Format.rough(energy.produced), Format.rough(energy.used)))
+                Meter(share: energy.independence, caption: L("%@ of the %@ kWh used in a year are its own", Format.rough(energy.own), Format.rough(energy.used)))
+                MonthBars(months: energy.months)
                 facts([
+                    (L("Made in a year"), L("%@ kWh", Format.rough(energy.produced))),
                     (L("Solar peak"), energy.peakKilowatts > 0 ? L("%@ kW", Format.number(energy.peakKilowatts, digits: 1)) : nil),
                     (L("Battery lasts"), energy.batteryDays > 0 ? L("%@ days", Format.number(energy.batteryDays, digits: 1)) : nil),
                 ])

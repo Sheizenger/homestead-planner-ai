@@ -55,6 +55,7 @@ public enum BriefText {
         ("картоф", "potato"), ("картошк", "potato"), ("зерн", "grain"), ("пшениц", "grain"), ("рожь", "grain"), ("ячмен", "grain"),
         ("овощ", "vegetable"), ("огород", "vegetable"), ("ягод", "berries"), ("малин", "berries"), ("смородин", "berries"),
         ("клубник", "berries"), ("фруктов", "orchard"), ("яблон", "orchard"), ("сад", "orchard"), ("виноград", "vineyard"),
+        ("сенокос", "hay"), ("сено", "hay"), ("луг", "hay"), ("рощ", "woodlot"), ("лесополос", "woodlot"), ("перелес", "woodlot"),
         ("теплиц", "greenhouse"), ("парник", "greenhouse"), ("гидропон", "hydroponic"), ("вертикальн", "vertical-beds"), ("грядк", "raised-beds"), ("грядок", "raised-beds"),
         ("коз", "goats"), ("кур", "poultry"), ("птиц", "poultry"), ("несуш", "poultry"), ("кролик", "rabbits"), ("крольч", "rabbits"), ("свин", "pigs"), ("поросят", "pigs"), ("поросен", "pigs"), ("хряк", "pigs"), ("коров", "cows"), ("телят", "cows"),
         ("солнечн", "solar"), ("колод", "well"), ("скважин", "well"), ("септик", "septic"), ("канализац", "septic"),

@@ -126,7 +126,8 @@ public enum Year {
         add(["rabbit-hutches"], "First litters of rabbits", spring - 10, spring + 20)
         add(["pigsty"], "Bring the piglets home", spring + 15, spring + 30)
         add(["pigsty"], "Slaughter the pigs", winter, winter + 20)
-        add(["goat-paddock", "cow-pasture"], "Make hay", last + 35, last + 60)
+        add(["hay-meadow", "goat-paddock", "cow-pasture"], "Make hay", last + 35, last + 60)
+        add(["woodlot"], "Thin the wood for next winter", winter + 10, winter + 60)
         add(["greenhouse"], "Pick tomatoes and cucumbers", last + 45, first + 10)
         add(["vegetable-area"], "Pick the vegetables", last + 55, first + 10)
         add(["septic"], "Empty the septic tank", last + 60, last + 75)
@@ -148,7 +149,7 @@ public enum Year {
     static let titles = [
         "Prune the fruit trees", "Prune the vines", "Prune the berries", "Sow seedlings indoors", "Kids are born, milk begins",
         "Turn the cow out to grass", "First litters of rabbits", "Bring the piglets home", "Slaughter the pigs",
-        "Cut and stack firewood", "Look into the hives", "Sow salads and herbs", "Sow carrots, onions and peas", "Sow the grain",
+        "Cut and stack firewood", "Thin the wood for next winter", "Look into the hives", "Sow salads and herbs", "Sow carrots, onions and peas", "Sow the grain",
         "Plant out under glass", "Plant the potatoes", "Plant out seedlings", "Pick the berries", "Make hay", "Pick tomatoes and cucumbers",
         "Pick the vegetables", "Empty the septic tank", "Take the honey", "Bring in the grain", "Lift the potatoes", "Pick the fruit",
         "Pick the grapes", "Sweep the chimney, check the heating", "Fill and start the pool", "Close the pool for winter", "Drain the garden pipes",

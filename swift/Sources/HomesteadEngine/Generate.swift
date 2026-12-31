@@ -42,7 +42,7 @@ public enum Generate {
 
     /// How many starts a plan is worth. On a small plot the pieces only just go
     /// together, and one try there costs next to nothing.
-    public static func tries(for plot: Plot) -> Int { Polygon.area(plot.boundary) < Placement.smallPlot ? 14 : 6 }
+    public static func tries(for plot: Plot) -> Int { Polygon.area(plot.boundary) < Settling.largest ? 14 : 8 }
 
     /// `measurement` defaults to the corrected `.footprints` reading of every
     /// separation and setback rule. The golden fixtures pass `.centers` to pin
@@ -60,8 +60,9 @@ public enum Generate {
         let mergedInputs = TextParser.merge(brief.structuredInputs, with: extraction)
         // What already stands, or was pinned where it is, is not built again.
         let standing = Set(plot.existingObjects.map(\.type) + kept.map(\.typeId)), isHoused = !standing.isDisjoint(with: ObjectLibrary.houseTypeIDs)
-        let program = Sizing.buildProgram(mergedInputs, mode: mode).filter {
-            policy == .frozen || !(standing.contains($0.typeId) || isHoused && ObjectLibrary.houseTypeIDs.contains($0.typeId))
+        let asked = Sizing.buildProgram(mergedInputs, mode: mode)
+        let program = policy == .frozen ? asked : Sizing.tuned(asked, for: mergedInputs, on: plot).filter {
+            !(standing.contains($0.typeId) || isHoused && ObjectLibrary.houseTypeIDs.contains($0.typeId))
         }
         func layout(_ packing: Placement.Packing, settling: Bool = false) -> Layout {
             // The land that can be built on: a river is not.
@@ -70,7 +71,20 @@ public enum Generate {
                 - taken.reduce(0) { $0 + $1.width * $1.height }
             let items = packing == .tight ? Sizing.fitted(program, to: ground) : program
             var placed = Placement.placeObjects(plot: plot, program: items, mode: mode, seed: seed, region: region, policy: policy, packing: packing, keeping: kept)
-            if settling { placed.objects = Settling.settle(placed.objects, plot: plot, region: region) }
+            if settling {
+                let missing = placed.unplaced.enumerated().compactMap { index, item in
+                    ObjectLibrary[item.typeId].map { entry in
+                        PlanObject(
+                            id: "obj-\(item.typeId)-late-\(index)", typeId: item.typeId, category: entry.category,
+                            transform: Transform(x: 0, y: 0, width: item.size.width, height: item.size.height),
+                            label: entry.label, layerId: entry.category, metadata: item.metadata
+                        )
+                    }
+                }
+                let settled = Settling.settle(placed.objects, missing: missing, plot: plot, region: region)
+                placed.objects = settled.objects
+                placed.unplaced = placed.unplaced.enumerated().filter { index, item in settled.missing.contains("obj-\(item.typeId)-late-\(index)") || ObjectLibrary[item.typeId] == nil }.map(\.element)
+            }
             if policy == .corrected {
                 placed.objects = noting(program, in: Placement.spread(placed.objects, program: program, plot: plot, region: region))
             }
@@ -79,7 +93,7 @@ public enum Generate {
         /// Gone over once more where that could help, and kept if it did.
         func settled(_ packing: Placement.Packing) -> Layout {
             let first = layout(packing)
-            guard policy == .corrected, Polygon.area(plot.boundary) < Settling.largest, first.warnings.contains(where: { !$0.objectIds.isEmpty }) else { return first }
+            guard policy == .corrected, Polygon.area(plot.boundary) < Settling.largest, first.warnings.contains(where: { !$0.objectIds.isEmpty || $0.ruleId == "capacity-overflow" }) else { return first }
             return best(of: [first, layout(packing, settling: true)]) ?? first
         }
         let roomy = settled(.roomy)

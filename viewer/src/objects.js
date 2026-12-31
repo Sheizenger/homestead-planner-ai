@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { Build, between, clearGlass, dice, indoors, livedIn, pick, plain, summerOnly, surface } from './kit.js';
 import { dots, plants, tufts, wheatClumps } from './plants.js';
-import { waterMaterial } from './land.js';
+import { hayRows, waterMaterial } from './land.js';
 import {
   bales, barnDoors, barrel, car, chimney, doorAt, flue, gabled, cow, goat, hen, leanTo, logs, lounger, mat, parasol, pig, pitched,
   plinth, pot, rabbit, rowboat, steps, table, tractor, walls, windowAt,
@@ -890,6 +890,54 @@ function grain(b, c) {
   c.add(wheatClumps(places));
 }
 
+/// Half of it still standing, half down and raked into rows, with the first
+/// bales rolled up: that is what tells it from a lawn.
+function meadow(b, c) {
+  const long = c.w >= c.d, L = long ? c.w : c.d, W = long ? c.d : c.w, at = (u, v) => (long ? [u, v] : [v, u]);
+  const { cut, rows } = hayRows(W), standing = [], down = [], flowers = [];
+  const count = Math.min(5200, L * W * 3.2 | 0);
+  for (let i = 0; i < count; i += 1) {
+    const u = between(c.roll, -L / 2 + 0.2, L / 2 - 0.2), v = between(c.roll, cut, W / 2 - 0.2), [x, z] = at(u, v), y = c.ground(x, z) - 0.03;
+    standing.push({ x, y, z, ry: c.roll() * 6.28, s: between(c.roll, 1.7, 2.5), sy: between(c.roll, 1.9, 2.8), color: pick(c.roll, [0xb9b566, 0xa3b45c, 0x8fa952, 0xcabf78]) });
+    if (c.roll() < 0.13) flowers.push({ x, y: y + between(c.roll, 0.42, 0.66), z, s: between(c.roll, 0.04, 0.065), color: pick(c.roll, [0xf6f1e2, 0xb9a2dc, 0xf2cf4a, 0xd9727f]) });
+  }
+  const straw = surface('timber', 0xe3c069, { rough: 1 });
+  for (const [r, v] of rows.entries()) {
+    for (let u = -L / 2 + 0.7; u < L / 2 - 0.5; u += 0.34) {
+      const [x, z] = at(u, v + between(c.roll, -0.16, 0.16));
+      if (r > 0 || u > 0) down.push({ x, y: c.ground(x, z) - 0.02, z, ry: c.roll() * 6.28, s: between(c.roll, 1.3, 1.8), sy: between(c.roll, 0.8, 1.1), color: pick(c.roll, [0xd8c581, 0xcbb76f, 0xc2b36c]) });
+    }
+  }
+  if (rows.length) for (let u = -L / 2 + 2; u < -0.8; u += Math.max(4.2, L / 7)) { const [x, z] = at(u, -W / 2 + 1.2); b.at(x, c.ground(x, z), z, long ? 0.15 : 1.7, () => roundBale(b, straw)); }
+  c.add(tufts(standing, { cast: false }), tufts(down, { cast: false }), dots(flowers, 'flower'));
+}
+
+/// Rolled up, lying on its side: the coil shows at both ends.
+function roundBale(b, straw) {
+  const r = 0.62, l = 1.2;
+  b.tilt(0, r - 0.03, 0, Math.PI / 2, 0, 0, () => {
+    b.tube(straw, r, r, l, 0, -l / 2, 0, 22);
+    for (const [q, tint] of [[0.44, 0xb99a55], [0.26, 0xd9bf74], [0.1, 0xb08f4c]]) b.tube(plain(tint, { rough: 1 }), q, q, l + 0.012 * (1 + (0.5 - q) * 4), 0, -l / 2 - 0.006 * (1 + (0.5 - q) * 4), 0, 18);
+  });
+}
+
+/// Birch, oak and spruce at the spacing a tended wood has, and what was thinned
+/// out of it stacked by the edge.
+function wood(b, c) {
+  const pitch = clamp(Math.sqrt(c.w * c.d / 260), 3.7, 6), nx = Math.max(1, Math.floor((c.w - 2.6) / pitch)), nz = Math.max(1, Math.floor((c.d - 2.6) / pitch));
+  const kinds = { broadleaf: [], birch: [], conifer: [], bush: [] };
+  for (let i = 0; i <= nx; i += 1) for (let k = 0; k <= nz; k += 1) {
+    const x = -c.w / 2 + 1.3 + (c.w - 2.6) * i / nx + between(c.roll, -0.8, 0.8) * (i % nx ? 1 : 0.2), z = -c.d / 2 + 1.3 + (c.d - 2.6) * k / nz + between(c.roll, -0.8, 0.8) * (k % nz ? 1 : 0.2);
+    if (i === nx && k === nz) continue;
+    const roll = c.roll(), kind = roll < 0.45 ? 'broadleaf' : roll < 0.75 ? 'birch' : 'conifer';
+    kinds[kind].push({ x, z, y: c.ground(x, z) - 0.05, height: between(c.roll, 5.6, 8.4) * (kind === 'conifer' ? 1.1 : 1) });
+    if (c.roll() < 0.35) { const px = clamp(x + between(c.roll, -1.6, 1.6), -c.w / 2 + 0.7, c.w / 2 - 0.7), pz = clamp(z + between(c.roll, -1.6, 1.6), -c.d / 2 + 0.7, c.d / 2 - 0.7); kinds.bush.push({ x: px, z: pz, y: c.ground(px, pz), height: between(c.roll, 0.6, 1.2) }); }
+  }
+  for (const [kind, places] of Object.entries(kinds)) c.add(plants(kind, places));
+  const x = c.w / 2 - 1.6, z = c.d / 2 - 0.9;
+  b.at(0, c.ground(x, z), 0, 0, () => logs(b, x, 0.05, z, 2.2, 0.9, 0.9));
+}
+
 function orchard(b, c) {
   const pitch = 4.3, nx = Math.max(1, Math.round((c.w - 1) / pitch)), nz = Math.max(1, Math.round((c.d - 1) / pitch)), trees = [], fruit = [];
   for (let i = 0; i < nx; i += 1) for (let k = 0; k < nz; k += 1) {
@@ -1017,7 +1065,7 @@ export const BUILDERS = {
   'inverter-room': [inverter], generator: [generator, ANY_WAY], 'micro-hydro': [hydro, ANY_WAY], 'goat-shelter': [goatShelter],
   'goat-paddock': [paddock, ANY_WAY], 'poultry-coop': [coop, ANY_WAY], 'rabbit-hutches': [hutches], pigsty: [pigsty, ANY_WAY], 'cow-byre': [byre], 'cow-pasture': [pasture, ANY_WAY], apiary: [apiary, ANY_WAY], 'vegetable-area': [vegetables, ANY_WAY],
   'potato-area': [potatoes, ANY_WAY], 'grain-field': [grain, ANY_WAY], 'orchard-trees': [orchard, ANY_WAY], 'berry-rows': [berries, ANY_WAY],
-  vineyard: [vineyard, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY], 'vertical-beds': [verticalBeds, ANY_WAY],
+  vineyard: [vineyard, ANY_WAY], 'hay-meadow': [meadow, ANY_WAY], woodlot: [wood, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY], 'vertical-beds': [verticalBeds, ANY_WAY],
 };
 
 const LIVED_IN = new Set(['house', 'house-l', 'banya', 'workshop']), UNDER_GLASS = new Set(['greenhouse', 'hydroponic-tower']);
@@ -1034,7 +1082,7 @@ export function buildObject(o, land, uniforms, panels = 0) {
   const place = (x, z) => [o.x + x * cos + z * sin, o.y - x * sin + z * cos];
   const w = swapped ? o.d : o.w, d = swapped ? o.w : o.d;
   const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => land.grade(...place(x * w / 2, z * d / 2)));
-  const field = !o.locked && ['vegetable-area', 'potato-area', 'grain-field', 'orchard-trees', 'berry-rows', 'vineyard', 'goat-paddock', 'cow-pasture', 'pigsty', 'apiary', 'raised-beds', 'poultry-coop', 'septic'].includes(o.type);
+  const field = !o.locked && ['hay-meadow', 'woodlot', 'vegetable-area', 'potato-area', 'grain-field', 'orchard-trees', 'berry-rows', 'vineyard', 'goat-paddock', 'cow-pasture', 'pigsty', 'apiary', 'raised-beds', 'poultry-coop', 'septic'].includes(o.type);
   const centre = land.grade(o.x, o.y);
   const afloat = land.water && (o.type === 'dock' || o.type === 'micro-hydro');
   // Built to the water, not to the bank above it.

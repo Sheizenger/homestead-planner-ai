@@ -34,8 +34,9 @@ extension ProjectModel {
 
         let lines = services(for: variantID)
         func trying(_ typeIds: [String]) -> (statistics: PlanStatistics, bills: UtilityFigures) {
-            let added = typeIds.compactMap { ObjectLibrary[$0] }.map { entry in
-                PlanObject(id: "try-\(entry.id)", typeId: entry.id, category: entry.category, transform: Transform(x: 0, y: 0, width: entry.defaultSize.width, height: entry.defaultSize.height), label: entry.label, locked: false, layerId: entry.category, metadata: [:])
+            let added = typeIds.compactMap { ObjectLibrary[$0] }.map { entry -> PlanObject in
+                let size = Sizing.wanted(entry.id, for: inputs, on: document.plot) ?? entry.defaultSize
+                return PlanObject(id: "try-\(entry.id)", typeId: entry.id, category: entry.category, transform: Transform(x: 0, y: 0, width: size.width, height: size.height), label: entry.label, locked: false, layerId: entry.category, metadata: entry.id == "solar-array" ? ["roofMounted": .bool(true)] : [:])
             }
             let objects = variant.objects + added
             let statistics = Statistics.compute(objects: objects, paths: variant.paths, plot: document.plot, household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences)
@@ -68,14 +69,24 @@ extension ProjectModel {
 
         if !present.contains("solar-array") {
             let tried = trying(["solar-array", "battery-room", "inverter-room"])
-            if tried.statistics.energy.coverage > now.energy.coverage + 0.1 {
-                found.append(Advice(change: .system("solar"), gain: .power(from: now.energy.coverage, to: tried.statistics.energy.coverage)))
+            if tried.statistics.energy.independence > now.energy.independence + 0.1 {
+                found.append(Advice(change: .system("solar"), gain: .power(from: now.energy.independence, to: tried.statistics.energy.independence)))
             }
         }
 
         for (key, type) in [("well", "well"), ("rainwater-cistern", "rainwater-cistern")] where !present.contains(type) && bills.waterUsd > 0 {
             let saved = bills.waterUsd - trying([type]).bills.waterUsd
             if saved > 20 { found.append(Advice(change: .system(key), gain: .dollarsAYear(saved))); break }
+        }
+
+        // Hay is what goats and a cow cost most in, and it grows on the ground
+        // that would only be mown otherwise.
+        if !present.contains("hay-meadow"), let size = Sizing.wanted("hay-meadow", for: inputs, on: document.plot), size.width * size.height < now.land.open * 0.6,
+           let costs = costEstimate(for: variantID, region: region)?.annualMaintenanceTotalUsd {
+            let eaten = trying(["hay-meadow"]).statistics.food.hayEaten
+            let meadow = PlanObject(id: "try", typeId: "hay-meadow", category: .foodPerennial, transform: Transform(x: 0, y: 0, width: size.width, height: size.height), label: "", layerId: .foodPerennial)
+            let saved = eaten * CostData.hayPerKilogram * region.maintenanceIndex - (Costs.price(of: meadow, region: region)?.annual ?? 0)
+            if eaten > 0, saved > max(40, costs * 0.01) { found.append(Advice(change: .crop("hay"), gain: .dollarsAYear(saved))) }
         }
 
         // Gas is not everywhere, so it is not for us to suggest.

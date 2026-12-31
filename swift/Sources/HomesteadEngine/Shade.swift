@@ -15,6 +15,7 @@ enum Shade {
         case "barn": return 6.5
         case "garage", "workshop", "goat-shelter", "cow-byre", "banya": return 4
         case "orchard-trees": return 3.5
+        case "woodlot": return 9
         case "shed", "woodshed", "cellar", "battery-room", "poultry-coop", "rabbit-hutches", "pigsty": return 2.8
         default: return 0
         }
@@ -29,8 +30,7 @@ enum Shade {
         let reach: Double
 
         init(_ plot: Plot) {
-            let usual: [ClimateZone: Double] = [.cold: 62, .continental: 52, .temperate: 48, .mediterranean: 40, .arid: 32, .subtropical: 28]
-            let latitude = plot.site?.latitude ?? usual[plot.climateZone] ?? 48
+            let latitude = Sunshine.latitude(of: plot)
             let turn = plot.northAngleDeg * .pi / 180, side = latitude < 0 ? -1.0 : 1.0
             // North is `turn` clockwise from straight up, and up is minus y.
             towards = Point(x: -sin(turn) * side, y: cos(turn) * side)

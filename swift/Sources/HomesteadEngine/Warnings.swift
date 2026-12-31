@@ -154,7 +154,14 @@ public enum Warnings {
                 guard let subjectEntry = ObjectLibrary[subject.typeId],
                       Constraints.matches(subjectEntry, constraint.subjectTypes)
                 else { continue }
-                for related in objects {
+                // Of what it should be near, the nearest is what it is near.
+                var candidates = objects
+                if policy == .corrected, constraint.kind == .adjacency {
+                    candidates = objects.filter { other in
+                        other.id != subject.id && ObjectLibrary[other.typeId].map { Constraints.matches($0, constraint.relatedTypes) } == true
+                    }.min { Constraints.separation(subject.transform, $0.transform, policy) < Constraints.separation(subject.transform, $1.transform, policy) }.map { [$0] } ?? []
+                }
+                for related in candidates {
                     guard related.id != subject.id else { continue }
                     guard let relatedEntry = ObjectLibrary[related.typeId],
                           Constraints.matches(relatedEntry, constraint.relatedTypes)
@@ -219,7 +226,7 @@ public enum Warnings {
         for object in objects {
             guard let entry = ObjectLibrary[object.typeId] else { continue }
             for setback in Constraints.boundarySetbacks(for: region) {
-                guard Constraints.matches(entry, setback.appliesTo) else { continue }
+                guard Constraints.applies(setback, to: entry, policy) else { continue }
                 guard let d = Constraints.clearance(object.transform, for: setback, on: plot, policy) else { continue }
                 if d < setback.minDistanceM {
                     warnings.append(Warning(

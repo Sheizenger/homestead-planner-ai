@@ -314,6 +314,9 @@ export class Land {
     };
 
     area(b, '#00f', this.plan.boundary, 1, 1);
+    // Mown where people walk, and let stand everywhere else.
+    for (const o of this.plan.objects) if (!o.roofOf && !WILD.has(o.type)) area(c, '#00f', footprint(o, 6), 1, 2.5);
+    for (const path of this.plan.paths) if (path.points.length > 1) line(c, '#00f', path.points, path.width + 2.4, 1);
     // Whatever is laid here stops at the fence.
     a.save(); b.save();
     for (const ctx of [a, b]) { ctx.beginPath(); this.plan.boundary.forEach((p, n) => (n ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.clip(); }
@@ -345,6 +348,17 @@ export class Land {
       if (o.roofOf) continue;
       if (TILLED[o.type]) area(a, '#0f0', footprint(o), TILLED[o.type], 0.5);
       if (o.type === 'grain-field') area(c, '#0f0', footprint(o), 1, 0.4);
+      if (o.type === 'hay-meadow') {
+        // Bleached where it is down, a ripe green where it stands, and a pale
+        // line under every row that was raked up.
+        const long = o.w >= o.d, L = (long ? o.w : o.d) / 2, W = (long ? o.d : o.w) / 2, a = -(o.rot || 0) * Math.PI / 180;
+        const spot = (u, v) => { const [x, z] = long ? [u, v] : [v, u]; return { x: o.x + x * Math.cos(a) + z * Math.sin(a), y: o.y - x * Math.sin(a) + z * Math.cos(a) }; };
+        const { cut, rows } = hayRows(W * 2);
+        area(c, '#0f0', [spot(-L, -W), spot(L, -W), spot(L, cut), spot(-L, cut)], 0.40, 0.4);
+        area(c, '#0f0', [spot(-L, cut), spot(L, cut), spot(L, W), spot(-L, W)], 0.45, 0.4);
+        rows.forEach((v, n) => line(c, '#0f0', [spot(n ? -L + 0.7 : 0.2, v), spot(L - 0.6, v)], 0.7, 0.4));
+      }
+      if (o.type === 'woodlot') area(b, '#0f0', footprint(o, -0.6), 0.42, 2.4);
       if (WORN[o.type]) area(b, '#0f0', footprint(o, 0.4), WORN[o.type], 1.4);
     }
     // Where a wall meets the ground is always darker than the ground beside it;
@@ -362,7 +376,7 @@ export class Land {
     const maps = layered([dataA, dataB, dataC], pixels);
     // Made anew with every plan, and large: once on the card, not here as well.
     maps.onUpdate = () => { maps.image.data = null; };
-    this.cover = { maps, span, ox, oz, k, pixels, dataA, dataB };
+    this.cover = { maps, span, ox, oz, k, pixels, dataA, dataB, dataC };
     return this.cover;
   }
 
@@ -373,6 +387,13 @@ export class Land {
     if (px < 0 || pz < 0 || px >= pixels || pz >= pixels) return !this.region || this.region.cover(x, z).every((c) => c < 60);
     const i = (pz * pixels + px) * 4;
     return dataA[i] + dataA[i + 1] + dataA[i + 2] + dataB[i] < 40;
+  }
+
+  /// Kept short: near something, inside the fence.
+  isMown(x, z) {
+    const { ox, oz, k, pixels, dataC } = this.cover;
+    const px = Math.floor((x - ox) * k), pz = Math.floor((z - oz) * k);
+    return px >= 0 && pz >= 0 && px < pixels && pz < pixels && dataC[(pz * pixels + px) * 4 + 2] > 128;
   }
 
   ground(climate) {
@@ -428,7 +449,7 @@ export class Land {
     const greens = GRASS[climate] ?? GRASS.temperate;
     for (let i = 0; i < wanted; i += 1) {
       const x = between(roll, this.x0 - pad, this.x1 + pad), z = between(roll, this.z0 - pad, this.z1 + pad);
-      const yard = inside(this.plan.boundary, x, z);
+      const yard = inside(this.plan.boundary, x, z) && this.isMown(x, z);
       // Drifts, not an even sprinkle.
       const drift = Math.sin(x * 0.31 + 1) + Math.sin(z * 0.27 + x * 0.13) + Math.cos(z * 0.41 - 2);
       if (roll() * 3.4 > drift + (yard ? 1 : 2.4)) continue;
@@ -490,7 +511,15 @@ export class Land {
 }
 
 /// Nothing here stands tall enough to darken the ground round it.
-const OPEN = new Set(['goat-paddock', 'cow-pasture', 'pigsty', 'vegetable-area', 'potato-area', 'grain-field', 'vineyard', 'berry-rows', 'orchard-trees', 'raised-beds', 'apiary', 'septic', 'pool', 'patio', 'dock', 'solar-array', 'poultry-coop', 'house-l']);
+/// How far a meadow is mown, and where the hay lies in rows on it.
+export function hayRows(width) {
+  const cut = -width / 2 + width * 0.42, pitch = 2.6;
+  return { cut, rows: Array.from({ length: Math.max(0, Math.floor((cut + width / 2 - 0.8) / pitch)) }, (_, i) => -width / 2 + 1.2 + i * pitch) };
+}
+
+/// Where nobody walks up to mow round it.
+const WILD = new Set(['hay-meadow', 'woodlot', 'grain-field', 'goat-paddock', 'cow-pasture']);
+const OPEN = new Set(['hay-meadow', 'woodlot', 'goat-paddock', 'cow-pasture', 'pigsty', 'vegetable-area', 'potato-area', 'grain-field', 'vineyard', 'berry-rows', 'orchard-trees', 'raised-beds', 'apiary', 'septic', 'pool', 'patio', 'dock', 'solar-array', 'poultry-coop', 'house-l']);
 
 const GRASS = {
   temperate: [0x86a84e, 0x7a9f48, 0x93b257, 0x9ab35f], continental: [0x8ba650, 0x9aad5a, 0x7e9c49],
@@ -586,7 +615,7 @@ function groundMaterial(cover, pools, climate, region) {
         float swath = sin((g.x * .94 + g.y * .34) * 3.6 + noise2(g * .3) * 1.2);
         vec3 mown = lawn * (1. + .045 * smoothstep(-.35, .35, swath) * smoothstep(120., 40., length(vViewPosition)));
         mown = mix(mown, lawn * vec3(.76, .95, .74), smoothstep(.56, .70, fbm(g * .23 + 17.)) * .6);
-        vec3 col = mix(meadow, mown, B.b) * turf * mix(.62, 1.12, clamp(lum, 0., 1.4));
+        vec3 col = mix(meadow, mown, B.b * smoothstep(.2, .8, texture(cover, vec3(at, 2.)).b * painted + (mid - .5) * .4)) * turf * mix(.62, 1.12, clamp(lum, 0., 1.4));
         col *= mix(vec3(.86, .92, .84), vec3(1.1, 1.06, .96), broad) * mix(.93, 1.06, mid);
         vec3 n = mix(texture2D(grassN, gu).xyz, vec3(.5,.5,1.), .35);
 

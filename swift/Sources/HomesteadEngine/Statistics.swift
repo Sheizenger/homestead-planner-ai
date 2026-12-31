@@ -31,8 +31,12 @@ public struct PlanStatistics: Equatable, Sendable {
         public let neededKilocalories: Double
         /// 1 means a year's calories for everyone; more is a surplus.
         public var coverage: Double { neededKilocalories > 0 ? kilocalories / neededKilocalories : 0 }
-        /// Hay for goats and grain for hens, bought or grown elsewhere.
+        /// Hay for goats and grain for hens, bought or grown elsewhere: what
+        /// the plot's own meadow gives is already off it.
         public let feedKilograms: Double
+        /// Hay off the plot's own meadow, and how much of it the animals eat.
+        public let hayKilograms: Double
+        public let hayEaten: Double
     }
 
     /// Cubic metres a year.
@@ -57,6 +61,20 @@ public struct PlanStatistics: Equatable, Sendable {
         /// Days the house runs off a full battery with nothing coming in.
         public let batteryDays: Double
         public var coverage: Double { used > 0 ? produced / used : 0 }
+
+        public struct Month: Equatable, Sendable {
+            public let made: Double
+            public let used: Double
+            /// Of what was used, how much was its own.
+            public let own: Double
+            public var share: Double { used > 0 ? own / used : 0 }
+        }
+        /// January first.
+        public let months: [Month]
+        public var own: Double { months.reduce(0) { $0 + $1.own } }
+        /// The part of a year's use that never comes off the grid. A summer's
+        /// surplus does nothing for it: that is what `coverage` hides.
+        public var independence: Double { used > 0 ? own / used : 0 }
     }
 
     /// Hours a week, averaged over the year.
@@ -123,6 +141,21 @@ public enum Statistics {
         "hydroponic-tower": CropFigures(bedShare: 0.8, yield: 22, kilocalories: 150, thirst: 0.8, hours: 5, covered: true),
     ]
 
+    /// Dry hay off a square metre in two cuts, four and a half tonnes a hectare,
+    /// and the hours that go into it with a walking mower.
+    static let hayPerM2 = 0.45, hayHours = 0.005
+    /// What one head eats of it in a year.
+    static let hayEaten: [String: Double] = ["goat-paddock": 730, "cow-pasture": 4_000]
+    /// A wood that is thinned for ever grows five cubic metres a hectare a
+    /// year, which make seven when stacked.
+    static let woodPerM2 = 0.0007
+
+    /// Stacked cubic metres of firewood a year from the plot's own trees, once
+    /// they are grown.
+    static func firewood(from objects: [PlanObject]) -> Double {
+        objects.filter { $0.typeId == "woodlot" }.reduce(0) { $0 + $1.footprintAreaM2 } * woodPerM2
+    }
+
     struct Climate {
         /// Outdoor yield against a good temperate season.
         let growth: Double
@@ -164,7 +197,7 @@ public enum Statistics {
         "cellar": (10, 0), "woodshed": (30, 0), "banya": (20, 0), "smokehouse": (12, 0), "patio": (3, 0.1), "gazebo": (4, 0),
         "pool": (45, 0), "compost": (15, 0), "well": (3, 0), "pump": (4, 0), "water-tank": (3, 0), "rainwater-cistern": (4, 0),
         "septic": (3, 0), "solar-array": (4, 0), "battery-room": (4, 0), "inverter-room": (1, 0), "generator": (6, 0),
-        "micro-hydro": (24, 0), "dock": (8, 0),
+        "micro-hydro": (24, 0), "dock": (8, 0), "woodlot": (0, 0.003),
     ]
 
     /// The roofed buildings, whose roofs shed rain.
@@ -213,6 +246,7 @@ public enum Statistics {
         func animals(_ object: PlanObject) -> Double { object.metadata["animalCount"]?.doubleValue ?? 0 }
 
         var harvest = Tally(), calories = Tally(), uses = Tally(), sources = Tally(), power = Tally(), tasks = Tally()
+        var hay = 0.0, hayWanted = 0.0
         var feed = 0.0, thirstyDaily = 0.0, roofs = 0.0, peak = 0.0, batteries = 0.0
 
         for object in objects {
@@ -235,6 +269,7 @@ public enum Statistics {
             }
             if let time = upkeep[id] { tasks.add(id, time.fixed + time.perM2 * object.floorAreaM2) }
             if roofed.contains(id) { roofs += area }
+            hayWanted += animals(object) * (hayEaten[id] ?? 0)
 
             switch id {
             case "goat-paddock":
@@ -250,6 +285,9 @@ public enum Statistics {
                 uses.add("animals", hens * 0.3 * 365 / 1_000); thirstyDaily += hens * 0.0005
                 feed += hens * 0.12 * 365
                 tasks.add(id, hens > 0 ? 75 + hens * 1.5 : 0)
+            case "hay-meadow":
+                hay += area * hayPerM2 * weather.growth * ground
+                tasks.add(id, area * hayHours)
             case "apiary":
                 let count = Double(hives(in: object)), honey = count * kilogramsOfHoneyPerHive * min(1, weather.growth)
                 harvest.add(id, honey); calories.add(id, honey * kilocaloriesPerKilogramOfHoney)
@@ -297,21 +335,35 @@ public enum Statistics {
         func area(where test: (PlanObject) -> Bool) -> Double { standing.filter(test).reduce(0) { $0 + $1.footprintAreaM2 } }
         let wet = WaterfrontModel.shoreline(of: plot).map { min(plotArea, Polygon.area($0)) } ?? 0
         let built = area { buildings.contains($0.typeId) && !Placement.waterLovingTypes.contains($0.typeId) }
-        let growing = area { crops[$0.typeId] != nil && !buildings.contains($0.typeId) }
+        let growing = area { (crops[$0.typeId] != nil || $0.typeId == "hay-meadow" || $0.typeId == "woodlot") && !buildings.contains($0.typeId) }
         let grazing = area { Livestock.pastures.contains($0.typeId) || $0.typeId == "apiary" }
         let laid = paths.reduce(0.0) { sum, path in
             sum + zip(path.points, path.points.dropFirst()).reduce(0.0) { $0 + distance($1.0, $1.1) } * path.widthM
         }
         let paved = laid + area { hard.contains($0.typeId) || ($0.typeId == "solar-array") }
         let open = max(0, plotArea - wet - built - growing - grazing - paved)
-        // Grass gets cut, by something with an engine, as often as it grows.
-        tasks.add("grass", open * 0.0011 * weather.season * 0.5)
+        // Round the house and the beds grass gets cut, by something with an
+        // engine, as often as it grows. What is further off is let stand, and
+        // cut once a summer.
+        let lawn = min(open, self.lawn(round: standing))
+        tasks.add("grass", (lawn * weather.season * 0.5 + (open - lawn)) * 0.0011)
         for fence in fences where fence.fenceType == .perimeter {
             let style = fence.style ?? .rails
             tasks.add(style == .hedge ? "hedge" : "fence", fence.lengthM * style.hoursPerM)
         }
 
         let everyday = power.total / 365
+        // The pool runs in the warm months, and everything else all year.
+        let warmth = Year.warmth(of: plot), sunny = Sunshine.months(at: Sunshine.latitude(of: plot))
+        let swimming = warmth.map { $0 >= 14 ? 1.0 : 0 }, swims = swimming.reduce(0, +)
+        let steady = sources["micro-hydro"], bySun = sources.total - steady
+        let months = (0..<12).map { month -> PlanStatistics.Energy.Month in
+            let days = Year.monthDays[month], part = days / Year.length
+            let used = (power.total - power["pool"]) * part + power["pool"] * (swims > 0 ? swimming[month] / swims : part)
+            let sun = bySun * sunny[month], flow = steady * part
+            let own = Sunshine.ownUse(sun: sun / days, steady: flow / days, used: used / days, battery: batteries * 0.9) * days
+            return .init(made: sun + flow, used: used, own: own)
+        }
         return PlanStatistics(
             food: .init(
                 crops: harvest.order.filter { harvest[$0] > 0 }.map {
@@ -319,7 +371,7 @@ public enum Statistics {
                 }.sorted { $0.kilocalories > $1.kilocalories },
                 kilocalories: calories.total,
                 neededKilocalories: people * kilocaloriesPerPersonPerDay * 365,
-                feedKilograms: feed
+                feedKilograms: feed - min(hay, hayWanted), hayKilograms: hay, hayEaten: min(hay, hayWanted)
             ),
             water: .init(
                 uses: uses.flows { Self.waterUse[$0] ?? $0 },
@@ -331,7 +383,7 @@ public enum Statistics {
             energy: .init(
                 sources: sources.flows(label), uses: power.flows { $0 == "household" ? "Household" : label($0) },
                 produced: sources.total, used: power.total, peakKilowatts: peak,
-                batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0
+                batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0, months: months
             ),
             labour: .init(
                 tasks: tasks.flows { ["grass": "Mowing", "hedge": "Cutting the hedge", "fence": "Fence upkeep"][$0] ?? label($0) }.sorted { $0.amount > $1.amount },
@@ -339,6 +391,30 @@ public enum Statistics {
             ),
             land: .init(total: plotArea, buildings: built, growing: growing, animals: grazing, paved: paved, water: wet, open: open)
         )
+    }
+
+    /// Metres of mown grass kept round whatever is walked to.
+    static let lawnMargin = 6.0
+    /// Let grow on their own, right up to their edges.
+    static let wild: Set<String> = ["hay-meadow", "woodlot", "grain-field", "goat-paddock", "cow-pasture"]
+
+    /// Square metres of that, each counted once: in squares of two metres.
+    static func lawn(round objects: [PlanObject]) -> Double {
+        var near = Set<Int>(), under = Set<Int>()
+        let side = 2.0
+        func mark(_ box: Rect, in cells: inout Set<Int>) {
+            for x in Int((box.minX / side).rounded())..<max(Int((box.minX / side).rounded()), Int((box.maxX / side).rounded())) {
+                for y in Int((box.minY / side).rounded())..<max(Int((box.minY / side).rounded()), Int((box.maxY / side).rounded())) { cells.insert(x * 100_003 + y) }
+            }
+        }
+        for object in objects {
+            let box = object.transform.aabb
+            mark(box, in: &under)
+            if !wild.contains(object.typeId) {
+                mark(Rect(minX: box.minX - lawnMargin, minY: box.minY - lawnMargin, width: box.width + lawnMargin * 2, height: box.height + lawnMargin * 2), in: &near)
+            }
+        }
+        return Double(near.subtracting(under).count) * side * side
     }
 
     static let produce: [String: String] = [

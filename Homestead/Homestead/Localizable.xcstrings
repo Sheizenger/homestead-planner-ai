@@ -197,12 +197,32 @@
         }
       }
     },
+    "%@ of the %@ kWh used in a year are its own": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своих %@ из %@ кВт·ч годового расхода"
+          }
+        }
+      }
+    },
     "%@ of the beds you asked for found no room. It gives %@ back to the garden.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ грядок не поместились. Второй этаж вернёт огороду %@."
+          }
+        }
+      }
+    },
+    "%@: %@ of %@ kWh are its own": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: своих %@ из %@ кВт·ч"
           }
         }
       }
@@ -2682,6 +2702,16 @@
         }
       }
     },
+    "From the grid": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из сети"
+          }
+        }
+      }
+    },
     "Fruit": {
       "extractionState": "manual",
       "localizations": {
@@ -3048,6 +3078,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Урожай, вода, энергия, смета и на что обратить внимание."
+          }
+        }
+      }
+    },
+    "Hay Meadow": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сенокос"
           }
         }
       }
@@ -3558,6 +3598,16 @@
         }
       }
     },
+    "Leanest in %@: %@ of what is used that month.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хуже всего — %@: своё покрывает %@ расхода за месяц."
+          }
+        }
+      }
+    },
     "Least work": {
       "extractionState": "manual",
       "localizations": {
@@ -3783,6 +3833,16 @@
         }
       }
     },
+    "Made in a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вырабатывает за год"
+          }
+        }
+      }
+    },
     "Madrid": {
       "extractionState": "manual",
       "localizations": {
@@ -3832,17 +3892,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Заготовить сено"
-          }
-        }
-      }
-    },
-    "Makes %@ of the %@ kWh used in a year": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Даёт %@ из %@ кВт·ч, нужных за год"
           }
         }
       }
@@ -7013,6 +7062,26 @@
         }
       }
     },
+    "The meadow gives about %@ of hay a year, and the animals eat %@ of it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сенокос даёт около %@ сена в год, животные съедают из них %@."
+          }
+        }
+      }
+    },
+    "The meadow gives about %@ of hay a year, to sell or to mulch with.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сенокос даёт около %@ сена в год: на продажу или на мульчу."
+          }
+        }
+      }
+    },
     "The money put by ends before the plan does. Put in what you can set aside in a year to see when it would be done.": {
       "localizations": {
         "ru": {
@@ -7128,6 +7197,16 @@
         }
       }
     },
+    "The terrace stands away from the house, and every plate is carried out to it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Терраса стоит в стороне от дома, и каждую тарелку придётся туда носить."
+          }
+        }
+      }
+    },
     "The top of the sheet is north. The town gives the climate and the depth of frost.": {
       "extractionState": "manual",
       "localizations": {
@@ -7146,6 +7225,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Течение слишком слабое, а перепада нет: турбина почти ничего не даст."
+          }
+        }
+      }
+    },
+    "The woodlot gives about %@ m³ of stacked firewood a year once it is grown, already off the price here.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Роща, когда вырастет, даёт около %@ складометра дров в год; в цене это уже учтено."
           }
         }
       }
@@ -7217,6 +7306,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Деньги будут в %@ году"
+          }
+        }
+      }
+    },
+    "Thin the wood for next winter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проредить рощу на дрова"
           }
         }
       }
@@ -8066,6 +8165,16 @@
         }
       }
     },
+    "Woodlot": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Роща"
+          }
+        }
+      }
+    },
     "Woodshed": {
       "extractionState": "manual",
       "localizations": {
@@ -8586,13 +8695,12 @@
         }
       }
     },
-    "of what it uses in a year": {
-      "extractionState": "manual",
+    "of a year’s use is its own": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "от годового расхода"
+            "value": "годового расхода — своя"
           }
         }
       }

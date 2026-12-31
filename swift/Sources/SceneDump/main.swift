@@ -25,6 +25,7 @@ let slopeDrop = Double(option("slope") ?? "")
 let fence = FenceStyle(rawValue: option("fence") ?? ""), street = FenceStyle(rawValue: option("street") ?? "")
 let isLHouse = option("house") == "lshape"
 let size = option("brief") ?? "full"
+let wantsMeadow = arguments.contains("--meadow")
 let showsFigures = arguments.contains("--figures")
 arguments.removeAll { $0.hasPrefix("--") }
 let width = Double(arguments.dropFirst().first ?? "") ?? 52
@@ -48,6 +49,7 @@ if size == "small" {
     inputs.infrastructure += ["dock", "micro-hydro", "generator", "rainwater-cistern"]
     inputs.crops += ["hydroponic", "vertical-beds"]
 }
+if wantsMeadow { inputs.crops += ["hay", "woodlot"] }
 if isLHouse { inputs.houseShape = .lshape }
 
 var plot = Plot(
@@ -74,6 +76,8 @@ if showsFigures {
     let id = model.append(layout, plot: plot, brief: brief)
     if let figures = model.statistics(for: id), let pipes = model.utilities(for: id, region: region), let cost = model.costEstimate(for: id, region: region) {
         print("food \(figures.food.coverage) energy \(figures.energy.coverage) water \(figures.water.demand) work \(figures.labour.hoursPerWeek)")
+        for warning in model.warnings(for: id) { print("\(warning.severity.rawValue): \(warning.message)") }
+        if arguments.contains("everything") { dump(figures); dump(pipes) }
         print("used \(pipes.used) made \(pipes.made) bill \(pipes.billUsd) saved \(pipes.savedUsd) lay \(pipes.installUsd) build \(cost.constructionTotalUsd) region \(region.id)")
     }
     exit(0)

@@ -214,7 +214,7 @@ struct ComparisonSheet: View {
             line(L("To build"), costs.map(\.constructionTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("To keep, a year"), costs.map(\.annualMaintenanceTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("Bills, a year"), bills.map(\.billUsd), isMoreBetter: false) { Format.money($0, in: currency) },
-            line(L("Own power"), figures.map(\.energy.coverage), isMoreBetter: true) { Format.percent($0) },
+            line(L("Own power"), figures.map(\.energy.independence), isMoreBetter: true) { Format.percent($0) },
             line(L("Beds, fields and trees"), figures.map(\.land.growing), isMoreBetter: nil) { Format.area($0) },
             line(L("Open ground"), figures.map(\.land.open), isMoreBetter: nil) { Format.area($0) },
             line(L("Issues to look at"), variants.map { Double(model.warnings(for: $0.id).filter { $0.severity != .info }.count) }, isMoreBetter: false) { Format.number($0) },

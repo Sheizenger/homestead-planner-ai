@@ -67,7 +67,7 @@ public enum Costs {
         return (cost.install * lengthM * region.buildIndex, cost.annual * lengthM * region.maintenanceIndex)
     }
 
-    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
+    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, homeHay: Double = 0, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
         let landCostUsd = landAreaM2 * (prices?.landPerM2?.usd ?? region.landPricePerM2Usd)
 
@@ -91,6 +91,9 @@ public enum Costs {
             guard let category = object.category.zoneCategory, let price = price(of: object, region: region, prices: prices, policy: policy) else { continue }
             add(category, install: price.install, annual: price.annual)
         }
+
+        // Animals are priced with all their hay bought.
+        if homeHay > 0 { add(.animal, install: 0, annual: -homeHay * CostData.hayPerKilogram * region.maintenanceIndex) }
 
         var pathInstall = 0.0, pathAnnual = 0.0
         for path in paths {

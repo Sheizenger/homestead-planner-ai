@@ -24,6 +24,7 @@ public enum TextParser {
         ("greenhouse", "greenhouse"),
         ("hydroponic", "hydroponic"), ("hydroponics", "hydroponic"),
         ("vertical bed", "vertical-beds"), ("vertical beds", "vertical-beds"), ("vertical garden", "vertical-beds"),
+        ("hay", "hay"), ("hay meadow", "hay"), ("meadow", "hay"), ("woodlot", "woodlot"), ("grove", "woodlot"), ("shelterbelt", "woodlot"),
         ("raised bed", "raised-beds"), ("raised beds", "raised-beds"),
     ]
 

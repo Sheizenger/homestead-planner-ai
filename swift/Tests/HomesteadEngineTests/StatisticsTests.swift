@@ -74,7 +74,8 @@ struct StatisticsTests {
         for id in Array(Statistics.crops.keys) + Array(Statistics.upkeep.keys) + Array(Statistics.buildings) + Array(Statistics.hard) + Array(Statistics.produce.keys) {
             #expect(ObjectLibrary[id] != nil, Comment(rawValue: id))
         }
-        for term in Sizing.cropVocabulary {
+        // Hay is eaten by the goats and wood by the stove.
+        for term in Sizing.cropVocabulary where !["hay", "woodlot"].contains(term.key) {
             for id in term.typeIds { #expect(Statistics.crops[id] != nil && Statistics.produce[id] != nil, Comment(rawValue: id)) }
         }
     }

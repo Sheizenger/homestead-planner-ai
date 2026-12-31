@@ -84,6 +84,56 @@ struct Meter: View {
     }
 }
 
+/// A year of power month by month: how much is used, and how much of that is
+/// its own. A year's total hides December, and December decides.
+struct MonthBars: View {
+    let months: [PlanStatistics.Energy.Month]
+    private static let letters = Calendar.current.veryShortStandaloneMonthSymbols
+    private static let names = Calendar.current.standaloneMonthSymbols
+
+    var body: some View {
+        let most = max(1, months.map(\.used).max() ?? 1)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(months.indices, id: \.self) { i in
+                    let month = months[i]
+                    VStack(spacing: 3) {
+                        ZStack(alignment: .bottom) {
+                            UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3).fill(Theme.track).frame(height: 56 * month.used / most)
+                            UnevenRoundedRectangle(topLeadingRadius: month.share > 0.97 ? 3 : 0, topTrailingRadius: month.share > 0.97 ? 3 : 0).fill(Theme.bar).frame(height: 56 * month.own / most)
+                        }
+                        .frame(height: 56, alignment: .bottom)
+                        Text(Self.letters[i]).font(.caption2).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(.rect)
+                    .help(caption(i))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Self.names[i])
+                    .accessibilityValue(caption(i))
+                }
+            }
+            HStack(spacing: 12) {
+                key(Theme.bar, L("Own power"))
+                key(Theme.track, L("From the grid"))
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            if let worst = months.indices.min(by: { months[$0].share < months[$1].share }), months[worst].share < 0.95 {
+                Text(L("Leanest in %@: %@ of what is used that month.", Self.names[worst], Format.percent(months[worst].share)))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func caption(_ i: Int) -> String {
+        L("%@: %@ of %@ kWh are its own", Self.names[i], Format.rough(months[i].own), Format.rough(months[i].used))
+    }
+
+    private func key(_ colour: Color, _ name: String) -> some View {
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(colour).frame(width: 10, height: 10); Text(name) }
+    }
+}
+
 /// Amounts ranked against each other, on one baseline and in one colour.
 struct RankedBars: View {
     struct Row: Identifiable {

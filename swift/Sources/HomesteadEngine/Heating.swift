@@ -29,6 +29,8 @@ public struct HeatFigures: Equatable, Sendable {
     /// Kilowatts of heat on the coldest days.
     public let peakKilowatts: Double
     public let floorAreaM2: Double
+    /// Stacked cubic metres a year from the plot's own trees: not bought.
+    public let ownWood: Double
     public let options: [Option]
     public let chosen: Option
 }
@@ -79,6 +81,7 @@ public enum Heating {
         let peak = conductance * max(0, 20 - (coldest - 15)) / 1_000
 
         let price = prices(region), power = Utilities.tariff(region).power
+        let ownWood = Statistics.firewood(from: objects)
         // The colder outside, the harder a heat pump works for each degree.
         let gain = min(4, max(1.8, 2.9 + coldest * 0.06))
         let options = HeatSource.allCases.map { source -> HeatFigures.Option in
@@ -86,7 +89,7 @@ public enum Heating {
             // 9.3 kWh in a cubic metre, and a condensing boiler.
             case .gas: let fuel = heat / 0.92; return .init(source: source, amount: fuel / 9.3, usd: fuel * price.gas)
             // 1,900 kWh in a stacked cubic metre of dry birch, three quarters of it kept.
-            case .wood: let stacked = heat / 0.75 / 1_900; return .init(source: source, amount: stacked, usd: stacked * price.wood)
+            case .wood: let stacked = heat / 0.75 / 1_900; return .init(source: source, amount: stacked, usd: max(0, stacked - ownWood) * price.wood)
             case .heatPump: return .init(source: source, amount: heat / gain, usd: heat / gain * power)
             case .electric: return .init(source: source, amount: heat, usd: heat * power)
             }
@@ -94,7 +97,7 @@ public enum Heating {
         let wanted = source ?? usual(in: region)
         return HeatFigures(
             kilowattHours: heat, peakKilowatts: peak, floorAreaM2: houses.reduce(0) { $0 + $1.floorAreaM2 },
-            options: options, chosen: options.first { $0.source == wanted }!
+            ownWood: ownWood, options: options, chosen: options.first { $0.source == wanted }!
         )
     }
 

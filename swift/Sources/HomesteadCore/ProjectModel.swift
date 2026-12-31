@@ -91,7 +91,7 @@ public final class ProjectModel {
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
-        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: standingIDs, prices: document.prices)
+        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: standingIDs, prices: document.prices, homeHay: statistics(for: variantID)?.food.hayEaten ?? 0)
     }
 
     /// What is there already, and so on no bill.
