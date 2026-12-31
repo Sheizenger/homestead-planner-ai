@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import HomesteadEngine
 @testable import HomesteadCore
@@ -8,7 +9,7 @@ struct LandWordsTests {
     @Test(arguments: [
         ("Участок 10 соток, семья из 4 человек, баня", 1_000), ("дом, огород и баня на 6 сотках", 600), ("шесть соток под Тверью", 600), ("на пятнадцати сотках", 1_500),
         ("7,5 соток", 750), ("гектар земли у озера", 10_000), ("полгектара", 5_000), ("полтора гектара с козами", 15_000), ("1 200 м² и теплица", 1_200), ("1200 кв. м, гараж", 1_200),
-        ("half an acre with a barn", 2_023), ("a quarter acre lot", 1_012), ("5 acres, goats", 20_234), ("an acre of land", 4_047), ("0.4 ha", 4_000), ("7,500 sq ft plot", 697), ("2 acre homestead", 8_094),
+        ("10 ares", 1_000), ("a plot of fifteen ares with a sauna", 1_500), ("half an acre with a barn", 2_023), ("a quarter acre lot", 1_012), ("5 acres, goats", 20_234), ("an acre of land", 4_047), ("0.4 ha", 4_000), ("7,500 sq ft plot", 697), ("2 acre homestead", 8_094),
     ]) func howLargeThePlotIs(_ text: String, _ m2: Double) throws {
         #expect(abs(try #require(read(text).area) - m2) < 1, Comment(rawValue: text))
     }
@@ -96,5 +97,70 @@ struct LandWordsTests {
             let found = BriefText.read(text).findings
             #expect(Set(found).count == found.count && !found.isEmpty)
         }
+    }
+
+    /// Numbers as they are said, not only as they are written.
+    @Test(arguments: [
+        ("двадцать пять соток", 2_500), ("сорок соток", 4_000), ("сто соток", 10_000), ("у нас 10 соток", 1_000), ("участок пол гектара", 5_000), ("10сот", 1_000), ("15 сот.", 1_500), ("полакра", 2_023),
+        ("Quarter-acre suburban lot", 1_012), ("a 3-bedroom house on a half-acre lot", 2_023), ("5-acre homestead", 20_234), ("twenty-five acres in Montana", 101_172),
+    ]) func numbersInWords(_ text: String, _ m2: Double) throws {
+        #expect(abs(try #require(read(text).area) - m2) < 1, Comment(rawValue: text))
+    }
+
+    @Test(arguments: [
+        ("нас двое", 2), ("у нас 10 соток", nil), ("у нас 2 машины и 3 козы", nil), ("семья из пяти человек", 5), ("семьёй из пяти человек", 5), ("Family of four on 2 acres", 4), ("мы с женой и двумя детьми", 4),
+        ("семья с двумя детьми и собакой", 4), ("2 взрослых и 3 детей", 5), ("вдвоём, 6 соток", 2), ("a couple with 2 kids", 4), ("a couple of goats", nil), ("we are 3, a barn", 3), ("семья 5 человек", 5),
+    ] as [(String, Int?)]) func howManyLiveThere(_ text: String, _ people: Int?) {
+        #expect(BriefText.read(text).householdSize == people, Comment(rawValue: text))
+    }
+
+    @Test(arguments: [
+        ("под Калугой", "Kaluga"), ("в Рязанской области", "Ryazan"), ("Великий Новгород", "Veliky Novgorod"), ("в Нижнем Новгороде", "Nizhny Novgorod"), ("под Курском", "Kursk"), ("Орловская область", "Oryol"),
+    ]) func whereItIs(_ text: String, _ town: String) {
+        #expect(read(text).town?.name == town, Comment(rawValue: text))
+    }
+
+    @Test func whatOnlySoundsLikeAnimals() {
+        #expect(BriefText.read("участок под Курском с козырьком, садовый домик").findings == [.town(Place.named("Kursk")!), .house(.small)])
+        #expect(BriefText.read("куры в Курске").animals.map(\.type) == ["poultry"])
+        // Against all of them at once, and said once.
+        let none = BriefText.read("без животных, минимум ухода")
+        #expect(none.excluded.isSuperset(of: ["goats", "poultry", "cows"]) && none.findings == [.without("animals"), .aim(.minimumMaintenance)])
+        #expect(BriefText.read("минимум три козы").mode == nil)
+        #expect(BriefText.read("забор из штакетника, со стороны улицы кирпичный").findings == [.fence(.picket), .street(.stone)])
+    }
+
+    /// Words in any order make no sense, and still a reading: nothing breaks,
+    /// nothing is said twice, and no plot is larger than land comes.
+    @Test func anythingCanBeWritten() {
+        let words = ["10", "соток", "двадцать", "пять", "га", "на", "x", "20x30", "м", "дом", "баня", "без", "не", "но", ",", ".", "кур", "нас", "семья", "из", "acre", "half", "-", "quarter-acre", "2,5", "0", "сто", "тысяч", "Казань", "нижний", "у", "реки", "забор", "sq", "ft", "миллион", "999999999999999999999", "½", "🐐", "м²", "\n", "дети", "и", "спальни", "двадцать-пять", "пол"]
+        var random = Mulberry32(seed: 7)
+        for _ in 0..<3_000 {
+            let text = (0..<Int(random.next() * 9 + 1)).map { _ in words[Int(random.next() * Double(words.count))] }.joined(separator: random.next() < 0.8 ? " " : "")
+            let reading = BriefText.read(text), found = reading.findings
+            #expect(Set(found).count == found.count, Comment(rawValue: text))
+            #expect((reading.householdSize ?? 1) >= 0 && (reading.land.area ?? 1) > 0 && (reading.land.area ?? 1).isFinite, Comment(rawValue: text))
+            #expect((reading.land.width ?? 1) > 0 && (reading.land.depth ?? 1) > 0, Comment(rawValue: text))
+        }
+    }
+
+    /// The live answer about the weather, in the shape it comes in.
+    @Test func theSunOnThePanels() throws {
+        let names = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC", "ANN"]
+        func series(_ value: Double) -> String { "{" + names.map { "\"\($0)\":\(value)" }.joined(separator: ",") + "}" }
+        func reply(sun: Double) -> Data { Data("{\"properties\":{\"parameter\":{\"T2M\":\(series(5)),\"PRECTOTCORR\":\(series(2)),\"SI_TILTED_AVG_LATITUDE\":\(series(sun))}}}".utf8) }
+        // 12 MJ a day is 3.33 kWh; a year of it, less a fifth.
+        #expect(abs(try #require(LandService.weather(reply(sun: 12))).sun - 12 / 3.6 * 365.25 * 0.8) < 0.5)
+        // Where it is not known, a middling figure and not minus a thousand.
+        #expect((900...1_100).contains(try #require(LandService.weather(reply(sun: -999))).sun))
+    }
+
+    /// What the README promises.
+    @Test func theReadmeKeepsItsWord() throws {
+        let reading = BriefText.read("15 ares near Tver, four of us, a house 8 by 10, no pool")
+        #expect(reading.land.area == 1_500 && reading.householdSize == 4)
+        #expect(reading.land.town?.name == "Tver")
+        #expect(reading.land.sizes["house"] == [8, 10] && reading.excluded.contains("pool"))
+        #expect(!BriefText.read("A house, a barn, goats and a garden by the river").infrastructure.isEmpty)
     }
 }

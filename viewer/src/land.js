@@ -315,7 +315,12 @@ export class Land {
 
     area(b, '#00f', this.plan.boundary, 1, 1);
     // Mown where people walk, and let stand everywhere else.
-    for (const o of this.plan.objects) if (!o.roofOf && !WILD.has(o.type)) area(c, '#00f', footprint(o, 6), 1, 2.5);
+    for (const o of this.plan.objects) if (!o.roofOf && !WILD.has(o.type)) {
+      // Round the corners, and thinning out: a scythe leaves no rectangles.
+      const round = footprint(o, 0.5);
+      area(c, '#00f', round, 1, 0);
+      line(c, '#00f', [...round, round[0]], 8, 5);
+    }
     for (const path of this.plan.paths) if (path.points.length > 1) line(c, '#00f', path.points, path.width + 2.4, 1);
     // Whatever is laid here stops at the fence.
     a.save(); b.save();
@@ -615,7 +620,9 @@ function groundMaterial(cover, pools, climate, region) {
         float swath = sin((g.x * .94 + g.y * .34) * 3.6 + noise2(g * .3) * 1.2);
         vec3 mown = lawn * (1. + .045 * smoothstep(-.35, .35, swath) * smoothstep(120., 40., length(vViewPosition)));
         mown = mix(mown, lawn * vec3(.76, .95, .74), smoothstep(.56, .70, fbm(g * .23 + 17.)) * .6);
-        vec3 col = mix(meadow, mown, B.b * smoothstep(.2, .8, texture(cover, vec3(at, 2.)).b * painted + (mid - .5) * .4)) * turf * mix(.62, 1.12, clamp(lum, 0., 1.4));
+        vec2 strayed = g + (vec2(fbm(g * .16 + 60.), fbm(g * .16 + 80.)) - .5) * 9.;
+        float cut = texture(cover, vec3((strayed - coverFrame.xy) * coverFrame.z, 2.)).b * painted;
+        vec3 col = mix(meadow, mown, B.b * smoothstep(.15, .85, cut + (mid - .5) * .5)) * turf * mix(.62, 1.12, clamp(lum, 0., 1.4));
         col *= mix(vec3(.86, .92, .84), vec3(1.1, 1.06, .96), broad) * mix(.93, 1.06, mid);
         vec3 n = mix(texture2D(grassN, gu).xyz, vec3(.5,.5,1.), .35);
 

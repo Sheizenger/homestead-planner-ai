@@ -241,7 +241,9 @@ public final class ProjectModel {
         // that is already in the form would bring back whatever was unticked.
         document.brief.structuredInputs = effectiveInputs
         document.brief.freeText = ""
+        let before = document.brief.structuredInputs
         mutate(&document.brief.structuredInputs)
+        document.brief.structuredInputs.forget(since: before)
         // Asked once, under Site, and read in two places.
         let inputs = document.brief.structuredInputs
         document.plot.climateZone = inputs.climateZone
@@ -542,6 +544,8 @@ public final class ProjectModel {
                 inputs.infrastructure.removeAll { $0 == key }
                 inputs.animals.removeAll { $0.type == key }
             }
+            let unwanted = Sizing.unasked.filter { key in gone.contains(key) || key == "house" && gone.contains("house-l") && !left.contains("house") }
+            if !unwanted.isEmpty { inputs.without = Set(inputs.without ?? []).union(unwanted).sorted() }
         }
         return removed
     }
@@ -576,6 +580,8 @@ public final class ProjectModel {
                     inputs.infrastructure.append(key)
                 }
             }
+            let key = typeId == "house-l" ? "house" : typeId, without = inputs.without?.filter { $0 != key }
+            inputs.without = without?.isEmpty == false ? without : nil
         }
         return id
     }

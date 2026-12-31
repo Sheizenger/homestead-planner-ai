@@ -21,6 +21,9 @@ public struct LandWords: Equatable, Sendable {
     public var shape: HouseShape?
     public var house: HouseSizePreset?
     public var heating: HeatSource?
+    /// Metres of what stands or grows there: one number is an area, two are
+    /// the sides, as in `StructuredInputs.sizes`.
+    public var sizes: [String: [Double]] = [:]
 
     public init() {}
     public var isEmpty: Bool { self == LandWords() }
@@ -38,7 +41,9 @@ public struct LandWords: Equatable, Sendable {
     private static let pattern = try! NSRegularExpression(pattern: #"\d{1,3}(?:[  ]\d{3})+(?!\d)|\d+,\d{3}(?!\d)(?= ?(?:sq|ft|feet|foot|square))|\d+(?:[.,]\d+)?|[\p{L}]+(?:-[\p{L}]+)*[²2]?|[×,.;:!?\n]"#)
 
     private static func pieces(_ text: String) -> [Piece] {
-        let plain = text.lowercased().replacingOccurrences(of: #"(\d)\s*[xх×*]\s*(?=\d)"#, with: "$1 × ", options: .regularExpression)
+        // "Quarter-acre" and "пол-гектара" are a number and its unit.
+        let apart = BriefText.figures(in: text.lowercased()).replacingOccurrences(of: #"\b(half|quarter|пол|\d+)-(?=acre|hectare|гектар|акр|сот)"#, with: "$1 ", options: .regularExpression)
+        let plain = apart.replacingOccurrences(of: #"(\d)\s*[xх×*]\s*(?=\d)"#, with: "$1 × ", options: .regularExpression)
         return pattern.matches(in: plain, range: NSRange(plain.startIndex..., in: plain)).compactMap { match in
             guard let range = Range(match.range, in: plain) else { return nil }
             let word = String(plain[range])
@@ -50,7 +55,7 @@ public struct LandWords: Equatable, Sendable {
         }
     }
 
-    private static let fractions: [String: Double] = ["полтора": 1.5, "полторы": 1.5, "полутора": 1.5, "half": 0.5, "quarter": 0.25, "четверть": 0.25]
+    private static let fractions: [String: Double] = ["полтора": 1.5, "полторы": 1.5, "полутора": 1.5, "half": 0.5, "quarter": 0.25, "четверть": 0.25, "пол": 0.5]
     private static let plots = ["участ", "земл", "надел", "территор", "plot", "land", "lot", "parcel", "property", "homestead", "дач"]
     private static let houses = ["дом", "house", "home", "cottage", "коттедж"]
     private static let feet = ["ft", "feet", "foot", "фут"]
@@ -64,7 +69,8 @@ public struct LandWords: Equatable, Sendable {
         case "м2", "м²", "m2", "m²", "sqm": return (1, 1, false)
         case "sqft": return (0.09290304, 1, false)
         case "га", "ha": return (10_000, 1, true)
-        case "ар", "ара", "аров": return (100, 1, true)
+        // Not "are": "four are children".
+        case "ар", "ара", "аров", "сот", "ares", "sotka", "sotkas", "sotok": return (100, 1, true)
         case "кв", "sq", "square", "квадратных", "квадратные", "квадратный":
             // "Кв." comes with a stop after it.
             let after = next?.isStop == true ? pieces.dropFirst(2).first : next, words = next?.isStop == true ? 3 : 2
@@ -75,13 +81,14 @@ public struct LandWords: Equatable, Sendable {
             if first.starts(["соток", "сотк"]) { return (100, 1, true) }
             if first.starts(["гектар", "hectare"]) { return (10_000, 1, true) }
             if first.starts(["полгектар"]) { return (5_000, 1, true) }
+            if first.starts(["полакр"]) { return (2_023.43, 1, true) }
             if first.starts(["acre", "акр"]) { return (4_046.86, 1, true) }
             if first.starts(["квадрат"]) { return (1, 1, false) }
             return nil
         }
     }
 
-    private enum Owner { case plot, house, thing }
+    private enum Owner: Equatable { case plot, house, thing(String?) }
 
     // MARK: - Reading
 
@@ -97,7 +104,7 @@ public struct LandWords: Equatable, Sendable {
                 if piece.isStop { return nil }
                 if piece.starts(plots) { return .plot }
                 if piece.starts(houses) { return .house }
-                if BriefText.names(piece.text) { return .thing }
+                if BriefText.names(piece.text) { return .thing(BriefText.key(piece.text)) }
             }
             return nil
         }
@@ -107,7 +114,7 @@ public struct LandWords: Equatable, Sendable {
                 if piece.isStop || ["и", "с", "со", "для", "под", "у", "and", "with", "for", "by"].contains(piece.text) { return nil }
                 if piece.starts(plots) { return .plot }
                 if piece.starts(houses) { return .house }
-                if BriefText.names(piece.text) { return .thing }
+                if BriefText.names(piece.text) { return .thing(BriefText.key(piece.text)) }
             }
             return nil
         }
@@ -135,6 +142,12 @@ public struct LandWords: Equatable, Sendable {
             if piece.starts(["второй", "second"]), let next, next.starts(["этаж", "stor", "floor"]), !isDenied(i) { found.floors = 2 }
         }
 
+        // How many sleep there says how large it is, until its size is named.
+        for (i, piece) in all.enumerated() where piece.starts(["спальн", "спален", "bedroom"]) {
+            guard i > 0, let n = all[i - 1].number, n >= 1 else { continue }
+            found.house = n >= 4 ? .large : n >= 3 ? .medium : .small
+        }
+
         for (i, piece) in all.enumerated() where !piece.isStop {
             let previous = i > 0 ? all[i - 1] : nil, next = i + 1 < all.count ? all[i + 1] : nil
 
@@ -149,7 +162,8 @@ public struct LandWords: Equatable, Sendable {
                     let w = a * scale, d = b * scale
                     let whose = owner(before: i) ?? owner(after: j + (isFeet || isMetric ? 2 : 1)) ?? (min(w, d) >= 12 ? .plot : nil)
                     if whose == .plot, min(w, d) >= 10, max(w, d) <= 1_000 { found.width = w; found.depth = d; found.area = nil }
-                    if whose == .house, (25...600).contains(w * d) { found.house = size(w * d * Double(found.floors ?? 1)) }
+                    if whose == .house, (25...600).contains(w * d), min(w, d) >= 3 { found.house = size(w * d * Double(found.floors ?? 1)); found.sizes["house"] = [w, d] }
+                    if case let .thing(key?) = whose, min(w, d) >= 1.5, max(w, d) <= 150 { found.sizes[key] = [w, d] }
                 }
             }
 
@@ -158,14 +172,15 @@ public struct LandWords: Equatable, Sendable {
                 var k = i - 1, amount: Double?
                 while k >= 0, ["a", "an", "of"].contains(all[k].text) { k -= 1 }
                 if k >= 0, let number = all[k].number { amount = number }
-                else if unit.isLand, i > 0 || piece.starts(["полгектар", "гектар"]) { amount = piece.starts(["acre"]) && k == i - 1 ? nil : 1 }
+                else if unit.isLand, i > 0 || piece.starts(["полгектар", "полакр", "гектар"]) { amount = piece.starts(["acre"]) && k == i - 1 ? nil : 1 }
                 if let amount {
                     let m2 = amount * unit.size, start = max(0, k)
                     // "Дом, огород и баня на 10 сотках": what stands on it all.
-                    let isOn = unit.isLand && start > 0 && ["на", "on"].contains(all[start - 1].text)
+                    let isOn = unit.isLand && all[..<start].last { !["a", "an", "the"].contains($0.text) }.map { ["на", "on"].contains($0.text) } == true
                     let whose = isOn && m2 >= 300 ? .plot : owner(before: start) ?? owner(after: i + unit.words) ?? (unit.isLand || m2 >= 300 ? .plot : nil)
                     if whose == .plot, (100...1_000_000).contains(m2), found.width == nil { found.area = m2 }
-                    if whose == .house, (20...1_000).contains(m2) { found.house = size(m2) }
+                    if whose == .house, (20...1_000).contains(m2) { found.house = size(m2); found.sizes["house"] = [m2] }
+                    if case let .thing(key?) = whose, (4...20_000).contains(m2) { found.sizes[key] = [m2] }
                 }
             }
 
@@ -221,6 +236,9 @@ public struct LandWords: Equatable, Sendable {
         ("сочинск", "Sochi"), ("пермск", "Perm"), ("екатеринбург", "Yekaterinburg"), ("свердловск", "Yekaterinburg"), ("челябинск", "Chelyabinsk"), ("башкири", "Ufa"), ("оренбург", "Orenburg"), ("тюмен", "Tyumen"), ("сургут", "Surgut"), ("омск", "Omsk"),
         ("новосибирск", "Novosibirsk"), ("томск", "Tomsk"), ("барнаул", "Barnaul"), ("алтайск", "Barnaul"), ("красноярск", "Krasnoyarsk"), ("иркутск", "Irkutsk"), ("улан-удэ", "Ulan-Ude"), ("бурят", "Ulan-Ude"), ("забайкал", "Chita"), ("якутск", "Yakutsk"), ("якути", "Yakutsk"),
         ("хабаровск", "Khabarovsk"), ("владивосток", "Vladivostok"), ("приморск", "Vladivostok"), ("приморье", "Vladivostok"), ("сахалин", "Yuzhno-Sakhalinsk"), ("камчатк", "Petropavlovsk-Kamchatsky"),
+        ("калуг", "Kaluga"), ("калужск", "Kaluga"), ("рязан", "Ryazan"), ("владимирск", "Vladimir"), ("ивановск", "Ivanovo"), ("костром", "Kostroma"), ("орловск", "Oryol"), ("брянск", "Bryansk"), ("курск", "Kursk"), ("белгород", "Belgorod"),
+        ("липецк", "Lipetsk"), ("тамбов", "Tambov"), ("пенз", "Penza"), ("ульяновск", "Ulyanovsk"), ("кировск", "Kirov"), ("чебоксар", "Cheboksary"), ("чуваш", "Cheboksary"), ("йошкар-ол", "Yoshkar-Ola"), ("саранск", "Saransk"), ("мордови", "Saransk"),
+        ("ижевск", "Izhevsk"), ("удмурт", "Izhevsk"), ("курганск", "Kurgan"), ("нальчик", "Nalchik"), ("владикавказ", "Vladikavkaz"), ("хакаси", "Abakan"), ("абакан", "Abakan"), ("кемеров", "Kemerovo"), ("кузбасс", "Kemerovo"), ("благовещенск", "Blagoveshchensk"), ("магадан", "Magadan"),
         ("минск", "Minsk"), ("киев", "Kyiv"), ("львов", "Lviv"), ("харьков", "Kharkiv"), ("одесс", "Odesa"), ("астан", "Astana"), ("алматы", "Almaty"), ("алма-ат", "Almaty"), ("шымкент", "Shymkent"), ("тбилиси", "Tbilisi"), ("ереван", "Yerevan"), ("ташкент", "Tashkent"),
         ("таллин", "Tallinn"), ("вильнюс", "Vilnius"), ("хельсинки", "Helsinki"), ("стокгольм", "Stockholm"), ("берлин", "Berlin"), ("мюнхен", "Munich"), ("бавари", "Munich"), ("кёльн", "Cologne"), ("кельн", "Cologne"), ("варшав", "Warsaw"), ("белград", "Belgrade"),
         ("бухарест", "Bucharest"), ("париж", "Paris"), ("марсел", "Marseille"), ("лондон", "London"), ("эдинбург", "Edinburgh"), ("мадрид", "Madrid"), ("валенси", "Valencia"), ("севиль", "Seville"), ("лиссабон", "Lisbon"), ("милан", "Milan"), ("афин", "Athens"),
@@ -230,12 +248,15 @@ public struct LandWords: Equatable, Sendable {
     static let whole: [String: String] = Dictionary(uniqueKeysWithValues: [
         ("Moscow", ["мск"]), ("Saint Petersburg", ["питер", "питере", "питером", "питера", "спб", "petersburg"]), ("Tver", ["тверь", "твери", "тверью"]), ("Tula", ["тула", "туле", "тулой", "тулы"]),
         ("Kazan", ["казань", "казани", "казанью"]), ("Sochi", ["сочи"]), ("Perm", ["пермь", "перми", "пермью"]), ("Ufa", ["уфа", "уфе", "уфы", "уфой"]), ("Barnaul", ["алтай", "алтае"]), ("Chita", ["чита", "чите", "читы", "читой"]),
+        ("Oryol", ["орёл", "орел", "орле", "орлом"]), ("Kirov", ["киров", "кирове", "кировом"]), ("Kurgan", ["курган", "кургане", "курганом"]), ("Ivanovo", ["иваново", "иванове", "ивановом"]), ("Vladimir", ["владимир", "владимире"]),
         ("Riga", ["рига", "риге", "риги", "ригой"]), ("Oslo", ["осло"]), ("Prague", ["прага", "праге", "праги", "прагой"]), ("Vienna", ["вена", "вене", "вены", "веной"]), ("Sofia", ["софия", "софии", "софией"]), ("Rome", ["рим", "риме", "рима", "римом"]),
     ].flatMap { name, words in words.map { ($0, name) } })
 
     private static func town(at i: Int, in all: [Piece]) -> Place? {
         let word = all[i].text, next = i + 1 < all.count ? all[i + 1].text : ""
         if word.hasPrefix("нижн"), next.hasPrefix("новгород") { return Place.named("Nizhny Novgorod") }
+        // On its own it is the old one, on the Volkhov.
+        if word.hasPrefix("новгород") || word.hasPrefix("велик") && next.hasPrefix("новгород") { return Place.named("Veliky Novgorod") }
         if let name = whole[word] ?? stems.first(where: { word.hasPrefix($0.stem) })?.name { return Place.named(name) }
         return Place.all.first { place in
             let parts = place.name.lowercased().split(separator: " ").map(String.init)
@@ -273,4 +294,16 @@ public struct LandWords: Equatable, Sendable {
 
 extension Place {
     static func named(_ name: String) -> Place? { all.first { $0.name == name } }
+}
+
+extension StructuredInputs {
+    /// A size goes with what it was the size of, and the figures of a house
+    /// with the choice of another in the form. What is ticked is not unwanted.
+    mutating func forget(since before: StructuredInputs) {
+        if let left = without?.filter({ !infrastructure.contains($0) }) { without = left.isEmpty ? nil : left }
+        guard var sizes else { return }
+        sizes = sizes.filter { $0.key == "house" || (crops + infrastructure).contains($0.key) }
+        if houseSizePreset != before.houseSizePreset, sizes["house"] == before.sizes?["house"] { sizes["house"] = nil }
+        self.sizes = sizes.isEmpty ? nil : sizes
+    }
 }

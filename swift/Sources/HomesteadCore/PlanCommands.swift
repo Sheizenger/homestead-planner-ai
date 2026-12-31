@@ -143,7 +143,7 @@ public enum PlanCommands {
                 // A hen house is for hens.
                 role = words.last?.kinds == nil ? .thing(["house", "house-l"]) : .other
             } else if let kinds = more.first(where: { text.hasPrefix($0.stem) })?.kinds
-                ?? BriefText.russian.first(where: { text.hasPrefix($0.stem) }).flatMap({ kindsByKey[$0.key] })
+                ?? BriefText.russianKey(text).flatMap({ kindsByKey[$0] })
                 ?? english(text, before: before) {
                 // "Вертикальные грядки" are one thing, not two.
                 let isSame = words.last?.kinds == kinds || kinds == ["raised-beds"] && words.last?.kinds == ["vertical-beds"]

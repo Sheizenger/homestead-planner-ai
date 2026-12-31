@@ -354,7 +354,7 @@ public enum Placement {
             // Smaller rather than in front of the garage, and not at all rather
             // than there: a garage with a patio across its door is no garage.
             // Straight in from the road at any size, before turning in at full.
-            let least = policy == .corrected && entry.id == "garage" ? entry.minimumSize : Size(width: 0, height: 0)
+            let least = policy == .corrected ? entry.minimumSize : Size(width: 0, height: 0)
             search: for isStraight in policy == .corrected && entry.id == "garage" ? [true, false] : [false] {
                 for shrink in [1, 0.8, 0.6, 0.45] {
                     for care in cares {
@@ -708,6 +708,10 @@ public enum Placement {
                     if policy == .corrected, entry.id == "garage" {
                         let garage = PlanObject(id: "garage", typeId: entry.id, category: entry.category, transform: transform, label: "", layerId: entry.category)
                         if PathsAndFences.wayIn(to: garage, among: placed, plot: plot, isStraight: isStraightIn) == nil { continue }
+                        // By a house its gate may be the house's. On its own
+                        // the garage would stand in the only way in: a car's
+                        // length back, and people walk past.
+                        if houseCenter == nil, isStraightIn, let road = PathsAndFences.roadSide(of: plot), distance(transform.center, Polygon.project(transform.center, onto: road.0, road.1)) < transform.height / 2 + 5 { continue }
                     }
 
                     // Eaves, a path round the back, somewhere to stand and

@@ -3,6 +3,33 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.5.0 — 2026-12-31
+
+Say it in your own words.
+
+### Added
+
+- The description is read whole: how big the plot is and what shape, the town, the river, who will live there, how large the house, the sauna and the beds should be, what not to build. What was understood is shown beside it as you type.
+- A plot without a house: with its gate, its paths and everything else.
+- Pull a thing by its corner to make it larger, move it with the arrow keys, and measure any distance with a tape.
+- Seasons: snow and lit windows, blossom, harvest, autumn leaves. Choose the month above the plan.
+- A hay meadow and a woodlot for large plots, with the hay taken off the feed bill and the wood off the heating.
+- Power month by month: what the panels give in December, and how much of what you use is really your own.
+- Earlier versions of every plan, and a month to put back a deleted one.
+- Share a plan as a 3D page that opens in any browser, a spreadsheet of its figures, or a calendar of the year’s work.
+- 26 more Russian towns, 128 places in all.
+
+### Changed
+
+- What nobody asked for, a shed, a terrace, compost, can be turned off, and gives up its place first when the plot is tight.
+- Solar panels are counted by the sun that falls on a tilted panel, from NASA’s figures for the place. The figures before were 5 to 20% too high.
+- Plans are made in about a third of the time, and small plots find room for more.
+
+### Fixed
+
+- Asked for no house, the planner built one, or left the land without a gate and paths.
+- “Kursk” brought hens and “fourteen” was not a number: words and names are told apart now, and numbers are read in words too.
+
 ## 1.4.0 — 2026-12-31
 
 From the paper to its place on the map.

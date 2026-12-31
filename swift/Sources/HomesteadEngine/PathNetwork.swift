@@ -48,8 +48,9 @@ enum PathNetwork {
     }
 
     static func synthesize(objects: [PlanObject], plot: Plot) -> [PathEntity] {
-        guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }),
-              let bounds = plot.bounds, bounds.width > 1, bounds.height > 1 else { return [] }
+        // Everything hangs off the house, or off the gate where there is none.
+        let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) })
+        guard let bounds = plot.bounds, bounds.width > 1, bounds.height > 1 else { return [] }
         let water = WaterfrontModel.bounds(of: plot)
         guard let ways = PathsAndFences.entrances(objects: objects, plot: plot) else { return [] }
         let gate = ways.drive
@@ -91,35 +92,38 @@ enum PathNetwork {
             }
         }
         // The walk to the front door belongs on the side that faces the road.
-        let front = doors(of: house).map { door -> Door in
-            var door = door
-            door.cost = Float(1 + inwards.x * door.out.x + inwards.y * door.out.y) * 12
-            return door
-        }
-        if let walk = ways.walk, let door = ways.door {
-            // In at its own gate and straight up to the door.
-            paths.append(PathEntity(id: "path-entrance", points: [walk, door.at], widthM: 1.4, surfaceType: .paved, category: .access))
-            field.lay([walk, door.at])
-            paths.append(PathEntity(id: "path-link", points: ways.link, widthM: 1.2, surfaceType: .paved, category: .access))
-            field.lay(ways.link)
-        } else {
-            lay("path-entrance", from: entry, to: front, width: 1.4, surface: .paved, category: .access,
-                clearing: [house.id], apron: 1.2, margin: 0.8)
+        if let house {
+            let front = doors(of: house).map { door -> Door in
+                var door = door
+                door.cost = Float(1 + inwards.x * door.out.x + inwards.y * door.out.y) * 12
+                return door
+            }
+            if let walk = ways.walk, let door = ways.door {
+                // In at its own gate and straight up to the door.
+                paths.append(PathEntity(id: "path-entrance", points: [walk, door.at], widthM: 1.4, surfaceType: .paved, category: .access))
+                field.lay([walk, door.at])
+                paths.append(PathEntity(id: "path-link", points: ways.link, widthM: 1.2, surfaceType: .paved, category: .access))
+                field.lay(ways.link)
+            } else {
+                lay("path-entrance", from: entry, to: front, width: 1.4, surface: .paved, category: .access,
+                    clearing: [house.id], apron: 1.2, margin: 0.8)
+            }
         }
 
         // Everything else hangs off the house. Nearest first, so the trunks are
         // there before the far corners need them.
         let entranceEnd = paths.last { $0.id == "path-entrance" }?.points.last
-        let exits = doors(of: house).map { door -> Door in
+        let exits = house.map(doors(of:))?.map { door -> Door in
             var door = door
             door.cost = entranceEnd.map { distance($0, door.at) < 0.8 } == true ? 0 : byAnotherDoor
             return door
-        }
+        } ?? entry
+        let hub = house?.transform.center ?? gate
         let served = ground.enumerated().filter { _, object in
             !ObjectLibrary.houseTypeIDs.contains(object.typeId) && object.typeId != "garage"
                 && ObjectLibrary[object.typeId]?.needsAccess == true
         }.sorted { a, b in
-            let l = distance(a.element.transform.center, house.transform.center), r = distance(b.element.transform.center, house.transform.center)
+            let l = distance(a.element.transform.center, hub), r = distance(b.element.transform.center, hub)
             return l != r ? l < r : a.offset < b.offset
         }.map(\.element)
         for object in served {

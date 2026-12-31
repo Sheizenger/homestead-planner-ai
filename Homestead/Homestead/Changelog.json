@@ -1,6 +1,31 @@
 {
   "releases": [
     {
+      "version": "1.5.0",
+      "date": "2026-12-31",
+      "title": { "en": "Say it in your own words", "ru": "Скажите своими словами" },
+      "added": [
+        { "en": "The description is read whole: how big the plot is and what shape, the town, the river, who will live there, how large the house, the sauna and the beds should be, what not to build. What was understood is shown beside it as you type.", "ru": "Описание читается целиком: размер и форма участка, город, река, кто будет жить, какого размера нужны дом, баня и грядки, чего не строить. Рядом сразу видно, что понято." },
+        { "en": "A plot without a house: with its gate, its paths and everything else.", "ru": "Участок без дома: с воротами, дорожками и всем остальным." },
+        { "en": "Pull a thing by its corner to make it larger, move it with the arrow keys, and measure any distance with a tape.", "ru": "Объект можно растянуть за угол, подвинуть стрелками, а любое расстояние — измерить рулеткой." },
+        { "en": "Seasons: snow and lit windows, blossom, harvest, autumn leaves. Choose the month above the plan.", "ru": "Времена года: снег и свет в окнах, цветение, урожай, осенняя листва. Месяц выбирается прямо над планом." },
+        { "en": "A hay meadow and a woodlot for large plots, with the hay taken off the feed bill and the wood off the heating.", "ru": "Сенокос и свой лес для больших участков: сено вычитается из расходов на корм, дрова — из отопления." },
+        { "en": "Power month by month: what the panels give in December, and how much of what you use is really your own.", "ru": "Электричество по месяцам: сколько панели дают в декабре и какая доля расхода действительно своя." },
+        { "en": "Earlier versions of every plan, and a month to put back a deleted one.", "ru": "Прежние версии каждого плана, а удалённый план можно вернуть в течение месяца." },
+        { "en": "Share a plan as a 3D page that opens in any browser, a spreadsheet of its figures, or a calendar of the year’s work.", "ru": "Планом можно поделиться: 3D-страница для любого браузера, таблица со всеми цифрами, календарь работ на год." },
+        { "en": "26 more Russian towns, 128 places in all.", "ru": "Ещё 26 городов России, всего 128 мест." }
+      ],
+      "changed": [
+        { "en": "What nobody asked for, a shed, a terrace, compost, can be turned off, and gives up its place first when the plot is tight.", "ru": "То, о чём не просили, — сарай, террасу, компост — можно отключить, а на тесном участке оно первым уступает место." },
+        { "en": "Solar panels are counted by the sun that falls on a tilted panel, from NASA’s figures for the place. The figures before were 5 to 20% too high.", "ru": "Солнечные панели считаются по солнцу, которое падает на наклонную панель, по данным NASA для этого места. Прежние цифры были завышены на 5–20 %." },
+        { "en": "Plans are made in about a third of the time, and small plots find room for more.", "ru": "Планы строятся примерно втрое быстрее, а на маленьких участках помещается больше." }
+      ],
+      "fixed": [
+        { "en": "Asked for no house, the planner built one, or left the land without a gate and paths.", "ru": "Если просили «без дома», дом всё равно появлялся, или участок оставался без ворот и дорожек." },
+        { "en": "“Kursk” brought hens and “fourteen” was not a number: words and names are told apart now, and numbers are read in words too.", "ru": "«Курск» приносил кур, а «четырнадцать» не считалось числом: теперь названия не путаются со словами, а числа читаются и прописью." }
+      ]
+    },
+    {
       "version": "1.4.0",
       "date": "2026-12-31",
       "title": { "en": "From the paper to its place on the map", "ru": "Из выписки прямо на своё место" },

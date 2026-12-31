@@ -5,6 +5,7 @@
 //  call `homestead.setPlan(…)` with this.
 //
 //      swift run scene-dump 60 45 --water lake --edge west > plan.json
+//      swift run scene-dump --say "10 соток у озера, дом 8х10, баня" > plan.json
 
 import Foundation
 import HomesteadEngine
@@ -25,6 +26,7 @@ let slopeDrop = Double(option("slope") ?? "")
 let fence = FenceStyle(rawValue: option("fence") ?? ""), street = FenceStyle(rawValue: option("street") ?? "")
 let isLHouse = option("house") == "lshape"
 let size = option("brief") ?? "full"
+let said = option("say")
 let wantsMeadow = arguments.contains("--meadow")
 let showsFigures = arguments.contains("--figures")
 arguments.removeAll { $0.hasPrefix("--") }
@@ -63,7 +65,14 @@ var plot = Plot(
     elevation: slopeDrop.map { PlotElevation(highEdge: .south, dropM: $0) }
 )
 if fence != nil || street != nil { plot.enclosure = Enclosure(style: fence ?? .rails, street: street) }
-let brief = Brief(structuredInputs: inputs)
+var brief = Brief(structuredInputs: inputs)
+if let said {
+    // In somebody's own words, as on the first screen.
+    let model = ProjectModel(document: .blank(name: "", widthM: 60, heightM: 45))
+    model.fillIn(from: said)
+    plot = model.document.plot
+    brief = model.document.brief
+}
 let layout = Generate.variant(plot: plot, brief: brief, mode: mode, seed: seed)
 let variant = Variant(generated: layout, plot: plot, brief: brief)
 

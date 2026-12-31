@@ -128,27 +128,26 @@ final class ButtonTests: XCTestCase {
     func testSavingAndOpening() {
         open("family")
         waitForPlan()
-        let folder = "/tmp/homestead-\(UUID().uuidString.prefix(8))"
-        XCTAssertNoThrow(try FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true))
+        // The one who tests may not look into folders itself: what was saved
+        // is there if it can be opened by its name.
+        let name = "homestead-\(UUID().uuidString.prefix(8))"
         app.typeKey("s", modifierFlags: [.command, .shift])
         Thread.sleep(forTimeInterval: 3)
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText(name)
         app.typeKey("g", modifierFlags: [.command, .shift])
         Thread.sleep(forTimeInterval: 2)
-        app.typeText(folder + "\n")
+        app.typeText("/tmp\n")
         Thread.sleep(forTimeInterval: 2)
         app.typeKey(.return, modifierFlags: [])
         Thread.sleep(forTimeInterval: 3)
-        let saved = (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? []
-        XCTAssertEqual(saved.count, 1, "nothing was saved")
-        guard let name = saved.first else { return }
-        XCTAssert(name.hasSuffix(".homestead"), name)
         openPalette(for: "shed\n")
         XCTAssert(app.buttons["Undo"].firstMatch.isEnabled)
         app.typeKey("o", modifierFlags: .command)
         Thread.sleep(forTimeInterval: 3)
         app.typeKey("g", modifierFlags: [.command, .shift])
         Thread.sleep(forTimeInterval: 2)
-        app.typeText(folder + "/" + name + "\n")
+        app.typeText("/tmp/\(name).homestead\n")
         Thread.sleep(forTimeInterval: 2)
         app.typeKey(.return, modifierFlags: [])
         let isBack = expectation(for: NSPredicate(format: "isEnabled == false"), evaluatedWith: app.buttons["Undo"].firstMatch)

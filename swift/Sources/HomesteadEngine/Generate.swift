@@ -64,7 +64,7 @@ public enum Generate {
         let program = policy == .frozen ? asked : Sizing.tuned(asked, for: mergedInputs, on: plot).filter {
             !(standing.contains($0.typeId) || isHoused && ObjectLibrary.houseTypeIDs.contains($0.typeId))
         }
-        func layout(_ packing: Placement.Packing, settling: Bool = false) -> Layout {
+        func layout(_ program: [Sizing.ProgramItem], _ packing: Placement.Packing, settling: Bool = false) -> Layout {
             // The land that can be built on: a river is not.
             let taken = plot.existingObjects.map(\.transform) + kept.map(\.transform)
             let ground = Polygon.area(plot.boundary) - (WaterfrontModel.bounds(of: plot).map { $0.width * $0.height } ?? 0)
@@ -91,17 +91,31 @@ public enum Generate {
             return assemble(placed, plot: plot, inputs: mergedInputs, mode: mode, seed: seed, region: region, policy: policy)
         }
         /// Gone over once more where that could help, and kept if it did.
-        func settled(_ packing: Placement.Packing) -> Layout {
-            let first = layout(packing)
+        func settled(_ packing: Placement.Packing, _ program: [Sizing.ProgramItem]) -> Layout {
+            let first = layout(program, packing)
             guard policy == .corrected, Polygon.area(plot.boundary) < Settling.largest, first.warnings.contains(where: { !$0.objectIds.isEmpty || $0.ruleId == "capacity-overflow" }) else { return first }
-            return best(of: [first, layout(packing, settling: true)]) ?? first
+            return best(of: [first, layout(program, packing, settling: true)]) ?? first
         }
-        let roomy = settled(.roomy)
+        let roomy = settled(.roomy, program)
         guard policy == .corrected, roomy.warnings.contains(where: { $0.ruleId == "capacity-overflow" }) || shortfall(in: roomy) > 0.5 else { return roomy }
         // Keeping every distance spreads things out. On a small plot that
         // costs something its place or the garden its ground, and that is a
         // worse answer than standing the gazebo a little near the hens.
-        return best(of: [roomy, settled(.close), settled(.tight)]) ?? roomy
+        let whole = [roomy, settled(.close, program), settled(.tight, program)]
+        guard let nearest = best(of: whole), nearest.warnings.contains(where: { $0.ruleId == "capacity-overflow" && $0.severity == .critical }) else { return best(of: whole) ?? roomy }
+        // Something asked for has no place, and a patio nobody asked for has:
+        // what comes of itself goes first, the shed last of it.
+        func without(_ extras: [String]) -> [Sizing.ProgramItem]? {
+            let fewer = program.filter { !extras.contains($0.typeId) || mergedInputs.infrastructure.contains($0.typeId) }
+            return fewer.count < program.count ? fewer : nil
+        }
+        var tried = [nearest]
+        for extras in [["patio", "compost"], ["patio", "compost", "shed"]] {
+            guard let fewer = without(extras) else { continue }
+            tried += [settled(.close, fewer), settled(.tight, fewer)]
+            if let leaner = best(of: tried), !leaner.warnings.contains(where: { $0.ruleId == "capacity-overflow" && $0.severity == .critical }) { break }
+        }
+        return best(of: tried) ?? nearest
     }
 
     /// The plot with nothing on it but what is there already.

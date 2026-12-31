@@ -12,7 +12,9 @@ app, in English and Russian.
 ## What it does
 
 - **Plans from words.** "A house, a barn, goats and a garden by the river"
-  becomes a layout that keeps the distances wells, drains and fires need.
+  becomes a layout that keeps the distances wells, drains and fires need. So
+  does "15 ares near Tver, four of us, a house 8 by 10, no pool": sizes, towns
+  and numbers in words are read, and what was understood is shown as you type.
 - **On a real plot.** Paste a listing, a map link, coordinates or an address.
   The hills, roads, houses, woods and water around it come from open data, and
   so do the climate and the soil.
@@ -26,13 +28,19 @@ app, in English and Russian.
 - **Stage by stage.** What to build first, what each stage costs at typical
   prices or your own, in what year there will be money for it, and what the
   place looks like in between.
-- **By word of mouth.** "Move the sauna to the river, no pool" is done to the
-  plan on screen. Several plans can be laid side by side.
-- **What it adds up to.** Food, power, water, heating, hours of work, the
-  connection to ask for, a year of bills and the cost of building it, and what
-  would make each better.
+- **By word of mouth or by hand.** "Move the sauna to the river, no pool" is
+  done to the plan on screen; or drag things, pull them by a corner, measure
+  with a tape. Several plans can be laid side by side.
+- **Through the year.** Snow and lit windows, blossom, harvest, autumn leaves:
+  pick the month and the hour.
+- **What it adds up to.** Food, power month by month, water, heating, hours of
+  work, the connection to ask for, a year of bills and the cost of building it,
+  and what would make each better.
 - **On paper.** A report with a site plan to scale, every side measured, the
-  pipes, and a calendar of the year. The same drawing as DXF.
+  pipes, and a calendar of the year. The same drawing as DXF, the figures as a
+  spreadsheet, the plan in 3D as a page for any browser.
+- **Nothing is lost.** Earlier versions of every plan are kept, and a deleted
+  one can be put back for a month.
 
 ## Getting it
 

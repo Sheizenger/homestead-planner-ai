@@ -32,6 +32,8 @@ struct SidebarView: View {
                 animals
                 picker(L("Buildings and systems"), Sizing.infrastructureVocabulary, \.infrastructure, footer: needsWaterfront
                     ? L("A dock or a turbine needs water. Choose a waterfront above, or they’ll be left out.") : nil)
+                sizes
+                unasked
                 details
             }
             .formStyle(.grouped)
@@ -63,11 +65,22 @@ struct SidebarView: View {
             Stepper(value: binding(\.householdSize), in: 1...20) {
                 LabeledContent(L("People")) { Text(inputs.householdSize, format: .number) }
             }
+            Toggle(L("Build a house"), isOn: comes("house"))
+            if comes("house").wrappedValue { house }
+        }
+    }
+
+    @ViewBuilder private var house: some View {
+        if inputs.sizes?["house"] != nil {
+            size(of: "house")
+        } else {
             Picker(L("House"), selection: binding(\.houseSizePreset)) {
                 Text(sized(L("Small"), .small)).tag(HouseSizePreset.small)
                 Text(sized(L("Medium"), .medium)).tag(HouseSizePreset.medium)
                 Text(sized(L("Large"), .large)).tag(HouseSizePreset.large)
             }
+        }
+        Group {
             Picker(L("Storeys"), selection: Binding(get: { inputs.houseFloors ?? 1 }, set: { binding(\.houseFloors).wrappedValue = $0 > 1 ? $0 : nil })) {
                 Text(L("One")).tag(1)
                 Text(L("Two, on half the ground")).tag(2)
@@ -77,6 +90,51 @@ struct SidebarView: View {
                 Text(L("L-shaped, with a courtyard")).tag(HouseShape.lshape)
             }
         }
+    }
+
+    /// A size out of the description, and the way back to the usual one.
+    private func size(of key: String) -> some View {
+        LabeledContent(BriefNames.name(of: key)) {
+            Text(BriefNames.size(inputs.sizes?[key] ?? []))
+            Button(L("Usual size"), systemImage: "arrow.uturn.backward") {
+                workspace.store.edit(L("Change the brief")) { model.updateStructuredInputs { $0.sizes?[key] = nil } }
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.borderless)
+            .help(L("Usual size"))
+        }
+    }
+
+    /// The sizes that were said, but for the house: it has a row of its own.
+    @ViewBuilder private var sizes: some View {
+        let keys = (inputs.sizes ?? [:]).keys.filter { $0 != "house" }.sorted()
+        if !keys.isEmpty { Section(L("Sizes from your description")) { ForEach(keys, id: \.self) { size(of: $0) } } }
+    }
+
+    /// What a plan has on it of itself, and need not have.
+    private var unasked: some View {
+        Section {
+            ForEach(["patio", "shed", "compost"], id: \.self) { Toggle(BriefNames.name(of: $0), isOn: comes($0)) }
+        } header: {
+            Text(L("Added unasked"))
+        } footer: {
+            Text(L("Where the plot is too tight for all, these give way first."))
+        }
+    }
+
+    private func comes(_ key: String) -> Binding<Bool> {
+        Binding(
+            get: { inputs.without?.contains(key) != true },
+            set: { isWanted in
+                workspace.store.edit(L("Change the brief")) {
+                    model.updateStructuredInputs { inputs in
+                        let without = Set(inputs.without ?? []), now = isWanted ? without.subtracting([key]) : without.union([key])
+                        inputs.without = now.isEmpty ? nil : now.sorted()
+                        if !isWanted { inputs.infrastructure.removeAll { $0 == key } }
+                    }
+                }
+            }
+        )
     }
 
     private func sized(_ name: String, _ preset: HouseSizePreset) -> String {

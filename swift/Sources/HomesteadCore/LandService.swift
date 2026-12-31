@@ -192,7 +192,7 @@ public struct LandService: Sendable {
     }
 
     private func weather(at c: Coordinate) async -> Weather? {
-        guard let url = URL(string: "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN&community=AG&format=JSON&latitude=\(c.latitude)&longitude=\(c.longitude)"),
+        guard let url = URL(string: "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,PRECTOTCORR,SI_TILTED_AVG_LATITUDE&community=AG&format=JSON&latitude=\(c.latitude)&longitude=\(c.longitude)"),
               let data = await get(url) else { return nil }
         return Self.weather(data)
     }
@@ -211,10 +211,10 @@ public struct LandService: Sendable {
         }
         guard let warmth = months("T2M"), let wet = months("PRECTOTCORR") else { return nil }
         let rain = zip(wet, days).map { $0 * $1 }
-        // MJ/m² a day on the flat → kWh/m² a year; a tilted panel gets a
-        // seventh more than the ground, and loses a fifth on the way to the socket.
-        let light = months("ALLSKY_SFC_SW_DWN").map { (light: [Double]) -> Double in zip(light, days).reduce(0.0) { $0 + $1.0 * $1.1 } / 3.6 } ?? 1_100
-        return Weather(temperatures: warmth, rain: rain.reduce(0, +), sun: light * 1.15 * 0.8, climate: climate(temperatures: warmth, rain: rain))
+        // MJ/m² a day on a slope as steep as the latitude → kWh/m² a year. A
+        // fifth of it is lost on the way to the socket.
+        let light = months("SI_TILTED_AVG_LATITUDE").map { (light: [Double]) -> Double in zip(light, days).reduce(0.0) { $0 + $1.0 * $1.1 } / 3.6 } ?? 1_250
+        return Weather(temperatures: warmth, rain: rain.reduce(0, +), sun: light * 0.8, climate: climate(temperatures: warmth, rain: rain))
     }
 
     /// Köppen's lines, near enough, onto the six climates the planner has.

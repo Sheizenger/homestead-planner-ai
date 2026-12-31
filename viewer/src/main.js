@@ -564,6 +564,16 @@ function serviceCard(line) {
 // Dragging ------------------------------------------------------------------
 
 let drag = null, press = null;
+/// What is being dragged is let go of where it was: the hand was taken away by
+/// the system, or the plan under it is another one.
+function drop() {
+  const id = drag?.id;
+  if (!id) return;
+  drag = press = null; controls.enabled = true; measure(null);
+  const o = find(id);
+  if (o && pieces.has(id)) carry(id, o);
+  measure(null); mark();
+}
 const moved = (o) => (drag?.id !== o.id ? o : drag.shape ?? { ...o, x: drag.x, y: drag.y });
 /// Half-metre steps; hold Option for anywhere.
 const halves = (event) => (n) => (event.altKey ? n : Math.round(n * 2) / 2);
@@ -608,7 +618,10 @@ for (const tag of corners) {
     if (shape.w !== o.w || shape.d !== o.d) { Object.assign(o, { x: shape.x, y: shape.y, w: shape.w, d: shape.d }); post({ type: 'resize', id, x: shape.x, y: shape.y, w: shape.w, d: shape.d }); }
     mark();
   });
+  tag.addEventListener('pointercancel', drop);
 }
+canvas.addEventListener('pointercancel', () => { press = null; drop(); });
+window.addEventListener('blur', drop);
 
 // A tap on an arrow is half a metre. The app hears of it once the taps stop:
 // one move to undo, and the plan is not drawn anew for each.
@@ -865,7 +878,7 @@ const homestead = window.homestead = {
     const fresh = plan && state.plan?.frameKey !== plan.frameKey;
     // A plan comes with everything the app has heard of; a tap it has not yet
     // is let go of, not put into a plan it may have nothing to do with.
-    clearTimeout(nudged?.timer); nudged = null; drag = null; measure(null);
+    clearTimeout(nudged?.timer); nudged = null; drag = press = null; controls.enabled = true; measure(null);
     if (state.tape) setTape(true);
     state.plan = plan;
     if (underground) { world.remove(underground.group); underground.dispose(); underground = null; }
@@ -923,7 +936,7 @@ const homestead = window.homestead = {
   },
   // For the checks that run outside the app.
   freeze(on, at = 4000) { still = on; if (on) render(at); },
-  probe: { THREE, scene, camera, renderer, controls, get land() { return land; }, get pieces() { return pieces; }, get frames() { return frames; }, get underground() { return underground; }, aim, hit, ray },
+  probe: { THREE, scene, camera, renderer, controls, get plan() { return state.plan; }, get land() { return land; }, get pieces() { return pieces; }, get frames() { return frames; }, get underground() { return underground; }, aim, hit, ray },
 };
 
 function localise() {

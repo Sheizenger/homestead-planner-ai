@@ -164,7 +164,7 @@ public enum Statistics {
         let irrigation: Double
         /// mm a year.
         var rain: Double
-        /// kWh a year per installed kWp, tilted south (Global Solar Atlas).
+        /// kWh a year per installed kWp, tilted south (NASA POWER, the mean of our towns).
         var sun: Double
         /// Weeks a year anything needs tending outdoors.
         let season: Double
@@ -173,7 +173,7 @@ public enum Statistics {
     static func climate(_ zone: ClimateZone) -> Climate {
         switch zone {
         case .temperate: return Climate(growth: 1, irrigation: 200, rain: 750, sun: 1_050, season: 32)
-        case .continental: return Climate(growth: 0.9, irrigation: 280, rain: 550, sun: 1_150, season: 26)
+        case .continental: return Climate(growth: 0.9, irrigation: 280, rain: 550, sun: 1_010, season: 26)
         case .mediterranean: return Climate(growth: 1, irrigation: 500, rain: 550, sun: 1_500, season: 42)
         case .arid: return Climate(growth: 0.7, irrigation: 900, rain: 200, sun: 1_750, season: 44)
         case .subtropical: return Climate(growth: 1.05, irrigation: 250, rain: 1_300, sun: 1_350, season: 48)

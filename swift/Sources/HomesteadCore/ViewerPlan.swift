@@ -219,7 +219,9 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         let lines = Set(Services.lines(objects: variant.objects, plot: plot).filter { line in [line.from, line.to].allSatisfy { $0.map(standing.contains) ?? true } }.map(\.id))
         services.removeAll { !lines.contains($0.id) }
 
-        let hasHouse = variant.objects.contains { standing.contains($0.id) && ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        // Where none is meant to be, nothing waits for it.
+        let houses = variant.objects.filter { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+        let hasHouse = houses.isEmpty || houses.contains { standing.contains($0.id) }
         /// How far along a path another sets off from it, and nothing where it
         /// does not.
         func branch(_ child: Path, off parent: Path) -> Double? {

@@ -409,6 +409,16 @@
         }
       }
     },
+    "Abakan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Абакан"
+          }
+        }
+      }
+    },
     "Access & Paths": {
       "extractionState": "manual",
       "localizations": {
@@ -458,6 +468,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавьте то, что уже стоит, поставьте на своё место и включите «Уже стоит». Потом составьте план вокруг этого."
+          }
+        }
+      }
+    },
+    "Added unasked": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавляется само"
           }
         }
       }
@@ -1001,6 +1021,16 @@
         }
       }
     },
+    "Belgorod": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Белгород"
+          }
+        }
+      }
+    },
     "Belgrade": {
       "extractionState": "manual",
       "localizations": {
@@ -1087,6 +1117,16 @@
         }
       }
     },
+    "Blagoveshchensk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Благовещенск"
+          }
+        }
+      }
+    },
     "Boston": {
       "extractionState": "manual",
       "localizations": {
@@ -1151,6 +1191,16 @@
         }
       }
     },
+    "Bryansk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Брянск"
+          }
+        }
+      }
+    },
     "Bucharest": {
       "extractionState": "manual",
       "localizations": {
@@ -1158,6 +1208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Бухарест"
+          }
+        }
+      }
+    },
+    "Build a house": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строить дом"
           }
         }
       }
@@ -1487,6 +1547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Менять план"
+          }
+        }
+      }
+    },
+    "Cheboksary": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чебоксары"
           }
         }
       }
@@ -3489,6 +3559,26 @@
         }
       }
     },
+    "Ivanovo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Иваново"
+          }
+        }
+      }
+    },
+    "Izhevsk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ижевск"
+          }
+        }
+      }
+    },
     "Kaliningrad": {
       "extractionState": "manual",
       "localizations": {
@@ -3496,6 +3586,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Калининград"
+          }
+        }
+      }
+    },
+    "Kaluga": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Калуга"
           }
         }
       }
@@ -3518,6 +3618,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Казань"
+          }
+        }
+      }
+    },
+    "Kemerovo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кемерово"
           }
         }
       }
@@ -3605,6 +3715,16 @@
         }
       }
     },
+    "Kirov": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Киров"
+          }
+        }
+      }
+    },
     "Kitchen garden is far from the house, adding daily walking distance.": {
       "extractionState": "manual",
       "localizations": {
@@ -3612,6 +3732,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Огород далеко от дома, ходить каждый день будет неудобно."
+          }
+        }
+      }
+    },
+    "Kostroma": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кострома"
           }
         }
       }
@@ -3634,6 +3764,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Красноярск"
+          }
+        }
+      }
+    },
+    "Kurgan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Курган"
+          }
+        }
+      }
+    },
+    "Kursk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Курск"
           }
         }
       }
@@ -3837,6 +3987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ссылка, координаты или адрес"
+          }
+        }
+      }
+    },
+    "Lipetsk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Липецк"
           }
         }
       }
@@ -4049,6 +4209,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Мадрид"
+          }
+        }
+      }
+    },
+    "Magadan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Магадан"
           }
         }
       }
@@ -4500,6 +4670,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "С"
+          }
+        }
+      }
+    },
+    "Nalchik": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нальчик"
           }
         }
       }
@@ -5140,6 +5320,16 @@
         }
       }
     },
+    "Oryol": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Орёл"
+          }
+        }
+      }
+    },
     "Oslo": {
       "extractionState": "manual",
       "localizations": {
@@ -5340,6 +5530,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Мощёная дорожка к двери"
+          }
+        }
+      }
+    },
+    "Penza": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пенза"
           }
         }
       }
@@ -6260,6 +6460,16 @@
         }
       }
     },
+    "Ryazan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Рязань"
+          }
+        }
+      }
+    },
     "SP 53.13330 keeps a bathhouse at least 8 m from the house.": {
       "extractionState": "manual",
       "localizations": {
@@ -6344,6 +6554,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Песок"
+          }
+        }
+      }
+    },
+    "Saransk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Саранск"
           }
         }
       }
@@ -6686,6 +6906,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "План участка"
+          }
+        }
+      }
+    },
+    "Sizes from your description": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Размеры из описания"
           }
         }
       }
@@ -7271,6 +7501,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Таллин"
+          }
+        }
+      }
+    },
+    "Tambov": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тамбов"
           }
         }
       }
@@ -8098,6 +8338,16 @@
         }
       }
     },
+    "Ulyanovsk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ульяновск"
+          }
+        }
+      }
+    },
     "Under glass": {
       "extractionState": "manual",
       "localizations": {
@@ -8269,6 +8519,16 @@
         }
       }
     },
+    "Usual size": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычный размер"
+          }
+        }
+      }
+    },
     "Utilities": {
       "extractionState": "manual",
       "localizations": {
@@ -8320,6 +8580,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Овощи"
+          }
+        }
+      }
+    },
+    "Veliky Novgorod": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Великий Новгород"
           }
         }
       }
@@ -8396,6 +8666,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виноградник"
+          }
+        }
+      }
+    },
+    "Vladikavkaz": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владикавказ"
+          }
+        }
+      }
+    },
+    "Vladimir": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владимир"
           }
         }
       }
@@ -8668,6 +8958,16 @@
         }
       }
     },
+    "Where the plot is too tight for all, these give way first.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если на участке тесно, это уступит место первым."
+          }
+        }
+      }
+    },
     "Why here": {
       "extractionState": "manual",
       "localizations": {
@@ -8879,6 +9179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ереван"
+          }
+        }
+      }
+    },
+    "Yoshkar-Ola": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Йошкар-Ола"
           }
         }
       }

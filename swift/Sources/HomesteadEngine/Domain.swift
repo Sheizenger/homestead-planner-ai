@@ -154,6 +154,12 @@ public struct StructuredInputs: Equatable, Codable, Sendable {
     /// `nil` is one storey, and whatever is usual to heat with here.
     public var houseFloors: Int?
     public var heating: HeatSource?
+    /// Metres said in so many words, by what they are of: one number is an
+    /// area, two are the sides. The house is "house" here.
+    public var sizes: [String: [Double]]?
+    /// What a plan comes with unasked and this one is not to: any of
+    /// `Sizing.unasked`.
+    public var without: [String]?
 
     public init(
         householdSize: Int = 2,

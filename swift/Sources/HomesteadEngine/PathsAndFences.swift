@@ -57,11 +57,13 @@ public enum PathsAndFences {
     /// drive in at the gate and straight on through the garage door. Otherwise
     /// opposite the house, which is where it always used to be — with the car
     /// then having to turn along the front of the house to reach its door.
+    ///
+    /// Land without a house has a way in all the same, half way along the road.
     public static func gate(objects: [PlanObject], plot: Plot) -> Point? {
-        guard plot.boundary.count > 2,
-              let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else { return nil }
-        let water = WaterfrontModel.bounds(of: plot)
-        let opposite = findGatePoint(boundary: plot.boundary, houseCenter: house.transform.center, waterfrontBounds: water)
+        guard plot.boundary.count > 2, !objects.isEmpty else { return nil }
+        let water = WaterfrontModel.bounds(of: plot), house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) })
+        guard let middle = house?.transform.center ?? roadSide(of: plot).map({ Point(x: ($0.x + $1.x) / 2, y: ($0.y + $1.y) / 2) }) else { return nil }
+        let opposite = house == nil ? middle : findGatePoint(boundary: plot.boundary, houseCenter: middle, waterfrontBounds: water)
         guard let garage = objects.first(where: { $0.typeId == "garage" }), let road = side(at: opposite, of: plot.boundary) else { return opposite }
         let centre = garage.transform.center
         let ahead = Polygon.project(centre, onto: road.0, road.1)
@@ -108,7 +110,15 @@ public enum PathsAndFences {
     /// The ground between the road and the garage, and between the road and
     /// the front door, to be built on by nothing.
     static func approaches(objects: [PlanObject], plot: Plot) -> [Rect] {
-        guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }), plot.boundary.count > 2 else { return [] }
+        guard plot.boundary.count > 2 else { return [] }
+        guard let house = objects.first(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) }) else {
+            // In at the gate and a few steps on, whatever comes to stand there.
+            guard let road = roadSide(of: plot) else { return [] }
+            let gate = Point(x: (road.0.x + road.1.x) / 2, y: (road.0.y + road.1.y) / 2), inwards = PathNetwork.inward(at: gate, plot: plot)
+            let to = Point(x: gate.x + inwards.x * 4, y: gate.y + inwards.y * 4)
+            let garage = objects.first { $0.typeId == "garage" }.flatMap { wayIn(to: $0, among: objects, plot: plot) }
+            return [Rect(minX: min(gate.x, to.x) - 1.2, minY: min(gate.y, to.y) - 1.2, maxX: max(gate.x, to.x) + 1.2, maxY: max(gate.y, to.y) + 1.2), garage].compactMap { $0 }
+        }
         let gate = findGatePoint(boundary: plot.boundary, houseCenter: house.transform.center, waterfrontBounds: WaterfrontModel.bounds(of: plot))
         guard let road = side(at: gate, of: plot.boundary) else { return [] }
         func strip(_ from: Point, _ margin: Double) -> Rect? {

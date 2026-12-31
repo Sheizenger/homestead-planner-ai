@@ -21,6 +21,9 @@ async function run(browser, file) {
   await page.waitForFunction(() => window.homestead?.ready, null, { timeout: 60000 });
   const tell = (f, a) => page.evaluate(f, a);
   const last = (type) => tell((type) => window.sent.filter((m) => m.type === type).at(-1), type);
+  // Asked by the clock and not by frames: without a graphics card the next
+  // frame can be many seconds away, and what is waited for needs none.
+  const told = (type) => page.waitForFunction((type) => window.sent.some((m) => m.type === type), type, { timeout: 30000, polling: 100 });
   // Frozen: drawn when asked, because the software renderer this runs on is
   // too slow to animate water and be clicked at once.
   const redraw = () => tell(() => homestead.freeze(true));
@@ -153,14 +156,14 @@ async function run(browser, file) {
     return [...document.querySelectorAll('.length')].map((t) => t.textContent);
   });
   check(`${tag}: how far the rest is shows meanwhile`, clear.length >= 2 && clear.length <= 4 && clear.every((t) => /^\d+(\.\d)? m$/.test(t)), clear.join(', '));
-  await page.waitForFunction(() => window.sent.some((m) => m.type === 'move'), null, { timeout: 5000 });
+  await told('move');
   const steps = await tell(() => window.sent.filter((m) => m.type === 'move'));
   check(`${tag}: three taps on the arrows are one move`, steps.length === 1 && Math.abs(steps[0].x - movable.x - 1) < 1e-6 && Math.abs(steps[0].y - movable.y + 0.5) < 1e-6, JSON.stringify(steps));
   await redraw();
   check(`${tag}: and then the figures go`, !(await words()).length);
   await tell(() => { window.sent = []; });
   await page.keyboard.press('ArrowLeft');
-  await page.waitForFunction(() => window.sent.some((m) => m.type === 'move'), null, { timeout: 5000 });
+  await told('move');
   check(`${tag}: and a real key does the same`, Math.abs((await last('move')).x - movable.x - 0.5) < 1e-6, JSON.stringify(await last('move')));
 
   // By a corner: larger on that side, the corner across staying put.
@@ -175,6 +178,25 @@ async function run(browser, file) {
   check(`${tag}: a corner pulled makes it larger`, larger?.id === movable.id && larger.w > movable.w && larger.d > movable.d && [larger.w, larger.d].every((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6), JSON.stringify(larger));
   check(`${tag}: and the corner across stays`, larger && across(larger).every((v, i) => Math.abs(v - across(movable)[i]) < 1e-6));
   await tell((id) => { homestead.select(id); window.sent = []; }, movable.id); await redraw();
+
+  // The hand taken away half way, by the system or by a new plan: the thing is
+  // where it was, nothing is told to the app and the view turns again.
+  const held = () => tell((id) => {
+    const o = homestead.probe.plan.objects.find((o) => o.id === id), at = homestead.probe.pieces.get(id).position;
+    return { isFree: homestead.probe.controls.enabled, isBack: Math.hypot(at.x - o.x, at.z - o.y) < 1e-6, sent: window.sent.filter((m) => m.type !== 'select').length, lengths: [...document.querySelectorAll('.length')].length };
+  }, movable.id);
+  const free = (h) => h.isFree && h.isBack && !h.sent && !h.lengths;
+  const again = await tell(() => { const c = [...document.querySelectorAll('.corner')].filter((c) => !c.hidden).map((c) => { const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }); return c.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a)); });
+  await page.mouse.move(again.x, again.y); await page.mouse.down(); await page.mouse.move(again.x + 30, again.y + 20, { steps: 3 });
+  const taken = await tell(() => { const was = homestead.probe.controls.enabled; window.dispatchEvent(new Event('blur')); return !was; });
+  check(`${tag}: a corner let go of by the system goes back`, taken && free(await held()), JSON.stringify(await held()));
+  await page.mouse.up();
+  await redraw(); at = await spot(movable.id);
+  await page.mouse.move(at.x, at.y); await page.mouse.down(); await page.mouse.move(at.x + 30, at.y + 12, { steps: 4 });
+  const caughtUp = await tell((plan) => { const was = homestead.probe.controls.enabled; homestead.setPlan(plan); return !was; }, plan);
+  check(`${tag}: a plan that arrives during a drag leaves the view free`, caughtUp && free(await held()), JSON.stringify(await held()));
+  await page.mouse.up();
+  await tell((id) => { homestead.view(0, 0.001); homestead.select(id); window.sent = []; }, movable.id); await redraw();
 
   // On a page of its own it says whose plan it is, and cannot be changed.
   const alone = await tell((id) => {

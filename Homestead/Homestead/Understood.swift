@@ -48,19 +48,36 @@ struct Understood: View {
         case let .floors(count): return ("house.lodge", L("Storeys") + ": \(count)")
         case let .shape(shape): return ("house", shape == .lshape ? L("L-shaped, with a courtyard") : L("Straight"))
         case let .heating(source): return ("thermometer.medium", L(source.label))
-        case let .wish(key):
-            let term = (Sizing.cropVocabulary + Sizing.infrastructureVocabulary).first { $0.key == key }
-            return (ObjectSymbols.name(forType: term?.typeIds.first ?? ""), L(term?.label ?? key))
+        case let .wish(key): return (ObjectSymbols.name(forType: BriefNames.type(of: key)), BriefNames.name(of: key))
+        case let .sized(key, metres): return (ObjectSymbols.name(forType: BriefNames.type(of: key)), BriefNames.name(of: key) + ": " + BriefNames.size(metres))
         case let .animals(key, count):
             let name = L(Livestock.all.first { $0.key == key }?.label ?? key)
             return ("pawprint", count.map { name + ": \($0)" } ?? name)
-        case let .without(key):
-            let term = (Sizing.cropVocabulary + Sizing.infrastructureVocabulary).first { $0.key == key }
-            return ("nosign", L("Without: %@", L(term?.label ?? Livestock.all.first { $0.key == key }?.label ?? key)))
+        case .without("animals"): return ("nosign", L("Without: %@", L("Animals")))
+        case let .without(key): return ("nosign", L("Without: %@", BriefNames.name(of: key)))
         case let .fence(style): return ("rectangle.split.3x1", MaterialNames.style(style))
         case let .street(style): return ("road.lanes", MaterialNames.style(style))
         case let .aim(mode): return (mode.symbol, mode.title)
         }
+    }
+}
+
+/// What the words of a brief stand for on screen.
+enum BriefNames {
+    static func type(of key: String) -> String {
+        (Sizing.cropVocabulary + Sizing.infrastructureVocabulary).first { $0.key == key }?.typeIds.first ?? key
+    }
+    static func name(of key: String) -> String {
+        let term = (Sizing.cropVocabulary + Sizing.infrastructureVocabulary).first { $0.key == key }
+        return L(term?.label ?? Livestock.all.first { $0.key == key }?.label ?? ObjectLibrary[key]?.label ?? key)
+    }
+    /// "8 × 10 м", or "400 м²".
+    static func size(_ metres: [Double]) -> String {
+        func side(_ metres: Double) -> String {
+            let length = metres * Format.lengthFactor
+            return Format.number(length, digits: abs(length - length.rounded()) < 0.05 ? 0 : 1)
+        }
+        return metres.count > 1 ? side(metres[0]) + " × " + side(metres[1]) + " " + Format.lengthUnit : Format.area(metres.first ?? 0)
     }
 }
 

@@ -119,12 +119,22 @@ public enum Sizing {
         var items: [ProgramItem] = []
         let foodModeScale = modeScale[mode] ?? 1
 
+        /// As large as it was said to be, where that was said.
+        func add(_ key: String, _ item: ProgramItem) { items.append(asked(item, inputs.sizes?[key])) }
+        func isUnwanted(_ key: String) -> Bool { inputs.without?.contains(key) == true }
+        /// Unasked, unless there is a word for or against it.
+        func comes(_ key: String, _ usually: Bool) -> Bool { inputs.infrastructure.contains(key) || usually && !isUnwanted(key) }
+
         let houseTypeId = inputs.houseShape == .lshape ? "house-l" : "house"
         // The same rooms on two storeys stand on half the ground.
         let floors = inputs.houseFloors ?? 1
-        items.append(sized(houseTypeId, scale: (houseSizeScale[inputs.houseSizePreset] ?? 1) / Double(max(1, floors)), metadata: floors > 1 ? ["floors": .number(Double(floors))] : [:]))
-        if inputs.aestheticPreference >= 35 { items.append(sized("patio", scale: 1)) }
-        items.append(sized("shed", scale: 1))
+        if !isUnwanted("house") {
+            let house = sized(houseTypeId, scale: (houseSizeScale[inputs.houseSizePreset] ?? 1) / Double(max(1, floors)), metadata: floors > 1 ? ["floors": .number(Double(floors))] : [:])
+            // An area of a house is of all its floors, two sides are of the ground.
+            items.append(asked(house, inputs.sizes?["house"].map { $0.count == 1 ? [$0[0] / Double(max(1, floors))] : $0 }))
+        }
+        if comes("patio", inputs.aestheticPreference >= 35 && !isUnwanted("house")) { add("patio", sized("patio", scale: 1)) }
+        if comes("shed", true) { add("shed", sized("shed", scale: 1)) }
 
         let staples: Set<String> = ["potato-area", "grain-field", "vegetable-area"]
         for crop in inputs.crops {
@@ -132,7 +142,7 @@ public enum Sizing {
             let scale = staples.contains(typeId)
                 ? perPersonScale(inputs.householdSize, base: 1)
                 : foodModeScale
-            items.append(sized(typeId, scale: scale))
+            add(crop, sized(typeId, scale: scale))
         }
 
         for animal in inputs.animals {
@@ -161,15 +171,34 @@ public enum Sizing {
 
         for infra in inputs.infrastructure {
             guard let typeIds = infraToTypes[infra] else { continue }
-            for typeId in typeIds { items.append(sized(typeId, scale: 1)) }
+            // The size of a sun array is of the panels and not of the batteries.
+            for (n, typeId) in typeIds.enumerated() { if n == 0 { add(infra, sized(typeId, scale: 1)) } else { items.append(sized(typeId, scale: 1)) } }
         }
 
         // Compost is near-universal once any food production is requested.
-        if !inputs.crops.isEmpty, !inputs.infrastructure.contains("compost") {
+        if !inputs.crops.isEmpty, !inputs.infrastructure.contains("compost"), !isUnwanted("compost") {
             items.append(sized("compost", scale: 1))
         }
 
         return items
+    }
+
+    /// What a plan has on it without being asked for.
+    public static let unasked = ["house", "patio", "shed", "compost"]
+
+    /// `item` at the size it was said to have, no smaller than it can be.
+    private static func asked(_ item: ProgramItem, _ metres: [Double]?) -> ProgramItem {
+        guard let metres, let first = metres.first, first > 0, let least = ObjectLibrary[item.typeId]?.minimumSize else { return item }
+        var item = item
+        if metres.count > 1 {
+            item.size = Size(width: metres[0], height: metres[1])
+        } else {
+            let whole = item.typeId == "house-l" ? LShape.area(of: Transform(x: 0, y: 0, width: item.size.width, height: item.size.height)) : item.size.width * item.size.height
+            let scale = (first / whole).squareRoot()
+            item.size = Size(width: item.size.width * scale, height: item.size.height * scale)
+        }
+        item.size = Size(width: min(150, max(least.width, item.size.width)), height: min(150, max(least.height, item.size.height)))
+        return item
     }
 
     /// How large one of these would be, asked for on this plot by these people.
@@ -191,10 +220,14 @@ public enum Sizing {
             item.size = Size(width: max(least.width, item.size.width * scale), height: max(least.height, item.size.height * scale))
             return item
         }
+        // What was given a size has it.
+        let named = Set((inputs.sizes ?? [:]).keys.compactMap { cropToType[$0] ?? infraToTypes[$0]?.first })
         return program.map { item in
+            if named.contains(item.typeId) { return item }
             switch item.typeId {
             case "solar-array":
-                let use = program.reduce(1_450 + 900 * Double(max(1, inputs.householdSize))) { sum, other in
+                let isHoused = program.contains { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
+                let use = program.reduce(isHoused || inputs.without?.contains("house") != true ? 1_450 + 900 * Double(max(1, inputs.householdSize)) : 150) { sum, other in
                     let area = other.size.width * other.size.height
                     return sum + (["pool": 1_100, "workshop": 350, "barn": 150, "greenhouse": area * 6, "hydroponic-tower": area * 180][other.typeId] ?? 0)
                 }

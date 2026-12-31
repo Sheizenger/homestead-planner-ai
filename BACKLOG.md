@@ -41,6 +41,12 @@ country gets the general set.
   means: a foggy valley or a mountain wall is not in it. How much of its own
   power a house uses by day (two fifths, nearly all with a battery) is one
   figure for everybody.
+- Sun on the panels is NASA POWER's irradiance on a plane tilted by the
+  latitude, less a fifth for losses. A roof that faces elsewhere gets less, and
+  the app does not say how much.
+- The words of a description are matched to lists, in English and Russian. A
+  town that is not among the 128 is not recognised by name; its address or
+  coordinates are.
 - Hay is 4.5 tonnes a hectare in two cuts, a woodlot 7 stacked cubic metres a
   hectare a year once grown, whatever the soil and the climate.
 - What a thing costs to build is a general table times an index of the
