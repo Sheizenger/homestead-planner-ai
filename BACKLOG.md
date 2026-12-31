@@ -22,7 +22,7 @@ country gets the general set.
 - Separation rules are enforced as scoring penalties, not filters (only
   `hard` ones filter), so a plan on a plot too small for its program still
   ships with real violations — correctly reported, but present. `Settling`
-  goes over plots under 60 ares again and leaves few of them: on six ares it
+  goes over plots under 120 ares again and leaves few of them: on six ares it
   is how near the hens are. Making more of them hard trades that for unplaced
   items; the sweep in `SeparationQualityTests` is the place to test any change.
 - Adjacency rules now also measure between footprints, which is right for a
@@ -42,8 +42,8 @@ country gets the general set.
   power a house uses by day (two fifths, nearly all with a battery) is one
   figure for everybody.
 - Sun on the panels is NASA POWER's irradiance on a plane tilted by the
-  latitude, less a fifth for losses. A roof that faces elsewhere gets less, and
-  the app does not say how much.
+  latitude, less a fifth for losses. A roof that faces elsewhere gets up to a
+  fifth less, by its bearing alone.
 - The words of a description are matched to lists, in English and Russian. A
   town that is not among the 128 is not recognised by name; its address or
   coordinates are.
@@ -53,6 +53,14 @@ country gets the general set.
   country. A septic tank and a sauna in Russia, and a septic system in the
   United States, go by asking prices of 2026: `CostData.local`.
 - The calendar goes by monthly means. It knows the climate, not the year.
+- A bed in shadow loses half as much of its crop as it has of shadow, and the
+  shadow is that of noon at the equinox. Ground panels lose more. What stands
+  outside the plot shades nothing.
+- Food is worth what shops ask in the United States in November 2026, times an
+  index of the country, which outside it is an estimate. Nobody's hours are
+  counted.
+- Heating is for a floor of the size on the plan at 20 °C, lit on days colder
+  than 8 °C. Insulation is one of three words.
 - What a building on the map is, is guessed by its size.
 - Frost is worked out from monthly means, for bare ground without snow or
   heating. Permafrost is recognised and left to an engineer.

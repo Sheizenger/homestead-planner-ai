@@ -13,12 +13,12 @@
     "width": 1280,
     "height": 720,
     "seconds": 55.5,
-    "bytes": 14876597
+    "bytes": 14875540
   },
   "animation": {
     "file": "homestead-demo.webp",
     "type": "image/webp",
-    "bytes": 9285520
+    "bytes": 9285408
   },
   "poster": "poster.jpg",
   "chapters": [
@@ -148,7 +148,7 @@
       },
       "video": "figures.mp4",
       "poster": "figures.jpg",
-      "bytes": 1032205
+      "bytes": 1032073
     }
   ]
 }

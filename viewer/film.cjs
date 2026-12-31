@@ -58,7 +58,7 @@ const SHOTS = [
     name: 'figures', plan: 'riverside', seconds: 5.5,
     en: ['And what it adds up to', 'Food, power, water, work, bills and the cost of building'],
     ru: ['И во что это сложится', 'Еда, свет, вода, труд, счета и цена стройки'],
-    tiles: [['64%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$890', 'of bills a year']],
+    tiles: [['60%', 'of the food'], ['86%', 'of the power'], ['19 h', 'of work a week'], ['$1,410', 'of bills a year']],
     at: (t) => ({ theta: 0.8 + t * 0.4, phi: 1.1, zoom: 1.05 + 0.1 * t, hour: 0.74 + t * 0.15 }),
   },
 ];

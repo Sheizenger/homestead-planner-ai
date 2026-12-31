@@ -302,7 +302,8 @@ struct ComparisonSheet: View {
         let figures = variants.compactMap { model.statistics(for: $0.id, region: region) }
         let costs = variants.compactMap { model.costEstimate(for: $0.id, region: region) }
         let bills = variants.compactMap { model.utilities(for: $0.id, region: region) }
-        guard figures.count == variants.count, costs.count == variants.count, bills.count == variants.count else { return [] }
+        let returns = variants.compactMap { model.returns(for: $0.id, region: region) }
+        guard figures.count == variants.count, returns.count == variants.count, costs.count == variants.count, bills.count == variants.count else { return [] }
 
         /// The best only where they differ by enough to be seen.
         func line(_ title: String, _ amounts: [Double], isMoreBetter: Bool?, _ text: (Double) -> String) -> Line {
@@ -319,6 +320,7 @@ struct ComparisonSheet: View {
             line(L("To build"), costs.map(\.constructionTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("To keep, a year"), costs.map(\.annualMaintenanceTotalUsd), isMoreBetter: false) { Format.money($0, in: currency) },
             line(L("Bills, a year"), bills.map(\.billUsd), isMoreBetter: false) { Format.money($0, in: currency) },
+            line(L("Gives back, less its upkeep"), returns.map(\.netUsd), isMoreBetter: true) { Format.money($0, in: currency) },
             line(L("Own power"), figures.map(\.energy.independence), isMoreBetter: true) { Format.percent($0) },
             line(L("Beds, fields and trees"), figures.map(\.land.growing), isMoreBetter: nil) { Format.area($0) },
             line(L("Open ground"), figures.map(\.land.open), isMoreBetter: nil) { Format.area($0) },

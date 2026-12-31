@@ -20,6 +20,7 @@ enum Report {
         let cost: CostEstimate
         let materials: MaterialsTakeoff
         let utilities: UtilityFigures
+        let returns: Returns
         let warnings: [Warning]
         let people: Int
         let currency: CurrencyCode
@@ -32,6 +33,7 @@ enum Report {
         init?(model: ProjectModel, variant: Variant, title: String, region: CostRegion, currency: CurrencyCode, picture: NSImage?) {
             guard let figures = model.statistics(for: variant.id, region: region), let cost = model.costEstimate(for: variant.id, region: region),
                   let materials = model.materialsTakeoff(for: variant.id),
+                  let returns = model.returns(for: variant.id, region: region),
                   let utilities = model.utilities(for: variant.id, region: region) else { return nil }
             self.name = model.document.name
             self.title = title
@@ -40,6 +42,7 @@ enum Report {
             self.cost = cost
             self.materials = materials
             self.utilities = utilities
+            self.returns = returns
             self.warnings = model.warnings(for: variant.id)
             self.people = model.effectiveInputs.householdSize
             self.currency = currency
@@ -369,6 +372,7 @@ enum Report {
                         lines(Array(costs.dropFirst(half)))
                     }
                     line(L("Total to build"), Format.money(facts.cost.constructionTotalUsd, in: facts.currency)).fontWeight(.semibold)
+                    line(L("Gives back in a year, less its upkeep"), Format.money(facts.returns.netUsd, in: facts.currency))
                 }
                 HStack(alignment: .top, spacing: 24) {
                     VStack(spacing: 18) {

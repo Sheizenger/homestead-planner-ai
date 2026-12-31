@@ -1,6 +1,29 @@
 {
   "releases": [
     {
+      "version": "1.6.0",
+      "date": "2026-12-31",
+      "title": { "en": "Figures of the place itself", "ru": "Цифры именно вашего места" },
+      "added": [
+        { "en": "Living off the grid: turn mains electricity off, or write “off-grid”, and the plan gets the panels, the battery and a generator for it, with the fuel in the bills.", "ru": "Жизнь без электросети: отключите её или напишите «без электричества» — план получит панели, аккумулятор и генератор, а топливо войдёт в счета." },
+        { "en": "What the land gives back in a year: food at shop prices, power and water of your own, less seed, feed and upkeep; and in how many years the panels pay for themselves.", "ru": "Что участок возвращает за год: еда по ценам магазина, своё электричество и вода за вычетом семян, корма и ухода, а также за сколько лет окупятся панели." },
+        { "en": "Heating by how warm the house is built, with hot water and cooling in summer, and a list of where the electricity goes.", "ru": "Отопление с учётом утепления дома, горячая вода и охлаждение летом, а также список, на что уходит электричество." },
+        { "en": "A year’s supply by kinds of food against what people eat, and what will be left over to sell or give away.", "ru": "Запас на год по видам еды в сравнении с нормой и излишек, который останется продать или раздать." },
+        { "en": "Shade: a bed or panels behind something tall are pointed out, and counted to give less.", "ru": "Тень: если грядка или панели стоят за чем-то высоким, приложение скажет об этом и посчитает меньшую отдачу." }
+      ],
+      "changed": [
+        { "en": "Plans are laid out the way people live: greens by the kitchen, beds together as one garden, compost beside them, firewood by the stove, the drain short, and the well 15 m from the animals and above what soaks in.", "ru": "План устроен так, как живут люди: зелень у кухни, грядки вместе одним огородом, компост рядом с ними, дрова у печи, короткая канализация, колодец в 15 м от животных и выше всего, что уходит в землю." },
+        { "en": "Harvest, watering and rain in the tank are counted by the months of that very place, and only what people can eat counts as food for the year.", "ru": "Урожай, полив и дождь в баке считаются по месяцам именно вашего места, а едой на год считается только то, что можно съесть." },
+        { "en": "Solar panels are priced by the kilowatt at the prices of 2026, and give less on a roof turned away from the sun.", "ru": "Солнечные панели оцениваются за киловатт по ценам 2026 года и дают меньше на скате, отвёрнутом от солнца." },
+        { "en": "Tight plans are made several times faster, and plots up to 120 ares are gone over a second time.", "ru": "Тесные планы строятся в несколько раз быстрее, а участки до 120 соток проходят вторую доводку." }
+      ],
+      "fixed": [
+        { "en": "The power balance left out hot water and electric heating, so a house looked more self-sufficient than it is.", "ru": "В балансе электричества не было горячей воды и электрического отопления, и дом выглядел более независимым, чем на самом деле." },
+        { "en": "Houses in mild winters were counted as needing no heating at all.", "ru": "Для мест с мягкой зимой выходило, что дом не нужно отапливать совсем." },
+        { "en": "What already stands on the plot is kept up every year like the rest, and that was not counted.", "ru": "Уход за тем, что уже стоит на участке, не учитывался в ежегодных расходах." }
+      ]
+    },
+    {
       "version": "1.5.0",
       "date": "2026-12-31",
       "title": { "en": "Say it in your own words", "ru": "Скажите своими словами" },

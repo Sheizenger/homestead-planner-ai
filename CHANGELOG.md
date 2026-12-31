@@ -3,6 +3,31 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.6.0 — 2026-12-31
+
+Figures of the place itself.
+
+### Added
+
+- Living off the grid: turn mains electricity off, or write “off-grid”, and the plan gets the panels, the battery and a generator for it, with the fuel in the bills.
+- What the land gives back in a year: food at shop prices, power and water of your own, less seed, feed and upkeep; and in how many years the panels pay for themselves.
+- Heating by how warm the house is built, with hot water and cooling in summer, and a list of where the electricity goes.
+- A year’s supply by kinds of food against what people eat, and what will be left over to sell or give away.
+- Shade: a bed or panels behind something tall are pointed out, and counted to give less.
+
+### Changed
+
+- Plans are laid out the way people live: greens by the kitchen, beds together as one garden, compost beside them, firewood by the stove, the drain short, and the well 15 m from the animals and above what soaks in.
+- Harvest, watering and rain in the tank are counted by the months of that very place, and only what people can eat counts as food for the year.
+- Solar panels are priced by the kilowatt at the prices of 2026, and give less on a roof turned away from the sun.
+- Tight plans are made several times faster, and plots up to 120 ares are gone over a second time.
+
+### Fixed
+
+- The power balance left out hot water and electric heating, so a house looked more self-sufficient than it is.
+- Houses in mild winters were counted as needing no heating at all.
+- What already stands on the plot is kept up every year like the rest, and that was not counted.
+
 ## 1.5.0 — 2026-12-31
 
 Say it in your own words.

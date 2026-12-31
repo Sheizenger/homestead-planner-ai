@@ -34,8 +34,9 @@ app, in English and Russian.
 - **Through the year.** Snow and lit windows, blossom, harvest, autumn leaves:
   pick the month and the hour.
 - **What it adds up to.** Food, power month by month, water, heating, hours of
-  work, the connection to ask for, a year of bills and the cost of building it,
-  and what would make each better.
+  work, the connection to ask for, a year of bills, the cost of building it and
+  what it gives back, by the climate of that very place, with the grid or
+  without, and what would make each better.
 - **On paper.** A report with a site plan to scale, every side measured, the
   pipes, and a calendar of the year. The same drawing as DXF, the figures as a
   spreadsheet, the plan in 3D as a page for any browser.

@@ -3155,6 +3155,26 @@
         }
       }
     },
+    "Gives back in a year, less its upkeep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возвращает за год за вычетом ухода"
+          }
+        }
+      }
+    },
+    "Gives back, less its upkeep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возвращает за вычетом ухода"
+          }
+        }
+      }
+    },
     "Go back to an earlier version": {
       "localizations": {
         "ru": {
