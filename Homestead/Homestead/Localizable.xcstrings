@@ -1441,6 +1441,16 @@
         }
       }
     },
+    "Changing the plan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Менять план"
+          }
+        }
+      }
+    },
     "Chelyabinsk": {
       "extractionState": "manual",
       "localizations": {
@@ -2648,6 +2658,16 @@
         }
       }
     },
+    "Four times as far": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вчетверо дальше"
+          }
+        }
+      }
+    },
     "France": {
       "extractionState": "manual",
       "localizations": {
@@ -3414,6 +3434,16 @@
         }
       }
     },
+    "Keys and Gestures": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клавиши и жесты"
+          }
+        }
+      }
+    },
     "Khabarovsk": {
       "extractionState": "manual",
       "localizations": {
@@ -3727,6 +3757,16 @@
         }
       }
     },
+    "Lock what must stay where it is, and make another plan: the rest arranges itself round it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрепите то, что должно остаться на месте, и создайте ещё один план: остальное расставится вокруг."
+          }
+        }
+      }
+    },
     "Locked": {
       "localizations": {
         "ru": {
@@ -3786,6 +3826,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Осмотреть ульи"
+          }
+        }
+      }
+    },
+    "Looking round": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Осмотреться"
           }
         }
       }
@@ -3896,6 +3946,16 @@
         }
       }
     },
+    "Make it larger or smaller": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше или меньше"
+          }
+        }
+      }
+    },
     "Makhachkala": {
       "extractionState": "manual",
       "localizations": {
@@ -3947,6 +4007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Материалы"
+          }
+        }
+      }
+    },
+    "Measure": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Измерить"
           }
         }
       }
@@ -4159,6 +4229,16 @@
         }
       }
     },
+    "Move along": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть вид"
+          }
+        }
+      }
+    },
     "Move it on the map…": {
       "extractionState": "manual",
       "localizations": {
@@ -4304,6 +4384,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "в среднем по стране"
+          }
+        }
+      }
+    },
+    "Nearer and further": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближе и дальше"
           }
         }
       }
@@ -4563,6 +4653,16 @@
         }
       }
     },
+    "Nothing recognised yet. Name what you want: a greenhouse, goats, a sauna…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока ничего не узнано. Назовите, что хотите: теплицу, коз, баню…"
+          }
+        }
+      }
+    },
     "Nothing shades it": {
       "extractionState": "manual",
       "localizations": {
@@ -4635,6 +4735,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Одесса"
+          }
+        }
+      }
+    },
+    "Off the half-metre grid": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мимо сетки в полметра"
           }
         }
       }
@@ -5224,6 +5334,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Средние цифры для взрослого сада в обычный год. На деле может выйти на треть больше или меньше."
+          }
+        }
+      }
+    },
+    "Plans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Планы"
           }
         }
       }
@@ -6120,6 +6240,26 @@
         }
       }
     },
+    "See the plot in %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Посмотреть участок: %@"
+          }
+        }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать"
+          }
+        }
+      }
+    },
     "Self-sufficient farm": {
       "extractionState": "manual",
       "localizations": {
@@ -6577,6 +6717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ставрополь"
+          }
+        }
+      }
+    },
+    "Steep slope": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Крутой склон"
           }
         }
       }
@@ -7123,6 +7273,16 @@
         }
       }
     },
+    "The plot is taken as %@. Say otherwise: “10 ares”, “25 by 40 m”.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Участок взят как %@. Можно сказать иначе: «10 соток», «25 на 40 м»."
+          }
+        }
+      }
+    },
     "The register has no plot at the middle of the drawing. Move it onto the plot and ask again.": {
       "localizations": {
         "ru": {
@@ -7462,6 +7622,16 @@
         }
       }
     },
+    "Turn": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повернуть вид"
+          }
+        }
+      }
+    },
     "Turn north up": {
       "extractionState": "manual",
       "localizations": {
@@ -7597,6 +7767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Под землёй"
+          }
+        }
+      }
+    },
+    "Understood": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Понято"
           }
         }
       }
@@ -8165,6 +8345,16 @@
         }
       }
     },
+    "Without: %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без: %@"
+          }
+        }
+      }
+    },
     "Woodlot": {
       "localizations": {
         "ru": {
@@ -8280,6 +8470,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ереван"
+          }
+        }
+      }
+    },
+    "You can name the size of the plot, the town, a river, the house, the beds and the animals.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Можно назвать размер участка, город, реку, дом, грядки и животных."
           }
         }
       }
@@ -8423,6 +8623,16 @@
         }
       }
     },
+    "click it": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "щёлкните"
+          }
+        }
+      }
+    },
     "deep": {
       "extractionState": "manual",
       "localizations": {
@@ -8430,6 +8640,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "глубина"
+          }
+        }
+      }
+    },
+    "drag it, or the arrow keys": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тяните или стрелками"
+          }
+        }
+      }
+    },
+    "drag the ground": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тяните за землю"
+          }
+        }
+      }
+    },
+    "drag with the right button": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тяните правой кнопкой"
           }
         }
       }
@@ -8452,6 +8692,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "фт"
+          }
+        }
+      }
+    },
+    "hold ⌥ while dragging": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "держите ⌥, пока тянете"
           }
         }
       }
@@ -8715,6 +8965,26 @@
         }
       }
     },
+    "pull a corner": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тяните за угол"
+          }
+        }
+      }
+    },
+    "scroll or pinch": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "прокрутка или щипок"
+          }
+        }
+      }
+    },
     "sq ft": {
       "extractionState": "manual",
       "localizations": {
@@ -8819,6 +9089,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Не удалось сохранить «%@»"
+          }
+        }
+      }
+    },
+    "⇧ with an arrow key": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⇧ со стрелкой"
           }
         }
       }

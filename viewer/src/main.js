@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Build, attachWaiting, dice, between, lightUp, surface, whenTexturesReady } from './kit.js';
 import { harvestMonth, setSeason, snow } from './seasons.js';
+import { caught, gaps, pulled, step } from './hands.js';
 import { Land, edgeDistance, footprint, inside } from './land.js';
 import { bales, buildObject, car, solarOnRoof, tractor } from './objects.js';
 import { KINDS, Underground, glassy } from './underground.js';
@@ -28,7 +29,7 @@ const state = {
   incoming: { w: 3, d: 3 }, perMetre: 1, controls: true, hour: 0.62, month: null, strings: {
     north: 'North up', fit: 'Fit the plot', top: 'From above', names: 'Names', months: null, locked: 'Locked', drag: 'Drag to move',
     under: 'Under the ground', cut: 'Section', stretch: 'Depth is drawn ×3', frost: 'Freezes to here', noFrost: 'The ground hardly freezes here',
-    frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', m2: 'm²', mm: 'mm',
+    tape: 'Measure', frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', m2: 'm²', mm: 'mm',
   },
 };
 
@@ -225,6 +226,7 @@ function dig() {
 }
 
 function setUnder(on) {
+  if (on && state.tape) setTape(false);
   state.under = on;
   $('under').setAttribute('aria-pressed', on);
   $('sun').hidden = on || !state.controls; $('pipes').hidden = !on || !state.controls;
@@ -485,6 +487,50 @@ function ribbon(key, o, colour, width = 0.16) {
   ribbons.set(key, group); scene.add(group);
 }
 
+/// Thin lines on the ground with how long they are, over whatever is there.
+let guides = null;
+const written = [];
+function measure(lines, colour = 0xffffff) {
+  if (guides) { scene.remove(guides); guides.geometry.dispose(); guides.material.dispose(); guides = null; }
+  written.splice(0).forEach(({ tag }) => tag.remove());
+  if (!lines?.length || !land) return;
+  const position = [], index = [], wide = Math.max(0.05, camera.position.distanceTo(controls.target) * 0.0011);
+  for (const { a, b, length } of lines) {
+    const l = Math.hypot(b.x - a.x, b.y - a.y) || 1, n = { x: -(b.y - a.y) / l * wide, y: (b.x - a.x) / l * wide }, pieces = Math.max(1, Math.ceil(l / 2)), start = position.length / 3;
+    for (let i = 0; i <= pieces; i += 1) for (const k of [1, -1]) {
+      const x = a.x + (b.x - a.x) * i / pieces, y = a.y + (b.y - a.y) * i / pieces;
+      position.push(x + n.x * k - land.cx, land.grade(x, y) + 0.14, y + n.y * k - land.cz);
+    }
+    for (let i = 0; i < pieces; i += 1) { const p = start + i * 2; index.push(p, p + 1, p + 2, p + 2, p + 1, p + 3); }
+    const tag = Object.assign(document.createElement('div'), { className: 'length', textContent: `${metres(length)} ${state.strings.m}` }), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+    $('marks').append(tag);
+    written.push({ tag, at: new THREE.Vector3(x - land.cx, land.grade(x, y) + 0.2, y - land.cz) });
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); geometry.setIndex(index);
+  guides = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color: colour, side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+  guides.renderOrder = 21; scene.add(guides);
+}
+
+// Four corners to pull a thing larger or smaller by.
+const corners = [0, 1, 2, 3].map((k) => { const tag = Object.assign(document.createElement('div'), { className: 'corner', hidden: true }); tag.dataset.corner = k; $('hands').append(tag); return tag; });
+const canPull = () => { const o = find(state.selected); return o && state.editable && state.controls && !o.locked && !o.roofOf && !state.under && !state.tape && land ? o : null; };
+const screen = (v) => { seat.copy(v).project(camera); return seat.z < 1 ? [(seat.x + 1) / 2 * canvas.clientWidth, (1 - seat.y) / 2 * canvas.clientHeight] : null; };
+function placeHands() {
+  const o = canPull(), shown = o && moved(o);
+  footprintsOf(shown).forEach((p, k) => {
+    const at = p && screen(new THREE.Vector3(p.x - land.cx, land.grade(p.x, p.y) + 0.1, p.y - land.cz));
+    corners[k].hidden = !at;
+    if (at) corners[k].style.transform = `translate(${at[0].toFixed(1)}px, ${at[1].toFixed(1)}px) translate(-50%, -50%)`;
+  });
+  for (const { tag, at } of written) {
+    const p = screen(at);
+    tag.style.visibility = p ? '' : 'hidden';
+    if (p) tag.style.transform = `translate(${p[0].toFixed(1)}px, ${p[1].toFixed(1)}px) translate(-50%, -50%)`;
+  }
+}
+const footprintsOf = (o) => (o ? footprint(o, 0.22) : [null, null, null, null]);
+
 const find = (id) => state.plan?.objects.find((o) => o.id === id);
 function mark() {
   const selected = find(state.selected), hovered = state.hovered !== state.selected && find(state.hovered);
@@ -518,12 +564,98 @@ function serviceCard(line) {
 // Dragging ------------------------------------------------------------------
 
 let drag = null, press = null;
-const moved = (o) => (drag?.id === o.id ? { ...o, x: drag.x, y: drag.y } : o);
+const moved = (o) => (drag?.id !== o.id ? o : drag.shape ?? { ...o, x: drag.x, y: drag.y });
+/// Half-metre steps; hold Option for anywhere.
+const halves = (event) => (n) => (event.altKey ? n : Math.round(n * 2) / 2);
+
+/// Puts what is drawn of a thing where `to` says, without building it again.
+function carry(id, to) {
+  const o = find(id);
+  for (const [other, group] of pieces) if (other === id || group.userData.host === id) {
+    group.position.set(to.x, group.position.y + land.grade(to.x, to.y) - land.grade(group.position.x, group.position.z), to.y);
+    if (other === id) group.scale.set(to.w / o.w, 1, to.d / o.d);
+  }
+  ribbon('selected', to, 0xffc83d, 0.2);
+  measure(gaps(state.plan, to));
+  renderer.shadowMap.needsUpdate = true;
+  draw();
+}
+
+for (const tag of corners) {
+  tag.addEventListener('pointerdown', (event) => {
+    const o = canPull();
+    if (!o || event.button !== 0) return;
+    event.preventDefault(); event.stopPropagation(); settle();
+    tag.setPointerCapture(event.pointerId);
+    drag = { id: o.id, x: o.x, y: o.y, corner: Number(tag.dataset.corner), height: land.grade(o.x, o.y), going: true, shape: { ...o } };
+    controls.enabled = false;
+  });
+  tag.addEventListener('pointermove', (event) => {
+    if (drag?.corner === undefined) return;
+    aim(event);
+    const at = groundPoint(drag.height), o = find(drag.id);
+    if (!at) return;
+    // As far as the plot goes, and no further.
+    const to = { x: Math.min(land.x1, Math.max(land.x0, at.x)), y: Math.min(land.z1, Math.max(land.z0, at.y)) };
+    drag.shape = pulled(o, drag.corner, to, halves(event));
+    carry(o.id, drag.shape); card(drag.shape);
+  });
+  tag.addEventListener('pointerup', (event) => {
+    if (drag?.corner === undefined) return;
+    event.stopPropagation(); controls.enabled = true;
+    const { id, shape } = drag, o = find(id);
+    drag = press = null; measure(null);
+    if (shape.w !== o.w || shape.d !== o.d) { Object.assign(o, { x: shape.x, y: shape.y, w: shape.w, d: shape.d }); post({ type: 'resize', id, x: shape.x, y: shape.y, w: shape.w, d: shape.d }); }
+    mark();
+  });
+}
+
+// A tap on an arrow is half a metre. The app hears of it once the taps stop:
+// one move to undo, and the plan is not drawn anew for each.
+let nudged = null;
+function settle() {
+  if (!nudged) return;
+  const { id, timer } = nudged, o = find(id);
+  clearTimeout(timer); nudged = null; measure(null);
+  if (o) post({ type: 'move', id, x: o.x, y: o.y });
+}
+function nudge(event) {
+  const o = canPull(), size = event.shiftKey ? 2 : event.altKey ? 0.1 : 0.5;
+  if (!o) return false;
+  if (nudged && nudged.id !== o.id) settle();
+  const by = step(event.key, controls.getAzimuthalAngle()), to = { x: Math.min(land.x1, Math.max(land.x0, o.x + by.x * size)), y: Math.min(land.z1, Math.max(land.z0, o.y + by.y * size)) };
+  carry(o.id, { ...o, ...to });
+  Object.assign(o, to);
+  clearTimeout(nudged?.timer);
+  nudged = { id: o.id, timer: setTimeout(settle, 500) };
+  return true;
+}
+
+// The tape: one end, the other end, and it stays until the next.
+function setTape(on) {
+  state.tape = on ? { a: null, b: null, isDone: false } : null;
+  $('tape').setAttribute('aria-pressed', on); canvas.style.cursor = on ? 'crosshair' : '';
+  if (on) { settle(); state.hovered = null; }
+  measure(null); ribbon('tape', null); mark();
+}
+const span = ({ a, b }) => [{ a, b, length: Math.hypot(b.x - a.x, b.y - a.y) }];
+function layTape(event, isPut) {
+  const p = groundPoint(), at = p && (event.altKey ? p : caught(state.plan, p)), tape = state.tape;
+  if (!at) return;
+  if (isPut) {
+    if (!tape.a || tape.isDone) Object.assign(tape, { a: at, b: null, isDone: false }); else Object.assign(tape, { b: at, isDone: true });
+  }
+  if (!tape.isDone) ribbon('tape', { id: 'tape', type: '', rot: 0, w: 0.1, d: 0.1, ...at }, 0xffc83d, 0.16);
+  if (tape.a) measure(span({ a: tape.a, b: tape.isDone ? tape.b : at }), 0xffc83d);
+  draw();
+}
 
 canvas.addEventListener('pointerdown', (event) => {
   flight = null;
   if (event.button !== 0) return;
   aim(event);
+  settle();
+  if (state.tape) { press = { x: event.clientX, y: event.clientY, isTape: true }; return; }
   const service = underground?.pick(ray) ?? null, id = service ? null : hit(), o = find(id);
   press = { x: event.clientX, y: event.clientY, id, service };
   if (o && id === state.selected && state.editable && !o.locked && !o.roofOf) {
@@ -539,17 +671,13 @@ canvas.addEventListener('pointermove', (event) => {
     drag.going = true;
     const at = groundPoint(drag.height);
     if (!at) return;
-    // Half-metre steps; hold Option for anywhere.
-    const snap = (n) => (event.altKey ? n : Math.round(n * 2) / 2);
+    const snap = halves(event), o = find(drag.id);
     drag.x = Math.min(land.x1, Math.max(land.x0, snap(at.x + drag.dx))); drag.y = Math.min(land.z1, Math.max(land.z0, snap(at.y + drag.dy)));
-    const o = find(drag.id);
-    for (const [id, group] of pieces) if (id === drag.id || group.userData.host === drag.id) group.position.set(drag.x, group.position.y + land.grade(drag.x, drag.y) - land.grade(group.position.x, group.position.z), drag.y);
-    ribbon('selected', { ...o, x: drag.x, y: drag.y }, 0xffc83d, 0.2);
-    renderer.shadowMap.needsUpdate = true;
-    draw();
+    carry(o.id, { ...o, x: drag.x, y: drag.y });
     return;
   }
   if (event.buttons || event.pointerType === 'touch') return;
+  if (state.tape) return layTape(event, false);
   if (underground?.pick(ray)) { canvas.style.cursor = 'pointer'; if (state.hovered) { state.hovered = null; mark(); } return; }
   const id = hit();
   if (!id) canvas.style.cursor = '';
@@ -559,13 +687,15 @@ canvas.addEventListener('pointermove', (event) => {
 window.addEventListener('pointerup', (event) => {
   controls.enabled = true;
   if (drag?.going) {
+    measure(null);
     const { id, x, y } = drag, o = find(id);
     if (x !== o.x || y !== o.y) { o.x = x; o.y = y; post({ type: 'move', id, x, y }); }
     drag = press = null; mark(); return;
   }
   drag = null;
   if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) < 5 && event.target === canvas) {
-    if (press.service) pickService(press.service);
+    if (press.isTape) { aim(event); layTape(event, true); }
+    else if (press.service) pickService(press.service);
     else {
       if (state.service) { state.service = null; underground?.highlight(null); }
       state.selected = press.id ?? null;
@@ -595,13 +725,16 @@ window.addEventListener('drop', (event) => {
   const what = isIncoming(event) && /^homestead:([a-z0-9-]+)$/.exec(event.dataTransfer.getData('text/plain').trim());
   if (!what) return;
   aim(event);
-  const at = groundPoint(), snap = (n) => (event.altKey ? n : Math.round(n * 2) / 2);
+  const at = groundPoint(), snap = halves(event);
   if (at) post({ type: 'drop', what: what[1], x: snap(at.x), y: snap(at.y) });
 });
 
 // The app owns the plan, so the keys that change it are only passed on.
 window.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || /^(INPUT|SELECT)$/.test(event.target.tagName)) return;
+  if (state.tape && event.key === 'Escape') { event.preventDefault(); return setTape(false); }
+  if (/^Arrow/.test(event.key) && nudge(event)) return event.preventDefault();
+  settle();
   const key = { Backspace: 'delete', Delete: 'delete', Escape: 'escape', r: 'rotate', R: 'rotate', l: 'lock', L: 'lock' }[event.key];
   if (key === 'escape' || (key && state.selected && state.editable)) { event.preventDefault(); post({ type: 'key', key }); }
 });
@@ -694,6 +827,7 @@ function render(now = performance.now()) {
   camera.near = Math.max(0.3, distance * 0.02); camera.far = distance + (wide ? wide * 3 : size * 8 + 400); camera.updateProjectionMatrix();
   renderer.render(scene, camera);
   if (land) { placeNames(); placeMarks(); }
+  placeHands();
   $('needle').setAttribute('transform', `rotate(${((controls.getAzimuthalAngle() * 180 / Math.PI) + (state.plan?.northDeg ?? 0)).toFixed(1)} 20 20)`);
   frames += 1;
 }
@@ -729,6 +863,10 @@ controls.addEventListener('change', () => {
 const homestead = window.homestead = {
   setPlan(plan) {
     const fresh = plan && state.plan?.frameKey !== plan.frameKey;
+    // A plan comes with everything the app has heard of; a tap it has not yet
+    // is let go of, not put into a plan it may have nothing to do with.
+    clearTimeout(nudged?.timer); nudged = null; drag = null; measure(null);
+    if (state.tape) setTape(true);
     state.plan = plan;
     if (underground) { world.remove(underground.group); underground.dispose(); underground = null; }
     if (kept) world.remove(kept.group);
@@ -764,9 +902,10 @@ const homestead = window.homestead = {
   fit: () => setTop(state.top),
   top: (on = !state.top) => setTop(on),
   underground: (on = !state.under) => setUnder(on),
+  tape(on = !state.tape) { if (on && state.under) setUnder(false); setTape(on); },
   /// The current view as a PNG data URL, without the controls over it.
   picture(width = 2400) {
-    const w = window.innerWidth, h = window.innerHeight, marks = [...ribbons.values()];
+    const w = window.innerWidth, h = window.innerHeight, marks = [...ribbons.values(), ...(guides ? [guides] : [])];
     marks.forEach((m) => { m.visible = false; });
     renderer.setPixelRatio(1); renderer.setSize(width, Math.round(width * h / w), false);
     render();
@@ -793,6 +932,7 @@ $('hour').addEventListener('input', () => { state.hour = Number($('hour').value)
 $('month').addEventListener('change', () => { state.month = Number($('month').value); relight(); });
 $('fit').addEventListener('click', homestead.fit);
 $('top').addEventListener('click', () => homestead.top());
+$('tape').addEventListener('click', () => { if (!state.tape && state.under) setUnder(false); setTape(!state.tape); });
 $('under').addEventListener('click', () => homestead.underground());
 $('share').addEventListener('input', () => homestead.setOptions({ share: Number($('share').value) }));
 $('names').addEventListener('click', () => homestead.setOptions({ names: !state.names }));

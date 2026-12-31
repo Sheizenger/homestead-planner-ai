@@ -15,8 +15,11 @@ struct YearCalendar: View {
     let plot: Plot
     /// On paper there is no this month.
     var marksToday = true
+    /// Shows the plot as it is in a month, January being 0.
+    var show: ((Int) -> Void)?
 
     private static let names = Calendar.current.veryShortStandaloneMonthSymbols
+    private static let whole = Calendar.current.standaloneMonthSymbols
     private static let days = 365.0
 
     var body: some View {
@@ -30,11 +33,19 @@ struct YearCalendar: View {
                 }
                 HStack(spacing: 0) {
                     ForEach(0..<12, id: \.self) { month in
-                        Text(Self.names[month]).frame(maxWidth: .infinity)
+                        let name = Text(Self.names[month]).frame(maxWidth: .infinity)
                             .fontWeight(marksToday && month == Calendar.current.component(.month, from: .now) - 1 ? .bold : .regular)
+                        if let show {
+                            Button { show(month) } label: { name.padding(.vertical, 3).contentShape(.rect) }
+                                .buttonStyle(.plain)
+                                .help(L("See the plot in %@", Self.whole[month]))
+                                .accessibilityLabel(L("See the plot in %@", Self.whole[month]))
+                        } else {
+                            name.accessibilityHidden(true)
+                        }
                     }
                 }
-                .font(.caption2).foregroundStyle(.secondary).accessibilityHidden(true)
+                .font(.caption2).foregroundStyle(.secondary)
                 ForEach(jobs) { job in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline) {

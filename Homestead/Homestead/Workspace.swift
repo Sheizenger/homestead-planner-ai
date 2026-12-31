@@ -39,6 +39,8 @@ final class Workspace {
         }
     }
     var selectedWarningID: String?
+    /// What is being written on the start screen, for either of its buttons.
+    var words = ""
     var mode: PlanningMode = .beautyBalanced
     var panel: Panel = .overview
     var showsInspector = true
@@ -70,6 +72,7 @@ final class Workspace {
         store = isDemo ? PlanStore(example: Self.exampleLibrary(), starting: Self.blank()) : PlanStore(keptIn: Self.place(), starting: Self.blank())
         scene.onSelect = { [weak self] id in self?.selectedObjectID = id; self?.selectedWarningID = nil }
         scene.onMove = { [weak self] id, point in self?.move(id, to: point) }
+        scene.onResize = { [weak self] id, middle, size in self?.pull(id, to: size, at: middle) }
         scene.onDrop = { [weak self] type, point in self?.add(type, at: point) }
         scene.onKey = { [weak self] key in self?.press(key) }
         // Quitting does not always come with a change of phase.
@@ -245,6 +248,12 @@ final class Workspace {
         generate(seeds: document.plot == made.plot ? [template.seed] : [template.seed] + (1..<Generate.tries(for: document.plot)).map { _ in Int.random(in: 0..<1_000_000) })
     }
 
+    /// The first plan, from what was written if anything was and from the form
+    /// if not.
+    func begin() {
+        if words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { generate() } else { start(from: words) }
+    }
+
     func start(from description: String) {
         // A plot already chosen stays; it is what the plan is for.
         if model.document.plot.boundary == Self.blank().plot.boundary {
@@ -254,7 +263,9 @@ final class Workspace {
             store.replace(with: Self.blank())
             if let site = plot.site { model.updateSite(site, climate: climate, rules: plot.regulatoryRegion) }
         }
-        fillIn(from: description)
+        // A plan of nothing at all is no answer to words nobody understood.
+        guard fillIn(from: description) else { return }
+        words = ""
         generate()
     }
 
@@ -263,7 +274,8 @@ final class Workspace {
     @discardableResult
     func fillIn(from description: String) -> Bool {
         var reading = BriefText.Reading()
-        store.edit(L("Describe")) { reading = model.fillIn(from: description) }
+        store.edit(L("Describe")) { reading = model.fillIn(from: description, metresPerUnit: 1 / Format.lengthFactor) }
+        usePrices(of: reading.land.town?.country)
         if let wanted = reading.mode { mode = wanted }
         if reading.isEmpty { say(L("Nothing in that was recognised. Name what you want: a greenhouse, goats, a sauna…"), symbol: "questionmark.circle") }
         return !reading.isEmpty
@@ -281,7 +293,7 @@ final class Workspace {
         store.edit(L("Do as told")) {
             outcome = model.carryOut(read.commands, in: variant.id)
             if !read.rest.isEmpty {
-                let reading = model.fillIn(from: read.rest)
+                let reading = model.fillIn(from: read.rest, metresPerUnit: 1 / Format.lengthFactor)
                 if let wanted = reading.mode { mode = wanted }
             }
         }
@@ -413,6 +425,17 @@ final class Workspace {
         store.edit(L("Move")) { model.moveObject(id, in: variant.id, to: transform) }
         // A locked or impossible move leaves the plan as it was, and the view
         // has already drawn it moved.
+        if model.variant(variant.id)?.objects.first(where: { $0.id == id })?.transform != transform { scene.redraw() }
+    }
+
+    /// One of its corners was pulled in the 3D view.
+    private func pull(_ id: String, to size: Size, at middle: Point) {
+        guard let variant, let object = variant.objects.first(where: { $0.id == id }) else { return }
+        let least = ObjectLibrary[object.typeId]?.minimumSize ?? Size(width: 1, height: 1)
+        var transform = object.transform
+        transform.x = middle.x; transform.y = middle.y
+        transform.width = min(200, max(least.width, size.width)); transform.height = min(200, max(least.height, size.height))
+        store.edit(L("Resize")) { model.resizeObject(id, in: variant.id, to: transform) }
         if model.variant(variant.id)?.objects.first(where: { $0.id == id })?.transform != transform { scene.redraw() }
     }
 
@@ -564,6 +587,7 @@ final class Workspace {
     func newPlan() {
         guard putAway() else { return }
         store.replace(with: Self.blank())
+        words = ""
         settleIn()
     }
 

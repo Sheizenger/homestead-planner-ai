@@ -10,8 +10,8 @@ import HomesteadCore
 /// What a new plan opens on: say it in your own words, or take a ready-made
 /// one and change it.
 struct StartView: View {
-    let workspace: Workspace
-    @State private var text = ""
+    @Bindable var workspace: Workspace
+    @State private var reading = BriefText.Reading()
     @State private var kept: [PlanLibrary.Entry] = []
     @FocusState private var isWriting: Bool
 
@@ -31,18 +31,26 @@ struct StartView: View {
                     }
 
                     VStack(alignment: .trailing, spacing: 10) {
-                        TextField(L("A family of 4, a garden and berries, a dozen hens, a sauna and a garage…"), text: $text, axis: .vertical)
+                        TextField(L("A family of 4, a garden and berries, a dozen hens, a sauna and a garage…"), text: $workspace.words, axis: .vertical)
                             .textFieldStyle(.plain)
                             .font(.title3)
                             .lineLimit(3...6)
                             .focused($isWriting)
                             .onSubmit(begin)
                             .accessibilityIdentifier("description")
-                        Button(L("Make a plan"), systemImage: "sparkles", action: begin)
-                            .buttonStyle(.borderedProminent)
-                            .controlSize(.large)
-                            .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                            .accessibilityIdentifier("make-plan")
+                        HStack(alignment: .bottom, spacing: 14) {
+                            VStack(alignment: .leading, spacing: 8) {
+                                if !reading.findings.isEmpty { Understood(points: reading.findings) }
+                                if let hint { Text(hint).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            Button(L("Make a plan"), systemImage: "sparkles", action: begin)
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
+                                .fixedSize()
+                                .disabled(isBlank)
+                                .accessibilityIdentifier("make-plan")
+                        }
                     }
                     .padding(16)
                     .background(.background.secondary, in: .rect(cornerRadius: 16))
@@ -82,6 +90,7 @@ struct StartView: View {
         }
         .background(.background)
         .onAppear { isWriting = true }
+        .onChange(of: workspace.words, initial: true) { reading = BriefText.read(workspace.words, metresPerUnit: 1 / Format.lengthFactor) }
         .task { if let library = workspace.store.library { kept = await KeptPlans.read(library) } }
     }
 
@@ -125,8 +134,20 @@ struct StartView: View {
         .contentShape(.rect(cornerRadius: 14))
     }
 
+    private var isBlank: Bool { workspace.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// What to say next: the one thing a plan depends on most and nobody
+    /// mentions, or that nothing was understood yet.
+    private var hint: String? {
+        if isBlank { return L("You can name the size of the plot, the town, a river, the house, the beds and the animals.") }
+        if reading.isEmpty { return workspace.words.count > 12 ? L("Nothing recognised yet. Name what you want: a greenhouse, goats, a sauna…") : nil }
+        let plot = workspace.model.document.plot
+        guard reading.land.area == nil, reading.land.width == nil, plot.site?.latitude == nil else { return nil }
+        return L("The plot is taken as %@. Say otherwise: “10 ares”, “25 by 40 m”.", Format.acreage(Polygon.area(plot.boundary)))
+    }
+
     private func begin() {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        workspace.start(from: text)
+        guard !isBlank else { return }
+        workspace.begin()
     }
 }

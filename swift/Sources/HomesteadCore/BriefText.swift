@@ -20,17 +20,42 @@ public enum BriefText {
         /// What the boundary is to be, and its road side if that was named.
         public var fence: FenceStyle?
         public var street: FenceStyle?
+        /// The plot, the place and the house.
+        public var land = LandWords()
 
         public init() {}
 
         public var isEmpty: Bool {
             crops.isEmpty && animals.isEmpty && infrastructure.isEmpty && excluded.isEmpty && householdSize == nil && mode == nil && aestheticDelta == 0
-                && fence == nil && street == nil
+                && fence == nil && street == nil && land.isEmpty
+        }
+
+        /// What was understood, one thing at a time and the land first: shown
+        /// while it is being written, so that nobody has to guess.
+        public var findings: [Finding] {
+            var points: [Finding] = []
+            if let width = land.width, let depth = land.depth { points.append(.sides(width, depth)) } else if let area = land.area { points.append(.area(area)) }
+            if let town = land.town { points.append(.town(town)) }
+            if let water = land.water { points.append(.water(water)) }
+            if let slope = land.slope { points.append(.slope(slope)) }
+            if let soil = land.soil { points.append(.soil(soil)) }
+            if let householdSize { points.append(.people(householdSize)) }
+            if let house = land.house { points.append(.house(house)) }
+            if let floors = land.floors { points.append(.floors(floors)) }
+            if let shape = land.shape { points.append(.shape(shape)) }
+            if let heating = land.heating { points.append(.heating(heating)) }
+            points += (crops + infrastructure).filter { !excluded.contains($0) }.map(Finding.wish)
+            points += animals.filter { !excluded.contains($0.type) }.map { .animals($0.type, $0.count) }
+            if let fence { points.append(.fence(fence)) }
+            if let street { points.append(.street(street)) }
+            points += excluded.sorted().map(Finding.without)
+            if let mode { points.append(.aim(mode)) }
+            return points
         }
 
         public static func == (a: Reading, b: Reading) -> Bool {
             a.crops == b.crops && a.infrastructure == b.infrastructure && a.excluded == b.excluded && a.householdSize == b.householdSize
-                && a.aestheticDelta == b.aestheticDelta && a.mode == b.mode && a.fence == b.fence && a.street == b.street
+                && a.aestheticDelta == b.aestheticDelta && a.mode == b.mode && a.fence == b.fence && a.street == b.street && a.land == b.land
                 && a.animals.map(\.type) == b.animals.map(\.type) && a.animals.map(\.count) == b.animals.map(\.count)
         }
 
@@ -47,7 +72,14 @@ public enum BriefText {
             inputs.infrastructure.removeAll(where: excluded.contains)
             inputs.animals.removeAll { excluded.contains($0.type) }
             inputs.aestheticPreference = min(100, max(0, inputs.aestheticPreference + aestheticDelta))
+            land.apply(to: &inputs)
         }
+    }
+
+    public enum Finding: Hashable, Sendable {
+        case sides(Double, Double), area(Double), town(Place), water(WaterfrontType), slope(TerrainSlope), soil(SoilType)
+        case people(Int), house(HouseSizePreset), floors(Int), shape(HouseShape), heating(HeatSource)
+        case wish(String), animals(String, Int?), without(String), fence(FenceStyle), street(FenceStyle), aim(PlanningMode)
     }
 
     /// Beginnings of words, because Russian changes their ends.
@@ -101,8 +133,16 @@ public enum BriefText {
     private static let animals: Set<String> = Set(Sizing.animalVocabulary.map(\.key))
     private static let crops: Set<String> = Set(Sizing.cropVocabulary.map(\.key))
 
-    public static func read(_ text: String) -> Reading {
+    /// Whether a word is one of the things a plan can have on it.
+    static func names(_ word: String) -> Bool {
+        if russian.contains(where: { word.hasPrefix($0.stem) }) || ["пастбищ", "выпас", "загон", "pasture", "paddock", "garden", "bed", "field", "поле"].contains(where: word.hasPrefix) { return true }
+        let english = TextParser.parse(word)
+        return !(english.crops + english.animals + english.infrastructure).isEmpty
+    }
+
+    public static func read(_ text: String, metresPerUnit: Double = 1) -> Reading {
         var reading = Reading()
+        reading.land = LandWords.read(text, metresPerUnit: metresPerUnit)
         let lower = text.lowercased()
 
         // Clause by clause, so that "no goats" is about goats only.
@@ -158,8 +198,8 @@ public enum BriefText {
 
     private static let numbers: [String: Int] = [
         "один": 1, "одну": 1, "одна": 1, "одного": 1, "одно": 1, "два": 2, "две": 2, "двух": 2, "двоих": 2, "пара": 2, "пару": 2, "три": 3, "трёх": 3, "трех": 3, "троих": 3, "тройку": 3,
-        "четыре": 4, "четырёх": 4, "четырех": 4, "пять": 5, "пяти": 5, "пятёрку": 5, "пятерку": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "десяток": 10, "десятка": 10, "дюжину": 12, "дюжина": 12, "двадцать": 20,
-        "one": 1, "two": 2, "couple": 2, "pair": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "dozen": 12, "twenty": 20,
+        "четыре": 4, "четырёх": 4, "четырех": 4, "пять": 5, "пяти": 5, "пятёрку": 5, "пятерку": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10, "десяток": 10, "десятка": 10, "десяти": 10, "шести": 6, "семи": 7, "восьми": 8, "девяти": 9, "двенадцать": 12, "двенадцати": 12, "пятнадцать": 15, "пятнадцати": 15, "двадцати": 20, "тридцать": 30, "тридцати": 30, "сорок": 40, "сорока": 40, "пятьдесят": 50, "пятидесяти": 50, "дюжину": 12, "дюжина": 12, "двадцать": 20,
+        "one": 1, "two": 2, "couple": 2, "pair": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "dozen": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
     ]
     /// A number in figures or in a word.
     static func number(_ word: String) -> Int? { Int(word) ?? numbers[word] }

@@ -23,6 +23,8 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
     @ObservationIgnored private(set) lazy var webView = makeWebView()
     @ObservationIgnored var onSelect: (String?) -> Void = { _ in }
     @ObservationIgnored var onMove: (String, Point) -> Void = { _, _ in }
+    /// Its middle and its size after a corner was pulled.
+    @ObservationIgnored var onResize: (String, Point, Size) -> Void = { _, _, _ in }
     @ObservationIgnored var onDrop: (String, Point) -> Void = { _, _ in }
     @ObservationIgnored var onKey: (String) -> Void = { _ in }
 
@@ -89,6 +91,10 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
 
     func focus(_ id: String) { run("homestead.focus(\(literal(id)))") }
     func fit() { run("homestead.fit()") }
+    /// A tape to lay from anywhere to anywhere.
+    func toggleTape() { run("homestead.tape()") }
+    /// The month whose light and colours to show, January being 0.
+    func show(month: Int) { run("homestead.setOptions({ month: \(month) })") }
     func toggleTop() { run("homestead.top()") }
     func toggleUnderground() { run("homestead.underground()") }
     func showUnderground() {
@@ -136,7 +142,7 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         isReady = true
         failure = nil
         let words: [String: String] = [
-            "north": L("Turn north up"), "fit": L("Fit the plot"), "top": L("From above"), "names": L("Names"),
+            "north": L("Turn north up"), "fit": L("Fit the plot"), "top": L("From above"), "names": L("Names"), "tape": L("Measure"),
             "locked": L("Locked"), "drag": L("Drag to move"), "under": L("Under the ground"), "cut": L("Section"),
             "stretch": L("Depth is drawn three times larger"), "frost": L("Freezes to here"), "noFrost": L("The ground hardly freezes here"),
             "frozen": L("Ground here may never thaw all through. Pipes need a calculation of their own."), "deep": L("deep"),
@@ -166,6 +172,10 @@ final class SceneController: NSObject, WKScriptMessageHandler, WKNavigationDeleg
         case "move":
             if let id = body["id"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double {
                 onMove(id, Point(x: x, y: y))
+            }
+        case "resize":
+            if let id = body["id"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double, let w = body["w"] as? Double, let d = body["d"] as? Double {
+                onResize(id, Point(x: x, y: y), Size(width: w, height: d))
             }
         case "drop":
             if let what = body["what"] as? String, let x = body["x"] as? Double, let y = body["y"] as? Double {

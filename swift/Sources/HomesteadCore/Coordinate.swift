@@ -2,7 +2,7 @@ import Foundation
 import HomesteadEngine
 
 /// A place on Earth, and the many ways one is written in a listing.
-public struct Coordinate: Equatable, Codable, Sendable {
+public struct Coordinate: Hashable, Codable, Sendable {
     public var latitude: Double
     public var longitude: Double
 

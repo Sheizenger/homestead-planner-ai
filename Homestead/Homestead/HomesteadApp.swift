@@ -30,6 +30,12 @@ struct HomesteadApp: App {
             .restorationBehavior(.disabled)
             .defaultLaunchBehavior(.suppressed)
             .commandsRemoved()
+
+        Window(L("Keys and Gestures"), id: GuideView.id) { GuideView() }
+            .windowResizability(.contentSize)
+            .restorationBehavior(.disabled)
+            .defaultLaunchBehavior(.suppressed)
+            .commandsRemoved()
     }
 
     @CommandsBuilder private var commands: some Commands {
@@ -49,7 +55,10 @@ struct HomesteadApp: App {
             .keyboardShortcut("p").disabled(workspace.variant == nil)
             Button(L("Export Drawing (DXF)…")) { workspace.exportDrawing() }.disabled(workspace.variant == nil)
         }
-        CommandGroup(replacing: .help) { WhatsNewButton() }
+        CommandGroup(replacing: .help) {
+            HelpButton(title: L("Keys and Gestures"), window: GuideView.id).keyboardShortcut("?")
+            HelpButton(title: L("What’s New"), window: WhatsNewView.id)
+        }
         CommandGroup(replacing: .undoRedo) {
             Button(L("Undo")) { workspace.undo() }.keyboardShortcut("z").disabled(!workspace.store.canUndo || workspace.landGround != nil)
             Button(L("Redo")) { workspace.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!workspace.store.canRedo || workspace.landGround != nil)
@@ -75,6 +84,7 @@ struct HomesteadApp: App {
             Button(L("Fit the plot")) { workspace.scene.fit() }.keyboardShortcut("0").disabled(workspace.variant == nil)
             Button(L("From above")) { workspace.scene.toggleTop() }.keyboardShortcut("t").disabled(workspace.variant == nil)
             Button(L("Under the ground")) { workspace.scene.toggleUnderground() }.keyboardShortcut("u").disabled(workspace.variant == nil)
+            Button(L("Measure")) { workspace.scene.toggleTape() }.keyboardShortcut("m", modifiers: [.command, .option]).disabled(workspace.variant == nil)
             Divider()
             Button(L("Find a real plot…")) { workspace.chooseLand(on: .map) }.keyboardShortcut("m", modifiers: [.command, .shift])
             Button(L("Draw any shape…")) { workspace.chooseLand(on: .paper) }
@@ -82,7 +92,9 @@ struct HomesteadApp: App {
     }
 }
 
-private struct WhatsNewButton: View {
+private struct HelpButton: View {
+    let title: String
+    let window: String
     @Environment(\.openWindow) private var openWindow
-    var body: some View { Button(L("What’s New")) { openWindow(id: WhatsNewView.id) } }
+    var body: some View { Button(title) { openWindow(id: window) } }
 }

@@ -158,7 +158,7 @@ struct OverviewPanel: View {
                 water(figures.water)
                 work(figures.labour)
                 ObjectList(workspace: workspace, variant: variant)
-                Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id), plot: workspace.model.document.plot) }
+                Card(title: L("The year")) { YearCalendar(jobs: workspace.model.jobs(for: variant.id), plot: workspace.model.document.plot) { workspace.scene.show(month: $0) } }
                 Text(L("Planning averages for a mature garden in an ordinary year. A real one can fall a third either side."))
                     .font(.caption)
                     .foregroundStyle(.secondary)

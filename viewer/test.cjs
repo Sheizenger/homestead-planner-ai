@@ -142,6 +142,49 @@ async function run(browser, file) {
   await page.keyboard.press('Backspace');
   check(`${tag}: Delete is passed on to the app`, (await last('key'))?.key === 'delete');
 
+  // By the arrows: a step each, told to the app once, and the way it looks.
+  const words = () => tell(() => [...document.querySelectorAll('.length')].map((t) => t.textContent));
+  await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); window.sent = []; }, plan);
+  await tell((id) => homestead.select(id), movable.id); await redraw();
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowUp'); await redraw();
+  const clear = await words();
+  check(`${tag}: how far the rest is shows meanwhile`, clear.length >= 2 && clear.length <= 4 && clear.every((t) => /^\d+(\.\d)? m$/.test(t)), clear.join(', '));
+  await page.waitForFunction(() => window.sent.some((m) => m.type === 'move'), null, { timeout: 5000 });
+  const steps = await tell(() => window.sent.filter((m) => m.type === 'move'));
+  check(`${tag}: three taps on the arrows are one move`, steps.length === 1 && Math.abs(steps[0].x - movable.x - 1) < 1e-6 && Math.abs(steps[0].y - movable.y + 0.5) < 1e-6, JSON.stringify(steps));
+  await redraw();
+  check(`${tag}: and then the figures go`, !(await words()).length);
+
+  // By a corner: larger on that side, the corner across staying put.
+  await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); window.sent = []; }, plan);
+  await tell((id) => homestead.select(id), movable.id); await redraw();
+  const pullable = await tell(() => [...document.querySelectorAll('.corner')].filter((c) => !c.hidden).map((c) => { const b = c.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, k: Number(c.dataset.corner) }; }));
+  check(`${tag}: the selected thing has four corners to pull`, pullable.length === 4);
+  const far = pullable.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
+  await page.mouse.move(far.x, far.y); await page.mouse.down(); await page.mouse.move(far.x + 20, far.y + 14, { steps: 3 }); await page.mouse.move(far.x + 40, far.y + 30, { steps: 3 }); await page.mouse.up();
+  const larger = await last('resize');
+  const across = (o) => { const a = (movable.rot || 0) * Math.PI / 180, k = (far.k + 2) % 4, x = (k === 1 || k === 2 ? 1 : -1) * o.w / 2, y = (k >= 2 ? 1 : -1) * o.d / 2; return [o.x + x * Math.cos(a) - y * Math.sin(a), o.y + x * Math.sin(a) + y * Math.cos(a)]; };
+  check(`${tag}: a corner pulled makes it larger`, larger?.id === movable.id && larger.w > movable.w && larger.d > movable.d && [larger.w, larger.d].every((v) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-6), JSON.stringify(larger));
+  check(`${tag}: and the corner across stays`, larger && across(larger).every((v, i) => Math.abs(v - across(movable)[i]) < 1e-6));
+  await tell((id) => { homestead.select(id); window.sent = []; }, movable.id); await redraw();
+
+  // With the tape: from one click to the next, and no thing selected by it.
+  // Along a wall in the middle of the view, clear of the tools at its edge.
+  const wall = [...plan.objects].filter((o) => !o.roofOf && !o.rot).sort((a, b) => Math.hypot(a.x - 45, a.y - 30) - Math.hypot(b.x - 45, b.y - 30)).find((o) => o.w > 4);
+  await tell((plan) => { homestead.setPlan(plan); homestead.select(null); homestead.view(0, 0.001); homestead.tape(true); window.sent = []; }, plan);
+  await redraw();
+  const [one, two] = await tell((b) => {
+    const { THREE, camera, land } = homestead.probe, canvas = document.getElementById('view');
+    return [b[0], b[1]].map((p) => { const v = new THREE.Vector3(p.x - land.cx, land.grade(p.x, p.y), p.y - land.cz).project(camera); return { x: (v.x + 1) / 2 * canvas.clientWidth, y: (1 - v.y) / 2 * canvas.clientHeight }; });
+  }, [{ x: wall.x - wall.w / 2, y: wall.y - wall.d / 2 }, { x: wall.x + wall.w / 2, y: wall.y - wall.d / 2 }]);
+  await page.mouse.click(one.x, one.y); await page.mouse.move(two.x, two.y, { steps: 2 }); await page.mouse.click(two.x, two.y); await redraw();
+  const side = wall.w, said = await words();
+  check(`${tag}: the tape says how long a wall is`, said.length === 1 && Math.abs(parseFloat(said[0]) - side) < 0.06, `${said} for ${side}`);
+  check(`${tag}: and selects nothing`, !(await last('select')));
+  await page.keyboard.press('Escape'); await redraw();
+  check(`${tag}: Escape puts it away`, !(await words()).length && !(await last('key')));
+
+  await tell((plan) => { homestead.setPlan(plan); homestead.view(0, 0.001); }, plan);
   // A pinned object stays where it is.
   await tell(([plan, id]) => { const p = structuredClone(plan); p.objects.find((o) => o.id === id).locked = true; window.sent = []; homestead.setPlan(p); homestead.select(id); }, [plan, movable.id]);
   at = await spot(movable.id);

@@ -33,6 +33,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         public var roofOf: String?
         /// True when a path actually arrives at the front.
         public var reached: Bool
+        /// As small as it can be made: width and depth.
+        public var least: [Double]?
     }
 
     /// A side of a footprint, in the object's own unrotated frame.
@@ -177,7 +179,8 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
                 animals: object.metadata["animalCount"]?.doubleValue.map { Int($0) },
                 roofOf: object.metadata["roofMounted"]?.boolValue == true
                     ? Self.host(of: object, among: variant.objects)?.id : nil,
-                reached: arrival != nil
+                reached: arrival != nil,
+                least: ObjectLibrary[object.typeId].map { [$0.minimumSize.width, $0.minimumSize.height] }
             )
         }
 

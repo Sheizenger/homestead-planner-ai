@@ -158,7 +158,7 @@ struct SidebarView: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            Button { workspace.generate() } label: {
+            Button { if workspace.variant == nil { workspace.begin() } else { workspace.generate() } } label: {
                 Label(workspace.variant == nil ? L("Make a plan") : L("Make another plan"), systemImage: "sparkles")
                     .frame(maxWidth: .infinity)
             }

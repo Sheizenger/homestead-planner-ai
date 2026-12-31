@@ -205,9 +205,26 @@ public final class ProjectModel {
     /// what it understood. The text is an instruction here — "a family of
     /// five" sets five — unlike at generation, where it only ever adds.
     @discardableResult
-    public func fillIn(from text: String) -> BriefText.Reading {
-        let reading = BriefText.read(text)
+    public func fillIn(from text: String, metresPerUnit: Double = 1) -> BriefText.Reading {
+        let reading = BriefText.read(text, metresPerUnit: metresPerUnit)
         updateStructuredInputs { reading.apply(to: &$0) }
+        if let town = reading.land.town { updateSite(town.site, climate: town.climate, rules: town.rules) }
+        // A real plot is as large as it is, and has the water it has.
+        if document.frame == nil {
+            if let boundary = reading.land.boundary(from: document.plot.boundary) { updatePlotBoundary(boundary) }
+            if let type = reading.land.water, document.plot.waterfront?.type != type {
+                var water = document.plot.waterfront ?? Waterfront(type: type, edge: .north, widthM: 10)
+                water.type = type
+                water.flowSpeedMps = type == .river ? water.flowSpeedMps ?? 1 : nil
+                water.widthM = min(water.widthM, max(1, (mostWater(from: water.edge) * 0.4).rounded()))
+                updateWaterfront(water)
+            }
+            // Down to the water, or to the road where there is none.
+            if let slope = reading.land.slope, document.plot.elevation == nil || slope == .flat, let depth = document.plot.bounds?.height {
+                let fall = (depth * (slope == .steep ? 0.15 : 0.06) * 2).rounded() / 2
+                updateElevation(slope == .flat ? nil : PlotElevation(highEdge: document.plot.waterfront?.edge == .north ? .south : .north, dropM: min(40, max(0.5, fall))))
+            }
+        }
         if reading.fence != nil || reading.street != nil {
             var enclosure = document.plot.enclosure ?? Enclosure()
             if let fence = reading.fence { enclosure.style = fence; enclosure.street = nil }

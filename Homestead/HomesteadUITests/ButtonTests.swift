@@ -52,7 +52,8 @@ final class ButtonTests: XCTestCase {
         XCTAssert(words.waitForExistence(timeout: 20))
         XCTAssertFalse(app.buttons["make-plan"].firstMatch.isEnabled)
         words.click()
-        words.typeText("A family of 3, a garden, a sauna and a garage")
+        words.typeText("A quarter acre by a river, a family of 3, a garden, a sauna and a garage")
+        XCTAssert(app.descendants(matching: .any)["understood"].firstMatch.waitForExistence(timeout: 10), "nothing is said of what was understood")
         app.buttons["make-plan"].firstMatch.click()
         waitForPlan()
         XCTAssertFalse(selected.exists)
@@ -103,6 +104,24 @@ final class ButtonTests: XCTestCase {
         XCTAssert(selected.exists, "no click in the view picked anything")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssert(selected.waitForNonExistence(timeout: 5))
+    }
+
+    /// The arrows move what is selected, and it is one step to undo.
+    func testMovingByTheArrows() {
+        open("family")
+        waitForPlan()
+        openPalette(for: "shed\n")
+        XCTAssert(selected.waitForExistence(timeout: 10))
+        let undo = app.buttons["Undo"].firstMatch
+        XCTAssert(undo.isEnabled)
+        for _ in 0..<4 { app.typeKey(.leftArrow, modifierFlags: []) }
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssert(selected.exists, "the arrows let go of it")
+        app.typeKey("z", modifierFlags: .command)
+        // Moved back, and still there: only the next step takes it away.
+        XCTAssert(selected.waitForExistence(timeout: 5))
+        app.typeKey("z", modifierFlags: .command)
+        XCTAssert(selected.waitForNonExistence(timeout: 10), "the arrows did not move it")
     }
 
     func testAPlotDrawnCornerByCorner() {
@@ -159,6 +178,9 @@ final class ButtonTests: XCTestCase {
         XCTAssert(app.radioButtons["Overview"].firstMatch.waitForNonExistence(timeout: 10))
         app.typeKey("i", modifierFlags: [.command, .option])
         XCTAssert(app.radioButtons["Overview"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("?", modifierFlags: .command)
+        XCTAssert(app.windows["Keys and Gestures"].firstMatch.waitForExistence(timeout: 10))
+        app.typeKey("w", modifierFlags: .command)
         app.typeKey("k", modifierFlags: .command)
         XCTAssert(app.sheets.firstMatch.waitForExistence(timeout: 10))
     }

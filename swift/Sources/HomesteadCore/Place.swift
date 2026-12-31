@@ -8,7 +8,7 @@ import HomesteadEngine
 /// climatology (2001–2025), which is free to use.
 /// It is an average over some fifty kilometres, so mountains and coasts can
 /// differ; the depth can be typed over.
-public struct Place: Sendable, Identifiable, Equatable {
+public struct Place: Sendable, Identifiable, Hashable {
     public let country: String
     public let name: String
     public let coordinate: Coordinate
