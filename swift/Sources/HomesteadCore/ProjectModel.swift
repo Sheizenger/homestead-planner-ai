@@ -100,7 +100,25 @@ public final class ProjectModel {
 
     public func costEstimate(for variantID: Variant.ID, region: CostRegion) -> CostEstimate? {
         guard let variant = variant(variantID), let analytics = analytics(for: variantID) else { return nil }
-        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: standingIDs, prices: document.prices, homeHay: statistics(for: variantID)?.food.hayEaten ?? 0)
+        return Costs.estimate(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), totalAreaM2: analytics.totalAreaM2, region: region, existing: standingIDs, prices: document.prices, homeHay: statistics(for: variantID)?.food.hayEaten ?? 0, insulation: effectiveInputs.insulation)
+    }
+
+    /// What the land brings in a year, and what its own power is worth.
+    public func returns(for variantID: Variant.ID, region: CostRegion) -> Returns? {
+        guard let variant = variant(variantID), let figures = statistics(for: variantID, region: region), let bills = utilities(for: variantID, region: region),
+              let cost = costEstimate(for: variantID, region: region) else { return nil }
+        let inputs = effectiveInputs, plant = variant.objects.filter { Returns.powerPlant.contains($0.typeId) }, rest = variant.objects.filter { !Returns.powerPlant.contains($0.typeId) }
+        var power: Returns.Power?
+        if figures.energy.produced > 0 {
+            let without = Statistics.compute(
+                objects: rest, paths: variant.paths, plot: document.plot, household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType,
+                fences: variant.fences, region: region, heating: inputs.heating, insulation: inputs.insulation
+            )
+            let bought = Utilities.figures(objects: rest, plot: document.plot, services: [], statistics: without, household: inputs.householdSize, region: region).electricityUsd
+            let prices = plant.compactMap { object in Costs.price(of: object, region: region, prices: document.prices).map { (standingIDs.contains(object.id) ? 0 : $0.install, $0.annual) } }
+            power = .init(costUsd: prices.reduce(0) { $0 + $1.0 }, savesUsd: bought - bills.electricityUsd - prices.reduce(0) { $0 + $1.1 })
+        }
+        return Returns(food: figures.food, cost: cost, savedUsd: bills.savedUsd, power: power, region: region)
     }
 
     /// What is there already, and so on no bill.
@@ -111,7 +129,7 @@ public final class ProjectModel {
         guard let variant = variant(variantID) else { return [] }
         return Stages.compute(
             objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID),
-            region: region, prices: document.prices, existing: standingIDs, hasGrid: document.plot.gridPower
+            region: region, prices: document.prices, existing: standingIDs, hasGrid: document.plot.gridPower, insulation: effectiveInputs.insulation
         )
     }
 
@@ -151,7 +169,7 @@ public final class ProjectModel {
             return Stages.compute(objects: variant.objects, paths: variant.paths, fences: variant.fences, services: services(for: variantID), region: region)
                 .flatMap(\.items).filter { $0.key == key }.reduce(0) { $0 + $1.costUsd }
         default:
-            return variant.objects.first { $0.typeId == key }.flatMap { Costs.price(of: $0, region: region) }?.install ?? 0
+            return variant.objects.first { $0.typeId == key }.flatMap { Costs.price(of: $0, region: region, insulation: effectiveInputs.insulation) }?.install ?? 0
         }
     }
 

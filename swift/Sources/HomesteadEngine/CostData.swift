@@ -171,13 +171,26 @@ public enum CostData {
     ///   plant for five with the digging, from 80,000 for a plain plastic one.
     /// - A sauna: 700,000 to 1,040,000 roubles for 6 × 4 m of timber, ready to use.
     /// - A septic system in the United States: averages of 7,500 to 12,000 dollars.
+    /// - Batteries in the United States: a median of 1,130 dollars for each of
+    ///   ten kilowatt-hours, first half of 2026 (EnergySage). Germany pays a
+    ///   third of that.
     static func local(_ typeId: String, _ region: CostRegion) -> ObjectCostEntry? {
         switch (region.id.prefix(2), typeId) {
+        case ("us", "battery-room"): return ObjectCostEntry(installFixed: 11_300 * region.laborIndex)
         case ("ru", "septic"): return ObjectCostEntry(installFixed: 1_830)
         case ("ru", "banya"): return ObjectCostEntry(installPerM2: region.id == "ru-moscow-region" ? 620 : 460)
         case ("us", "septic"): return ObjectCostEntry(installFixed: 8_300 * region.laborIndex)
         default: return nil
         }
+    }
+
+    /// A kilowatt of panels, put up and wired, without the inverter: they are
+    /// sold by the kilowatt, and a square metre of ground carries half of what
+    /// one of roof does. Medians for 2026 with the inverter in are 2.57 dollars
+    /// a watt in the United States (EnergySage) and 1,000 to 1,600 euros a
+    /// kilowatt in Germany; frames on the ground cost a tenth more.
+    static func solarPerKilowatt(_ region: CostRegion, onRoof: Bool) -> Double {
+        (region.id.hasPrefix("us") ? 2_350 * region.laborIndex : 1_400 * region.buildIndex) * (onRoof ? 1 : 1.1)
     }
 
     public static let objectCategoryFallbackCost: [ObjectCategory: ObjectCostEntry] = [

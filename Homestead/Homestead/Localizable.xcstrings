@@ -2816,6 +2816,16 @@
         }
       }
     },
+    "Food you need not buy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Еда, которую не нужно покупать"
+          }
+        }
+      }
+    },
     "Footprints": {
       "extractionState": "manual",
       "localizations": {
@@ -3616,6 +3626,16 @@
         }
       }
     },
+    "It costs more than it gives": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обходится дороже, чем даёт"
+          }
+        }
+      }
+    },
     "It is": {
       "localizations": {
         "ru": {
@@ -3717,6 +3737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Казань"
+          }
+        }
+      }
+    },
+    "Keep another tenth of it aside: something always comes up.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отложите ещё десятую часть: что-нибудь да всплывёт."
           }
         }
       }
@@ -4023,6 +4053,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Меньше забот"
+          }
+        }
+      }
+    },
+    "Left in your pocket": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остаётся у вас"
           }
         }
       }
@@ -5372,6 +5412,16 @@
         }
       }
     },
+    "Once all has grown, at shop prices, and only what you can eat yourselves. Your own hours are not counted.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда всё вырастет, по ценам магазина и только то, что вы съедите сами. Ваш труд не учтён."
+          }
+        }
+      }
+    },
     "One": {
       "localizations": {
         "ru": {
@@ -5579,6 +5629,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Своё электричество"
+          }
+        }
+      }
+    },
+    "Own power and water": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своё электричество и вода"
           }
         }
       }
@@ -6907,6 +6967,16 @@
         }
       }
     },
+    "Seed, feed and upkeep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Семена, корма и уход"
+          }
+        }
+      }
+    },
     "Select": {
       "localizations": {
         "ru": {
@@ -8010,6 +8080,26 @@
         }
       }
     },
+    "The power plant costs %@ and pays for itself in about %lld years.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своя электростанция стоит %@ и окупится примерно за столько лет: %lld."
+          }
+        }
+      }
+    },
+    "The power plant costs %@ and will not pay for itself at these prices: it is for the days when the grid is down.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своя электростанция стоит %@ и при таких ценах не окупится: она на случай, когда в сети нет света."
+          }
+        }
+      }
+    },
     "The register has no plot at the middle of the drawing. Move it onto the plot and ask again.": {
       "localizations": {
         "ru": {
@@ -9098,6 +9188,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Что даёт и чего требует"
+          }
+        }
+      }
+    },
+    "What it gives back in a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что возвращает за год"
           }
         }
       }

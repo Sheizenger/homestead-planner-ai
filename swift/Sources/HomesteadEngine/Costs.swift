@@ -41,14 +41,20 @@ public enum Costs {
 
     /// What one thing costs to build and to keep a year, or `nil` when there
     /// is nothing to pay for.
-    public static func price(of object: PlanObject, region: CostRegion, prices: PriceBook? = nil, policy: Constraints.SeparationPolicy = .corrected) -> (install: Double, annual: Double)? {
+    public static func price(of object: PlanObject, region: CostRegion, prices: PriceBook? = nil, insulation: Insulation? = nil, policy: Constraints.SeparationPolicy = .corrected) -> (install: Double, annual: Double)? {
         guard object.category.zoneCategory != nil, let entry = CostData.objectCostTable[object.typeId] ?? CostData.objectCategoryFallbackCost[object.category] else { return nil }
         // An upper storey needs no roof and no ground works of its own.
         let areaM2 = object.areaM2(policy) * (policy == .corrected ? 1 + 0.85 * Double(object.floors - 1) : 1)
         let animalCount = object.metadata["animalCount"]?.doubleValue ?? 0
         let local = policy == .corrected ? CostData.local(object.typeId, region) : nil
-        let install = local.map { ($0.installPerM2 ?? 0) * areaM2 + ($0.installFixed ?? 0) }
+        var install = local.map { ($0.installPerM2 ?? 0) * areaM2 + ($0.installFixed ?? 0) }
             ?? ((entry.installPerM2 ?? 0) * areaM2 + (entry.installFixed ?? 0)) * region.buildIndex
+        if policy == .corrected, object.typeId == "solar-array" {
+            install = Statistics.peakKilowatts(of: object) * CostData.solarPerKilowatt(region, onRoof: object.isRoofMounted)
+        }
+        // Walls to the passive-house standard put five to fifteen per cent on
+        // a house. Thin ones are what stands already: nobody may build them.
+        if insulation == .thick, ObjectLibrary.houseTypeIDs.contains(object.typeId) { install *= 1.1 }
         return (
             prices?.each[object.typeId]?.usd ?? install,
             ((entry.annualPerM2 ?? 0) * areaM2 + (entry.annualFixed ?? 0) + (entry.annualPerAnimal ?? 0) * animalCount) * region.maintenanceIndex
@@ -67,7 +73,7 @@ public enum Costs {
         return (cost.install * lengthM * region.buildIndex, cost.annual * lengthM * region.maintenanceIndex)
     }
 
-    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, homeHay: Double = 0, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
+    public static func estimate(objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine] = [], totalAreaM2: Double, region: CostRegion, existing: Set<String> = [], prices: PriceBook? = nil, homeHay: Double = 0, insulation: Insulation? = nil, policy: Constraints.SeparationPolicy = .corrected) -> CostEstimate {
         let landAreaM2 = totalAreaM2
         let landCostUsd = landAreaM2 * (prices?.landPerM2?.usd ?? region.landPricePerM2Usd)
 
@@ -87,9 +93,10 @@ public enum Costs {
             // What already stands isn't a new expense. The frozen app reads
             // that off `locked`, which the user also sets to pin something in
             // place — and pinning the house took it off the bill.
-            if policy == .corrected ? existing.contains(object.id) : object.locked { continue }
-            guard let category = object.category.zoneCategory, let price = price(of: object, region: region, prices: prices, policy: policy) else { continue }
-            add(category, install: price.install, annual: price.annual)
+            // It is kept up like the rest, though.
+            if policy == .frozen, object.locked { continue }
+            guard let category = object.category.zoneCategory, let price = price(of: object, region: region, prices: prices, insulation: insulation, policy: policy) else { continue }
+            add(category, install: policy == .corrected && existing.contains(object.id) ? 0 : price.install, annual: price.annual)
         }
 
         // Animals are priced with all their hay bought.

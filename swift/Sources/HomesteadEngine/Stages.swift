@@ -94,14 +94,14 @@ public enum Stages {
 
     public static func compute(
         objects: [PlanObject], paths: [PathEntity], fences: [Fence], services: [ServiceLine], region: CostRegion,
-        prices: PriceBook? = nil, existing: Set<String> = [], hasGrid: Bool = true
+        prices: PriceBook? = nil, existing: Set<String> = [], hasGrid: Bool = true, insulation: Insulation? = nil
     ) -> [BuildStage] {
         var items: [BuildStage.Kind: [BuildStage.Item]] = [:]
         var stageOf: [String: BuildStage.Kind] = [:]
         for object in objects {
             let kind = kind(of: object, hasGrid: hasGrid)
             stageOf[object.id] = kind
-            guard !existing.contains(object.id), let price = Costs.price(of: object, region: region, prices: prices) else { continue }
+            guard !existing.contains(object.id), let price = Costs.price(of: object, region: region, prices: prices, insulation: insulation) else { continue }
             items[kind, default: []].append(.init(
                 id: object.id, key: object.typeId, label: object.label, costUsd: price.install, isOwnPrice: prices?.each[object.typeId] != nil, isObject: true
             ))

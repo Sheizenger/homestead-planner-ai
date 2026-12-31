@@ -511,12 +511,38 @@ struct CostsPanel: View {
                         .init(id: $0.label, name: L($0.label), amount: $0.installUsd, figure: money($0.installUsd))
                     })
                 }
+                if let returns = workspace.model.returns(for: variant.id, region: region), returns.foodUsd + returns.savedUsd > 1 { ReturnsCard(returns: returns, currency: currency) }
                 LandPriceRow(workspace: workspace, cost: cost, region: region, currency: currency)
                 MaterialsPanel(workspace: workspace, variant: variant)
-                Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote."))
+                Text(L("Rough planning figures from typical prices and a fixed exchange rate, not a quote.") + " " + L("Keep another tenth of it aside: something always comes up."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func money(_ usd: Double) -> String { Format.money(usd, in: currency) }
+}
+
+/// What the land gives back: food off the shopping list and power off the bill.
+struct ReturnsCard: View {
+    let returns: Returns
+    let currency: CurrencyCode
+
+    var body: some View {
+        Card(title: L("What it gives back in a year"), note: L("Once all has grown, at shop prices, and only what you can eat yourselves. Your own hours are not counted.")) {
+            RankedBars(rows: returns.food.filter { $0.usd > 1 }.map { .init(id: $0.id, name: L($0.dish.label), amount: $0.usd, figure: money($0.usd)) })
+            UtilityLines(rows: [
+                (L("Food you need not buy"), returns.foodUsd > 1 ? money(returns.foodUsd) : nil),
+                (L("Own power and water"), returns.savedUsd > 1 ? money(returns.savedUsd) : nil),
+                (L("Seed, feed and upkeep"), "−" + money(returns.upkeepUsd)),
+                (returns.netUsd >= 0 ? L("Left in your pocket") : L("It costs more than it gives"), money(abs(returns.netUsd))),
+            ])
+            if let power = returns.power, power.costUsd > 0 {
+                Text(power.years.map { L("The power plant costs %@ and pays for itself in about %lld years.", money(power.costUsd), max(1, Int($0.rounded()))) }
+                    ?? L("The power plant costs %@ and will not pay for itself at these prices: it is for the days when the grid is down.", money(power.costUsd)))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
