@@ -228,13 +228,16 @@ public enum Sizing {
             if named.contains(item.typeId) { return item }
             switch item.typeId {
             case "solar-array":
+                // And hot water, by a heat pump or half of it.
+                let people = Double(max(1, inputs.householdSize))
                 let isHoused = program.contains { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
-                let use = program.reduce(isHoused || inputs.without?.contains("house") != true ? 1_450 + 900 * Double(max(1, inputs.householdSize)) : 150) { sum, other in
+                let use = program.reduce(isHoused || inputs.without?.contains("house") != true ? Statistics.everydayPower(people: people, in: plot) + 320 * people : 150) { (sum: Double, other: ProgramItem) -> Double in
                     let area = other.size.width * other.size.height
                     return sum + (["pool": 1_100, "workshop": 350, "barn": 150, "greenhouse": area * 6, "hydroponic-tower": area * 180][other.typeId] ?? 0)
                 }
-                // A little over, for the years to come and the panels' age.
-                let peak = use * 1.1 / Weather.of(plot).sunYear
+                // A little over, for the years to come and the panels' age; half
+                // as much again where there is no grid to lean on.
+                let peak = use * (inputs.gridPower ? 1.1 : 1.6) / Weather.of(plot).sunYear
                 return scaled(item, to: min(90, max(12, peak / (0.21 * 0.95))))
             case "hay-meadow":
                 let eaten = program.reduce(0.0) { $0 + (Statistics.hayEaten[$1.typeId] ?? 0) * ($1.metadata["animalCount"]?.doubleValue ?? 0) }

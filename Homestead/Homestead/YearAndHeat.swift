@@ -93,10 +93,19 @@ struct HeatingCard: View {
     let heat: HeatFigures
     let currency: CurrencyCode
     let choose: (HeatSource) -> Void
+    let insulate: (Insulation) -> Void
 
     var body: some View {
-        Card(title: L("Heating"), note: L("For a house insulated as new ones have to be. An old one takes twice as much.")) {
+        Card(title: L("Heating and hot water"), note: L("At the full price of electricity: what your own panels cover is off the bill above.")) {
+            Picker(L("Walls and windows"), selection: Binding(get: { heat.insulation }, set: insulate)) {
+                Text(L("Old and thin")).tag(Insulation.thin)
+                Text(L("As in a new house")).tag(Insulation.usual)
+                Text(L("Very thick")).tag(Insulation.thick)
+            }
+            .font(.callout)
             Text(L("%@ of house need about %@ kWh of heat a year, and %@ kW on the coldest days.", Format.area(heat.floorAreaM2), Format.rough(heat.kilowattHours), Format.number(heat.peakKilowatts, digits: 1)))
+                .font(.callout).fixedSize(horizontal: false, vertical: true)
+            Text(L("Hot water takes %@ kWh more.", Format.rough(heat.waterKilowattHours)) + (heat.chosen.source == .wood ? " " + L("With a stove it is warmed by electricity.") : ""))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             if heat.ownWood > 0.05 {
                 Text(L("The woodlot gives about %@ m³ of stacked firewood a year once it is grown, already off the price here.", Format.number(heat.ownWood, digits: 1)))

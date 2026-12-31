@@ -299,7 +299,7 @@ struct ComparisonSheet: View {
 
     private func lines(_ variants: [Variant]) -> [Line] {
         let region = CostChoice.region(costRegion), currency = CurrencyCode(rawValue: currencyCode) ?? .usd
-        let figures = variants.compactMap { model.statistics(for: $0.id) }
+        let figures = variants.compactMap { model.statistics(for: $0.id, region: region) }
         let costs = variants.compactMap { model.costEstimate(for: $0.id, region: region) }
         let bills = variants.compactMap { model.utilities(for: $0.id, region: region) }
         guard figures.count == variants.count, costs.count == variants.count, bills.count == variants.count else { return [] }

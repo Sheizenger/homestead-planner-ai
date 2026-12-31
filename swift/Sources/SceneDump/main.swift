@@ -83,7 +83,7 @@ if showsFigures {
     document.brief = brief
     let model = ProjectModel(document: document), region = CostData.costRegions[0]
     let id = model.append(layout, plot: plot, brief: brief)
-    if let figures = model.statistics(for: id), let pipes = model.utilities(for: id, region: region), let cost = model.costEstimate(for: id, region: region) {
+    if let figures = model.statistics(for: id, region: region), let pipes = model.utilities(for: id, region: region), let cost = model.costEstimate(for: id, region: region) {
         print("food \(figures.food.coverage) energy \(figures.energy.coverage) water \(figures.water.demand) work \(figures.labour.hoursPerWeek)")
         for warning in model.warnings(for: id) { print("\(warning.severity.rawValue): \(warning.message)") }
         if arguments.contains("everything") { dump(figures); dump(pipes) }

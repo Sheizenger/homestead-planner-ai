@@ -85,9 +85,9 @@ function dispose(root) {
 }
 
 function roofSide(host, plan) {
-  // The slope whose face looks nearest to true south.
+  // The slope whose face looks nearest to the noon sun.
   const total = -host.rot * Math.PI / 180 + ({ s: 0, e: 1, n: 2, w: 3 }[host.front] ?? 0) * (host.type === 'house-l' ? 0 : Math.PI / 2);
-  const south = sunDirection({ altitude: 0, azimuth: Math.PI }, plan.northDeg);
+  const south = sunDirection({ altitude: 0, azimuth: (plan.latitude ?? 1) < 0 ? 0 : Math.PI }, plan.northDeg);
   return Math.sin(total) * south.x + Math.cos(total) * south.z >= -0.01 ? 1 : -1;
 }
 

@@ -49,7 +49,7 @@ struct StatisticsTests {
         #expect(abs(roof.produced - roof.peakKilowatts * Weather.usual(for: .temperate).sunYear) < 1e-6)
         // On the ground half of it is the gap between the rows.
         #expect(compute([object("solar-array", 5, 4)]).energy.produced < roof.produced * 0.6)
-        #expect(compute([object("house", 12, 9)], people: 4).energy.used == 1_300 + 900 * 4)
+        #expect(compute([object("house", 12, 9)], people: 4).energy.used == 3_800, "Stromspiegel 2025: four people in a house of their own")
     }
 
     /// Still water turns nothing, however wide it is.

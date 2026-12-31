@@ -48,6 +48,7 @@ struct Understood: View {
         case let .floors(count): return ("house.lodge", L("Storeys") + ": \(count)")
         case let .shape(shape): return ("house", shape == .lshape ? L("L-shaped, with a courtyard") : L("Straight"))
         case let .heating(source): return ("thermometer.medium", L(source.label))
+        case .offGrid: return ("bolt.slash", L("No mains electricity"))
         case let .wish(key): return (ObjectSymbols.name(forType: BriefNames.type(of: key)), BriefNames.name(of: key))
         case let .sized(key, metres): return (ObjectSymbols.name(forType: BriefNames.type(of: key)), BriefNames.name(of: key) + ": " + BriefNames.size(metres))
         case let .animals(key, count):

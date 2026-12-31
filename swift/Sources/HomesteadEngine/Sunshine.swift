@@ -40,6 +40,10 @@ public enum Sunshine {
         }
     }
 
+    /// What a roof gives by how many degrees its slope is off the noon sun: one
+    /// to the east or to the west gives a fifth less than one to the south.
+    static func turned(_ degrees: Double) -> Double { 1 - 0.19 * (degrees / 90) * (degrees / 90) }
+
     /// Of a day's use, what falls while the sun is up.
     static let byDay = 0.4
     /// Days are not alike: some are dull, and on some nobody is home.

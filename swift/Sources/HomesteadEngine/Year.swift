@@ -25,7 +25,11 @@ public enum Year {
     /// Degree-days of heating: how far short of 20 °C the air falls, summed
     /// over the days the heating is on. It goes on and off about 10 °C.
     public static func degreeDays(_ warmth: [Double]) -> Double {
-        zip(warmth, monthDays).reduce(0) { $0 + max(0, 20 - $1.0) * $1.1 * min(1, max(0, (12 - $1.0) / 4)) }
+        degreeDaysByMonth(warmth).reduce(0, +)
+    }
+
+    static func degreeDaysByMonth(_ warmth: [Double]) -> [Double] {
+        zip(warmth, monthDays).map { max(0, 20 - $0) * $1 * min(1, max(0, (12 - $0) / 4)) }
     }
 
     /// The temperature on one day of the year, between the middles of months.

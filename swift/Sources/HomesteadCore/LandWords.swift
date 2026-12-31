@@ -21,6 +21,7 @@ public struct LandWords: Equatable, Sendable {
     public var shape: HouseShape?
     public var house: HouseSizePreset?
     public var heating: HeatSource?
+    var isOffGrid = false
     /// Metres of what stands or grows there: one number is an area, two are
     /// the sides, as in `StructuredInputs.sizes`.
     public var sizes: [String: [Double]] = [:]
@@ -219,6 +220,12 @@ public struct LandWords: Equatable, Sendable {
                 if piece.starts(["электроотоп", "электрокот"]) || (warms && piece.starts(["electric", "электрич"])) { found.heating = .electric }
             }
 
+            // "Off-grid", "без электричества", "света нет", "автономный дом";
+            // an autonomous sewer is a septic tank.
+            if ["off-grid", "offgrid"].contains(piece.text) || (piece.text == "off" && next.map { ["grid", "the"].contains($0.text) } == true && around.contains { $0.text == "grid" }) { found.isOffGrid = true }
+            if ["автономный", "автономно", "автономная", "автономного"].contains(piece.text), !around.contains(where: { $0.starts(["канализ", "септик", "отоп"]) }) { found.isOffGrid = true }
+            if piece.starts(["электричеств", "электросет", "электроэнерг"]) || ["свет", "света", "mains", "grid", "electricity"].contains(piece.text), isDenied(i) { found.isOffGrid = true }
+
             if found.town == nil, !isDistance || previous?.text == "от" { found.town = town(at: i, in: all) }
         }
         return found
@@ -289,6 +296,7 @@ public struct LandWords: Equatable, Sendable {
         if let shape { inputs.houseShape = shape }
         if let house { inputs.houseSizePreset = house }
         if let heating { inputs.heating = heating }
+        if isOffGrid { inputs.goOffGrid() }
     }
 }
 
@@ -297,6 +305,12 @@ extension Place {
 }
 
 extension StructuredInputs {
+    /// No mains: it makes its own, and has a generator for December.
+    public mutating func goOffGrid() {
+        gridPower = false
+        for key in ["solar", "generator"] where !infrastructure.contains(key) { infrastructure.append(key) }
+    }
+
     /// A size goes with what it was the size of, and the figures of a house
     /// with the choice of another in the form. What is ticked is not unwanted.
     mutating func forget(since before: StructuredInputs) {

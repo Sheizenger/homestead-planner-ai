@@ -46,7 +46,11 @@ public struct UtilityFigures: Equatable, Sendable {
     public var installUsd: Double { runs.reduce(0) { $0 + $1.installUsd } }
     /// Of the house, when there is one.
     public let heat: HeatFigures?
-    public var billUsd: Double { electricityUsd + waterUsd + (heat?.chosen.usd ?? 0) }
+    /// Gas or firewood. What heats by electricity is in with the electricity.
+    public var fuelUsd: Double { heat?.chosen.fuelUsd ?? 0 }
+    public var billUsd: Double { electricityUsd + waterUsd + fuelUsd }
+    /// No mains: what the plan does not make comes out of a generator.
+    public let isOffGrid: Bool
 }
 
 /// US dollars for a kilowatt-hour, and for a cubic metre of water in and out.
@@ -77,6 +81,21 @@ public enum Utilities {
         }
     }
 
+    /// The same for a kilowatt-hour out of a small generator: four tenths of a
+    /// litre of petrol at the pump prices of 2026, and nothing for its wear.
+    static func generated(_ region: CostRegion) -> Double {
+        switch region.id.prefix(2) {
+        case "us": return 0.38
+        case "ca": return 0.48
+        case "de", "fr", "uk": return 0.8
+        case "es", "pl": return 0.68
+        case "ru": return 0.32
+        case "ua": return 0.55
+        case "kz": return 0.22
+        default: return 0.6
+        }
+    }
+
     static func load(of object: PlanObject) -> Double {
         switch object.typeId {
         case "workshop": return 3
@@ -93,7 +112,7 @@ public enum Utilities {
         }
     }
 
-    public static func figures(objects: [PlanObject], plot: Plot, services: [ServiceLine], statistics: PlanStatistics, household: Int, region: CostRegion, heating: HeatSource? = nil) -> UtilityFigures {
+    public static func figures(objects: [PlanObject], plot: Plot, services: [ServiceLine], statistics: PlanStatistics, household: Int, region: CostRegion) -> UtilityFigures {
         let runs = ServiceKind.allCases.compactMap { kind -> UtilityFigures.Run? in
             let lines = services.filter { $0.kind == kind }
             guard !lines.isEmpty else { return nil }
@@ -120,8 +139,11 @@ public enum Utilities {
                 loads.append(.init(key: object.typeId, label: ObjectLibrary[object.typeId]?.label ?? object.typeId, kilowatts: kilowatts))
             }
         }
-        let heat = Heating.figures(objects: objects, plot: plot, source: heating, region: region)
+        let heat = statistics.heat
         if let heat, Heating.load(heat) > 0 { loads.append(.init(key: "heating", label: "Heating", kilowatts: Heating.load(heat))) }
+        // A tank with a heater of two kilowatts, unless gas or a heat pump does it.
+        if let heat, [.wood, .electric].contains(heat.chosen.source) { loads.append(.init(key: "hot-water", label: "Hot water", kilowatts: 2)) }
+        if let heat, heat.cooling.reduce(0, +) > 100 { loads.append(.init(key: "cooling", label: "Air conditioning", kilowatts: max(1, heat.floorAreaM2 * 0.02))) }
         loads.sort { $0.kilowatts > $1.kilowatts }
         // The largest in full, and half of the others with it.
         let demand = (loads.first?.kilowatts ?? 0) + loads.dropFirst().reduce(0) { $0 + $1.kilowatts } * 0.5
@@ -136,7 +158,7 @@ public enum Utilities {
         let tariff = tariff(region)
         // With its own septic tank it pays for the water in, not for the way out.
         let perCubicMetre = tariff.water * (has("septic") ? 0.5 : 1)
-        let electricityUsd = bought * tariff.power, waterUsd = waterBought * perCubicMetre
+        let electricityUsd = bought * (plot.gridPower ? tariff.power : generated(region)), waterUsd = waterBought * perCubicMetre
         return UtilityFigures(
             runs: runs, frostM: Services.frostDepth(of: plot),
             sleeves: Services.waterDrainCrossings(services), isDrainPumped: services.contains { $0.pumped },
@@ -144,8 +166,8 @@ public enum Utilities {
             made: energy.produced, used: energy.used, bought: bought, spare: max(0, energy.produced - own),
             waterBought: waterBought,
             electricityUsd: electricityUsd, waterUsd: waterUsd,
-            savedUsd: energy.used * tariff.power + water.demand * tariff.water - electricityUsd - waterUsd,
-            heat: heat
+            savedUsd: energy.used * (plot.gridPower ? tariff.power : generated(region)) + water.demand * tariff.water - electricityUsd - waterUsd,
+            heat: heat, isOffGrid: !plot.gridPower
         )
     }
 }

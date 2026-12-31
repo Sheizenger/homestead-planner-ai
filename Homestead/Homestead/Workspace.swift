@@ -685,7 +685,7 @@ final class Workspace {
 
     /// To look at in any browser, for whoever has no Homestead.
     func exportPage(region: CostRegion, currency: CurrencyCode) {
-        guard let variant, let shown = scene.shown, let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
+        guard let variant, let shown = scene.shown, let figures = model.statistics(for: variant.id, region: region), let cost = model.costEstimate(for: variant.id, region: region),
               let viewer = Bundle.main.url(forResource: "SceneViewer", withExtension: "html").flatMap({ try? String(contentsOf: $0, encoding: .utf8) }),
               let url = chooseFile(named: model.document.name + ".html", type: .html) else { return }
         let about = PlanPage.About(title: model.document.name, facts: [

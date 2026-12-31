@@ -28,19 +28,19 @@ public struct Advice: Equatable, Sendable, Identifiable {
 
 extension ProjectModel {
     public func advice(for variantID: Variant.ID, region: CostRegion) -> [Advice] {
-        guard let variant = variant(variantID), let now = statistics(for: variantID), let bills = utilities(for: variantID, region: region) else { return [] }
+        guard let variant = variant(variantID), let now = statistics(for: variantID, region: region), let bills = utilities(for: variantID, region: region) else { return [] }
         let inputs = effectiveInputs, present = Set(variant.objects.map(\.typeId))
         guard !present.isDisjoint(with: ObjectLibrary.houseTypeIDs) else { return [] }
 
         let lines = services(for: variantID)
-        func trying(_ typeIds: [String]) -> (statistics: PlanStatistics, bills: UtilityFigures) {
+        func trying(_ typeIds: [String], heating: HeatSource? = nil) -> (statistics: PlanStatistics, bills: UtilityFigures) {
             let added = typeIds.compactMap { ObjectLibrary[$0] }.map { entry -> PlanObject in
                 let size = Sizing.wanted(entry.id, for: inputs, on: document.plot) ?? entry.defaultSize
                 return PlanObject(id: "try-\(entry.id)", typeId: entry.id, category: entry.category, transform: Transform(x: 0, y: 0, width: size.width, height: size.height), label: entry.label, locked: false, layerId: entry.category, metadata: entry.id == "solar-array" ? ["roofMounted": .bool(true)] : [:])
             }
             let objects = variant.objects + added
-            let statistics = Statistics.compute(objects: objects, paths: variant.paths, plot: document.plot, household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences)
-            return (statistics, Utilities.figures(objects: objects, plot: document.plot, services: lines, statistics: statistics, household: inputs.householdSize, region: region, heating: inputs.heating))
+            let statistics = Statistics.compute(objects: objects, paths: variant.paths, plot: document.plot, household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences, region: region, heating: heating ?? inputs.heating, insulation: inputs.insulation)
+            return (statistics, Utilities.figures(objects: objects, plot: document.plot, services: lines, statistics: statistics, household: inputs.householdSize, region: region))
         }
 
         var found: [Advice] = []
@@ -91,7 +91,9 @@ extension ProjectModel {
 
         // Gas is not everywhere, so it is not for us to suggest.
         if let heat = bills.heat, let cheapest = heat.options.filter({ $0.source != .gas }).min(by: { $0.usd < $1.usd }), cheapest.usd < heat.chosen.usd * 0.8, heat.chosen.usd - cheapest.usd > 50 {
-            found.append(Advice(change: .heating(cheapest.source), gain: .dollarsAYear(heat.chosen.usd - cheapest.usd)))
+            // By the bills: panels may already pay for a part of it.
+            let saved = bills.billUsd - trying([], heating: cheapest.source).bills.billUsd
+            if saved > 50 { found.append(Advice(change: .heating(cheapest.source), gain: .dollarsAYear(saved))) }
         }
         return found
     }

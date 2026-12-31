@@ -155,14 +155,12 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
             )
         }
 
-        let house = variant.objects.first { ObjectLibrary.houseTypeIDs.contains($0.typeId) }
         let gate = PathsAndFences.gate(objects: variant.objects, plot: plot)
         self.gate = gate
         wicket = PathsAndFences.entrances(objects: variant.objects, plot: plot)?.walk
 
         objects = variant.objects.map { object in
-            let arrival = Self.arrival(at: object, paths: variant.paths, isHouse: object.id == house?.id)
-            let target = arrival ?? (object.id == house?.id ? gate : house?.transform.center) ?? gate
+            let face = Fronts.face(of: object, among: variant.objects, paths: variant.paths, gate: gate)
             return Object(
                 id: object.id,
                 type: object.typeId,
@@ -175,11 +173,11 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
                 rot: object.transform.rotationDeg,
                 locked: object.locked,
                 floors: object.floors > 1 ? object.floors : nil,
-                front: Self.front(of: object.transform, towards: target),
+                front: Side(rawValue: face.side.rawValue) ?? .south,
                 animals: object.metadata["animalCount"]?.doubleValue.map { Int($0) },
                 roofOf: object.metadata["roofMounted"]?.boolValue == true
-                    ? Self.host(of: object, among: variant.objects)?.id : nil,
-                reached: arrival != nil,
+                    ? Fronts.host(of: object, among: variant.objects)?.id : nil,
+                reached: face.isReached,
                 least: ObjectLibrary[object.typeId].map { [$0.minimumSize.width, $0.minimumSize.height] }
             )
         }
@@ -268,46 +266,6 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         return String(decoding: try encoder.encode(self), as: UTF8.self)
-    }
-
-    // MARK: - Decisions
-
-    /// Where the path that serves this object reaches it, if one does.
-    static func arrival(at object: PlanObject, paths: [PathEntity], isHouse: Bool) -> Point? {
-        let id: String
-        if isHouse {
-            id = "path-entrance"
-        } else if object.typeId == "garage" {
-            id = "path-driveway"
-        } else {
-            id = "path-\(object.id)"
-        }
-        return paths.first { $0.id == id }?.points.last
-    }
-
-    /// The side of the footprint a point is on. A door goes where the path
-    /// arrives; a garage door goes where the drive does.
-    static func front(of transform: Transform, towards target: Point?) -> Side {
-        guard let target else { return .south }
-        let radians = -transform.rotationDeg * .pi / 180
-        let dx = target.x - transform.x
-        let dy = target.y - transform.y
-        let local = Point(x: dx * cos(radians) - dy * sin(radians), y: dx * sin(radians) + dy * cos(radians))
-        // Measured against the half-extents, so a point off the long side of a
-        // long building is off its long side.
-        let across = local.x / max(transform.width / 2, 1e-9)
-        let along = local.y / max(transform.height / 2, 1e-9)
-        if abs(across) > abs(along) { return across > 0 ? .east : .west }
-        return along >= 0 ? .south : .north
-    }
-
-    static func host(of object: PlanObject, among objects: [PlanObject]) -> PlanObject? {
-        let centre = object.transform.center
-        return objects.first {
-            guard $0.id != object.id, ObjectLibrary.houseTypeIDs.contains($0.typeId) else { return false }
-            let box = $0.transform.aabb
-            return centre.x >= box.minX && centre.x <= box.maxX && centre.y >= box.minY && centre.y <= box.maxY
-        }
     }
 }
 

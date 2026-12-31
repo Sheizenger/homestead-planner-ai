@@ -61,12 +61,20 @@ public final class ProjectModel {
         TextParser.merge(document.brief.structuredInputs, with: TextParser.parse(document.brief.freeText))
     }
 
-    public func statistics(for variantID: Variant.ID) -> PlanStatistics? {
+    /// The prices of where the plot is, for whoever has not chosen others.
+    public var homeRegion: CostRegion {
+        let code = document.plot.site?.country?.lowercased() ?? ""
+        return CostData.costRegions.first { $0.id == (code == "gb" ? "uk" : code) + "-national" } ?? CostData.region(id: "custom")
+    }
+
+    /// `region` says what the house is heated with, if nobody has.
+    public func statistics(for variantID: Variant.ID, region: CostRegion? = nil) -> PlanStatistics? {
         guard let variant = variant(variantID) else { return nil }
         let inputs = effectiveInputs
         return Statistics.compute(
             objects: variant.objects, paths: variant.paths, plot: document.plot,
-            household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences
+            household: inputs.householdSize, climate: inputs.climateZone, soil: inputs.soilType, fences: variant.fences,
+            region: region ?? homeRegion, heating: inputs.heating, insulation: inputs.insulation
         )
     }
 
@@ -76,11 +84,10 @@ public final class ProjectModel {
     }
 
     public func utilities(for variantID: Variant.ID, region: CostRegion) -> UtilityFigures? {
-        guard let variant = variant(variantID), let statistics = statistics(for: variantID) else { return nil }
+        guard let variant = variant(variantID), let statistics = statistics(for: variantID, region: region) else { return nil }
         return Utilities.figures(
             objects: variant.objects, plot: document.plot, services: services(for: variantID),
-            statistics: statistics, household: effectiveInputs.householdSize, region: region,
-            heating: document.brief.structuredInputs.heating
+            statistics: statistics, household: effectiveInputs.householdSize, region: region
         )
     }
 
@@ -164,9 +171,10 @@ public final class ProjectModel {
     /// stale; there's nothing to prompt about.
     public func isStale(_ variantID: Variant.ID) -> Bool {
         guard let variant = variant(variantID) else { return false }
-        // What it is heated with changes the bills and not the plan.
+        // What keeps it warm changes the bills and not the plan.
         var brief = variant.generatedFromBrief
         brief.structuredInputs.heating = document.brief.structuredInputs.heating
+        brief.structuredInputs.insulation = document.brief.structuredInputs.insulation
         if brief != document.brief { return true }
         if var plot = variant.generatedFromPlot {
             // How deep it freezes moves the pipes, and the fence only itself.
@@ -249,6 +257,7 @@ public final class ProjectModel {
         document.plot.climateZone = inputs.climateZone
         document.plot.soilType = inputs.soilType
         document.plot.terrainSlope = inputs.terrainSlope
+        document.plot.gridPower = inputs.gridPower
         touch()
     }
 

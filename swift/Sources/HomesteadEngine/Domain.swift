@@ -154,6 +154,8 @@ public struct StructuredInputs: Equatable, Codable, Sendable {
     /// `nil` is one storey, and whatever is usual to heat with here.
     public var houseFloors: Int?
     public var heating: HeatSource?
+    /// `nil` is a house insulated as new ones have to be.
+    public var insulation: Insulation?
     /// Metres said in so many words, by what they are of: one number is an
     /// area, two are the sides. The house is "house" here.
     public var sizes: [String: [Double]]?

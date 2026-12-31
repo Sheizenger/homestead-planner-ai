@@ -186,6 +186,10 @@ struct SidebarView: View {
                 ForEach(SoilType.allCases, id: \.self) { Text(L($0.rawValue.capitalized)).tag($0) }
             }
             SlopeRows(workspace: workspace)
+            Toggle(L("Mains electricity"), isOn: Binding(
+                get: { inputs.gridPower },
+                set: { isOn in workspace.store.edit(L("Change the brief")) { model.updateStructuredInputs { if isOn { $0.gridPower = true } else { $0.goOffGrid() } } } }
+            ))
             Picker(L("Building rules"), selection: Binding(
                 get: { model.document.plot.regulatoryRegion ?? .generic },
                 set: { region in workspace.store.edit(L("Change rules")) { model.updateRegulatoryRegion(region) } }

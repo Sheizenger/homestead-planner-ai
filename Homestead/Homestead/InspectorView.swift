@@ -148,7 +148,7 @@ struct OverviewPanel: View {
     @AppStorage("costRegion") private var costRegion = CostChoice.regionID
 
     var body: some View {
-        if let figures = workspace.model.statistics(for: variant.id) {
+        if let figures = workspace.model.statistics(for: variant.id, region: CostChoice.region(costRegion)) {
             VStack(alignment: .leading, spacing: 22) {
                 tiles(figures)
                 AdviceCard(workspace: workspace, variant: variant)
@@ -172,7 +172,7 @@ struct OverviewPanel: View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
             Tile(title: L("Food"), value: Format.percent(figures.food.coverage), note: L("of a year’s calories"), symbol: "fork.knife")
             Tile(title: L("Power"), value: figures.energy.produced > 0 ? Format.percent(figures.energy.independence) : "—",
-                 note: figures.energy.produced > 0 ? L("of a year’s use is its own") : L("all from the grid"), symbol: "bolt.fill")
+                 note: figures.energy.produced > 0 ? L("of a year’s use is its own") : isOffGrid ? L("all from a generator") : L("all from the grid"), symbol: "bolt.fill")
             Tile(title: L("Work"), value: L("%@ h", Format.number(figures.labour.hoursPerWeek)), note: L("a week, over the year"), symbol: "clock")
             Tile(title: L("Water"), value: Format.volume(figures.water.demand), note: L("a year"), symbol: "drop.fill")
         }
@@ -212,9 +212,10 @@ struct OverviewPanel: View {
     }
 
     private var people: Int { workspace.model.effectiveInputs.householdSize }
+    private var isOffGrid: Bool { !workspace.model.document.plot.gridPower }
 
     @ViewBuilder private func energy(_ energy: PlanStatistics.Energy) -> some View {
-        Card(title: L("Power"), note: L("Without heating: that is under Services.")) {
+        Card(title: L("Power"), note: L("With hot water and whatever of the heating runs on electricity: choose it under Services.")) {
             if energy.produced > 0 {
                 Meter(share: energy.independence, caption: L("%@ of the %@ kWh used in a year are its own", Format.rough(energy.own), Format.rough(energy.used)))
                 MonthBars(months: energy.months)
@@ -223,9 +224,17 @@ struct OverviewPanel: View {
                     (L("Solar peak"), energy.peakKilowatts > 0 ? L("%@ kW", Format.number(energy.peakKilowatts, digits: 1)) : nil),
                     (L("Battery lasts"), energy.batteryDays > 0 ? L("%@ days", Format.number(energy.batteryDays, digits: 1)) : nil),
                 ])
+                if energy.roofLoss > 0.03 {
+                    Text(L("The roof does not slope to the noon sun, which costs the panels %@ of what they could give.", Format.percent(energy.roofLoss)))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             } else {
-                Text(L("Uses about %@ kWh a year, all of it from the grid.", Format.rough(energy.used))).font(.callout)
+                Text(isOffGrid ? L("Uses about %@ kWh a year, all of it out of a generator.", Format.rough(energy.used)) : L("Uses about %@ kWh a year, all of it from the grid.", Format.rough(energy.used))).font(.callout)
             }
+            Text(L("Where it goes")).font(.callout.weight(.medium)).padding(.top, 4)
+            RankedBars(rows: energy.uses.sorted { $0.amount > $1.amount }.prefix(6).map {
+                .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: L("%@ kWh", Format.rough($0.amount)))
+            })
         }
     }
 
@@ -363,7 +372,7 @@ struct ComparisonCard: View {
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 ForEach(workspace.model.document.variants) { variant in
-                    if let figures = workspace.model.statistics(for: variant.id),
+                    if let figures = workspace.model.statistics(for: variant.id, region: CostChoice.region(costRegion)),
                        let cost = workspace.model.costEstimate(for: variant.id, region: CostChoice.region(costRegion)) {
                         GridRow {
                             Button(workspace.title(of: variant)) { workspace.show(variant.id) }
@@ -531,10 +540,10 @@ struct UtilitiesPanel: View {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     Tile(title: L("Bills"), value: money(figures.billUsd), note: figures.heat == nil ? L("a year for power and water") : L("a year for power, water and heat"), symbol: "creditcard.fill")
                     Tile(title: L("Saved"), value: money(figures.savedUsd), note: L("a year by making your own"), symbol: "leaf.fill")
-                    Tile(title: L("Connection"), value: L("%@ kW", Format.number(figures.demandKilowatts.rounded(.up))), note: L("the most it draws at once"), symbol: "bolt.fill")
+                    Tile(title: figures.isOffGrid ? L("Inverter") : L("Connection"), value: L("%@ kW", Format.number(figures.demandKilowatts.rounded(.up))), note: L("the most it draws at once"), symbol: "bolt.fill")
                     Tile(title: L("To lay"), value: money(figures.installUsd), note: L("trenches, pipes and cables"), symbol: "hammer.fill")
                 }
-                if let heat = figures.heat { HeatingCard(heat: heat, currency: currency) { choose($0) } }
+                if let heat = figures.heat { HeatingCard(heat: heat, currency: currency, choose: choose, insulate: insulate) }
                 Button(L("See it under the ground"), systemImage: "square.split.bottomrightquarter") { workspace.scene.showUnderground() }
                 Card(title: L("Under the ground"), note: L("The ground here freezes to %@. House water runs %@ below that, drains fall 2 in every 100.", Format.metres(figures.frostM), Format.metres(0.5))) {
                     UtilityRuns(figures: figures, currency: currency)
@@ -546,11 +555,11 @@ struct UtilitiesPanel: View {
                         Text(L("Where house water crosses a drain it goes in a sleeve. Such places here: %lld.", figures.sleeves)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Card(title: L("Electricity"), note: L("Without heating the house. What is spare is sold or lost, depending on your grid.")) {
+                Card(title: L("Electricity"), note: figures.isOffGrid ? L("What a generator burns for it, at the price of petrol. What is spare is lost.") : L("With what heats the rooms and the water, if that is electricity. What is spare is sold or lost, depending on your grid.")) {
                     UtilityLines(rows: [
                         (L("Used in a year"), energy(figures.used)),
                         (L("Made here"), figures.made > 0 ? energy(figures.made) : nil),
-                        (L("Bought from the grid"), energy(figures.bought) + " · " + money(figures.electricityUsd)),
+                        (figures.isOffGrid ? L("Out of a generator") : L("Bought from the grid"), energy(figures.bought) + " · " + money(figures.electricityUsd)),
                         (L("Spare"), figures.spare > 1 ? energy(figures.spare) : nil),
                     ])
                 }
@@ -570,6 +579,9 @@ struct UtilitiesPanel: View {
 
     private func choose(_ source: HeatSource) {
         workspace.store.edit(L("Change the heating")) { workspace.model.updateStructuredInputs { $0.heating = source } }
+    }
+    private func insulate(_ insulation: Insulation) {
+        workspace.store.edit(L("Change the insulation")) { workspace.model.updateStructuredInputs { $0.insulation = insulation == .usual ? nil : insulation } }
     }
 
     private var currency: CurrencyCode { CurrencyCode(rawValue: currencyCode) ?? .usd }

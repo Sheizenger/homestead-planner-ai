@@ -45,6 +45,7 @@ public enum BriefText {
             if let floors = land.floors { points.append(.floors(floors)) }
             if let shape = land.shape { points.append(.shape(shape)) }
             if let heating = land.heating { points.append(.heating(heating)) }
+            if land.isOffGrid { points.append(.offGrid) }
             points += (crops + infrastructure).filter { !excluded.contains($0) }.map { key in land.sizes[key].map { .sized(key, $0) } ?? .wish(key) }
             points += animals.filter { !excluded.contains($0.type) }.map { .animals($0.type, $0.count) }
             if let fence { points.append(.fence(fence)) }
@@ -91,7 +92,7 @@ public enum BriefText {
 
     public enum Finding: Hashable, Sendable {
         case sides(Double, Double), area(Double), town(Place), water(WaterfrontType), slope(TerrainSlope), soil(SoilType)
-        case people(Int), house(HouseSizePreset), floors(Int), shape(HouseShape), heating(HeatSource)
+        case people(Int), house(HouseSizePreset), floors(Int), shape(HouseShape), heating(HeatSource), offGrid
         /// One number is square metres, two are the sides.
         case sized(String, [Double])
         case wish(String), animals(String, Int?), without(String), fence(FenceStyle), street(FenceStyle), aim(PlanningMode)

@@ -33,7 +33,7 @@ public enum PlanTables {
 
     @MainActor
     public static func spreadsheet(of model: ProjectModel, plan id: Variant.ID, region: CostRegion, style: Style) -> Data? {
-        guard let variant = model.variant(id), let figures = model.statistics(for: id), let cost = model.costEstimate(for: id, region: region), let materials = model.materialsTakeoff(for: id) else { return nil }
+        guard let variant = model.variant(id), let figures = model.statistics(for: id, region: region), let cost = model.costEstimate(for: id, region: region), let materials = model.materialsTakeoff(for: id) else { return nil }
         func say(_ word: Word) -> String { style.word(word.rawValue) }
         func money(_ usd: Double) -> Double { Currency.convert(fromUsd: usd, to: style.currency).rounded() }
         func inLengths(_ word: Word) -> String { say(word) + ", " + style.length.unit }

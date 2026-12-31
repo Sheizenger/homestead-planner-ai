@@ -111,6 +111,21 @@ struct WeatherTests {
         #expect(Growth.coverage(orchard).allSatisfy { $0 <= orchard.coverage + 1e-9 })
     }
 
+    /// "Без электричества" is a plan with its own, and the switch does the same.
+    @MainActor @Test func aPlotWithNoGrid() throws {
+        for text in ["дом на 10 сотках без электричества", "дом, огород, света нет", "автономный дом под Калугой", "off-grid house on 2 acres", "a house off the grid", "cabin with no electricity"] {
+            #expect(LandWords.read(text).isOffGrid, Comment(rawValue: text))
+        }
+        for text in ["дом с автономной канализацией", "дом, есть электричество", "дом без газа", "house with mains electricity", "no gas, a house on the grid", "светлый дом"] {
+            #expect(!LandWords.read(text).isOffGrid, Comment(rawValue: text))
+        }
+        let model = ProjectModel(document: .blank(name: "", widthM: 40, heightM: 50))
+        model.fillIn(from: "дом на 20 сотках без электричества")
+        #expect(!model.document.plot.gridPower && Set(model.effectiveInputs.infrastructure).isSuperset(of: ["solar", "generator"]))
+        model.updateStructuredInputs { $0.gridPower = true }
+        #expect(model.document.plot.gridPower)
+    }
+
     /// Plans saved before the months were known count by the year's totals.
     @Test func anOlderPlanStillHasItsWeather() throws {
         var old = try plot("Moscow")

@@ -30,7 +30,7 @@ enum Report {
         let budget: Budget?
 
         init?(model: ProjectModel, variant: Variant, title: String, region: CostRegion, currency: CurrencyCode, picture: NSImage?) {
-            guard let figures = model.statistics(for: variant.id), let cost = model.costEstimate(for: variant.id, region: region),
+            guard let figures = model.statistics(for: variant.id, region: region), let cost = model.costEstimate(for: variant.id, region: region),
                   let materials = model.materialsTakeoff(for: variant.id),
                   let utilities = model.utilities(for: variant.id, region: region) else { return nil }
             self.name = model.document.name
@@ -225,7 +225,7 @@ enum Report {
                         RankedBars(rows: food.crops.prefix(18).map { .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms)) })
                     }
                     VStack(spacing: 18) {
-                        Card(title: L("Power"), note: L("Without heating: that is under Services.")) {
+                        Card(title: L("Power")) {
                             if energy.produced > 0 { MonthBars(months: energy.months) }
                             RankedBars(rows: energy.uses.map { .init(id: $0.key, name: L($0.label), amount: $0.amount, figure: L("%@ kWh", Format.rough($0.amount))) })
                         }
@@ -409,7 +409,7 @@ enum Report {
                 (L("Electricity"), Format.money(facts.utilities.electricityUsd, in: facts.currency)),
                 (L("Water"), Format.money(facts.utilities.waterUsd, in: facts.currency)),
             ]
-            if let heat = facts.utilities.heat { all.append((L("Heating") + " · " + L(heat.chosen.source.label), Format.money(heat.chosen.usd, in: facts.currency))) }
+            if facts.utilities.fuelUsd > 0, let heat = facts.utilities.heat { all.append((L(heat.chosen.source.label), Format.money(facts.utilities.fuelUsd, in: facts.currency))) }
             return all
         }
 

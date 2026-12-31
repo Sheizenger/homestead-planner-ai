@@ -554,6 +554,16 @@
         }
       }
     },
+    "Air conditioning": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кондиционер"
+          }
+        }
+      }
+    },
     "All": {
       "extractionState": "manual",
       "localizations": {
@@ -812,6 +822,16 @@
         }
       }
     },
+    "As in a new house": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как в новом доме"
+          }
+        }
+      }
+    },
     "As it is now": {
       "localizations": {
         "ru": {
@@ -850,6 +870,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Астрахань"
+          }
+        }
+      }
+    },
+    "At the full price of electricity: what your own panels cover is off the bill above.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По полной цене электричества: то, что покроют свои панели, уже вычтено из счёта выше."
           }
         }
       }
@@ -1472,6 +1502,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Смена отопления"
+          }
+        }
+      }
+    },
+    "Change the insulation": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить утепление"
           }
         }
       }
@@ -2787,16 +2827,6 @@
         }
       }
     },
-    "For a house insulated as new ones have to be. An old one takes twice as much.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Для дома, утеплённого по нормам для новых. Старому нужно вдвое больше."
-          }
-        }
-      }
-    },
     "For a hundred square metres": {
       "localizations": {
         "ru": {
@@ -3341,6 +3371,16 @@
         }
       }
     },
+    "Heating and hot water": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отопление и горячая вода"
+          }
+        }
+      }
+    },
     "Hedge": {
       "extractionState": "manual",
       "localizations": {
@@ -3427,6 +3467,26 @@
         }
       }
     },
+    "Hot water": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Горячая вода"
+          }
+        }
+      }
+    },
+    "Hot water takes %@ kWh more.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ещё %@ кВт·ч нужно на горячую воду."
+          }
+        }
+      }
+    },
     "House": {
       "extractionState": "manual",
       "localizations": {
@@ -3477,6 +3537,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Своими словами"
+          }
+        }
+      }
+    },
+    "Inverter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Инвертор"
           }
         }
       }
@@ -4252,6 +4322,16 @@
         }
       }
     },
+    "Mains electricity": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Электричество из сети"
+          }
+        }
+      }
+    },
     "Mains gas": {
       "localizations": {
         "ru": {
@@ -4914,6 +4994,16 @@
         }
       }
     },
+    "No mains electricity": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без электросети"
+          }
+        }
+      }
+    },
     "No money for it yet": {
       "localizations": {
         "ru": {
@@ -5197,6 +5287,16 @@
         }
       }
     },
+    "Old and thin": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Старые, тонкие"
+          }
+        }
+      }
+    },
     "Omsk": {
       "extractionState": "manual",
       "localizations": {
@@ -5406,6 +5506,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Осло"
+          }
+        }
+      }
+    },
+    "Out of a generator": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От генератора"
           }
         }
       }
@@ -7921,6 +8031,16 @@
         }
       }
     },
+    "The roof does not slope to the noon sun, which costs the panels %@ of what they could give.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скат крыши смотрит не на полуденное солнце: панели теряют на этом %@ выработки."
+          }
+        }
+      }
+    },
     "The same": {
       "extractionState": "manual",
       "localizations": {
@@ -8587,6 +8707,16 @@
         }
       }
     },
+    "Uses about %@ kWh a year, all of it out of a generator.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расход — около %@ кВт·ч в год, и всё это от генератора."
+          }
+        }
+      }
+    },
     "Usual size": {
       "localizations": {
         "ru": {
@@ -8705,6 +8835,16 @@
         }
       }
     },
+    "Very thick": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Очень тёплые"
+          }
+        }
+      }
+    },
     "Vienna": {
       "extractionState": "manual",
       "localizations": {
@@ -8798,6 +8938,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Воронеж"
+          }
+        }
+      }
+    },
+    "Walls and windows": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стены и окна"
           }
         }
       }
@@ -8911,6 +9061,16 @@
         }
       }
     },
+    "What a generator burns for it, at the price of petrol. What is spare is lost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сколько сожжёт генератор, по цене бензина. Излишек пропадает."
+          }
+        }
+      }
+    },
     "What draws the most": {
       "extractionState": "manual",
       "localizations": {
@@ -9005,12 +9165,11 @@
       }
     },
     "Where it goes": {
-      "extractionState": "manual",
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "На что уйдут деньги"
+            "value": "На что уходит"
           }
         }
       }
@@ -9101,23 +9260,32 @@
         }
       }
     },
-    "Without heating the house. What is spare is sold or lost, depending on your grid.": {
-      "extractionState": "manual",
+    "With a stove it is warmed by electricity.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Без отопления дома. Излишек продаётся или пропадает — зависит от вашей сети."
+            "value": "При печном отоплении её греет электричество."
           }
         }
       }
     },
-    "Without heating: that is under Services.": {
+    "With hot water and whatever of the heating runs on electricity: choose it under Services.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Без отопления: оно на вкладке «Сети»."
+            "value": "С горячей водой и с той частью отопления, что идёт от электричества: выбрать можно на вкладке «Сети»."
+          }
+        }
+      }
+    },
+    "With what heats the rooms and the water, if that is electricity. What is spare is sold or lost, depending on your grid.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вместе с отоплением и горячей водой, если они от электричества. Излишек продаётся или пропадает — зависит от вашей сети."
           }
         }
       }
@@ -9395,6 +9563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "в год за свет, воду и тепло"
+          }
+        }
+      }
+    },
+    "all from a generator": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "всё от генератора"
           }
         }
       }

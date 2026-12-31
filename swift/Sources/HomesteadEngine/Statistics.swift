@@ -99,6 +99,8 @@ public struct PlanStatistics: Equatable, Sendable {
         }
         /// January first.
         public let months: [Month]
+        /// The part of a roof's sun lost because its slope is not to the south.
+        public let roofLoss: Double
         public var own: Double { months.reduce(0) { $0 + $1.own } }
         /// The part of a year's use that never comes off the grid. A summer's
         /// surplus does nothing for it: that is what `coverage` hides.
@@ -128,6 +130,8 @@ public struct PlanStatistics: Equatable, Sendable {
     public let energy: Energy
     public let labour: Labour
     public let land: Land
+    /// Of the house, once it is known whose prices choose what heats it.
+    public let heat: HeatFigures?
 }
 
 public enum Statistics {
@@ -258,6 +262,17 @@ public enum Statistics {
         }
     }
 
+    static let powerUse = ["household": "Household", "heating": "Heating", "hot-water": "Hot water", "cooling": "Air conditioning"]
+
+    /// Kilowatt-hours a year for light, cooking and appliances, hot water and
+    /// heat apart: 2,900 for two and 3,800 for four in a German house
+    /// (Stromspiegel 2025). An American home uses 10,570 (EIA), 57 per cent of
+    /// it on this, by 2.5 people: nearly twice as much.
+    static func everydayPower(people: Double, in plot: Plot, _ region: CostRegion? = nil) -> Double {
+        let country = region.map { String($0.id.prefix(2)) } ?? plot.site?.country?.lowercased() ?? ""
+        return (2_000 + 450 * people) * (["us", "ca"].contains(country) ? 1.9 : 1)
+    }
+
     static func soil(_ type: SoilType) -> Double {
         switch type {
         case .loam: return 1
@@ -311,7 +326,8 @@ public enum Statistics {
 
     public static func compute(
         objects: [PlanObject], paths: [PathEntity], plot: Plot,
-        household: Int, climate zone: ClimateZone, soil soilType: SoilType, fences: [Fence] = []
+        household: Int, climate zone: ClimateZone, soil soilType: SoilType, fences: [Fence] = [],
+        region: CostRegion? = nil, heating: HeatSource? = nil, insulation: Insulation? = nil
     ) -> PlanStatistics {
         var plot = plot
         plot.climateZone = zone
@@ -325,7 +341,7 @@ public enum Statistics {
 
         var harvest = Tally(), calories = Tally(), uses = Tally(), sources = Tally(), power = Tally(), tasks = Tally()
         var hay = 0.0, hayWanted = 0.0
-        var feed = 0.0, roofs = 0.0, peak = 0.0, batteries = 0.0, tank = 0.0
+        var feed = 0.0, roofs = 0.0, peak = 0.0, batteries = 0.0, tank = 0.0, roofLoss = 0.0
         var watering = [Double](repeating: 0, count: 12)
 
         for object in objects {
@@ -376,7 +392,13 @@ public enum Statistics {
             case "solar-array":
                 let kw = peakKilowatts(of: object)
                 peak += kw
-                sources.add(id, kw * weather.sunYear)
+                var share = 1.0
+                if object.isRoofMounted, let house = Fronts.host(of: object, among: objects) {
+                    let face = Fronts.face(of: house, among: objects, paths: paths, gate: PathsAndFences.gate(objects: objects, plot: plot))
+                    share = Sunshine.turned(Fronts.offNoon(house, side: face.side, northAngleDeg: plot.northAngleDeg))
+                    roofLoss = 1 - share
+                }
+                sources.add(id, kw * weather.sunYear * share)
             case "micro-hydro":
                 // Ice, floods, leaves in the screen: six tenths of the year.
                 if let water = plot.waterfront { sources.add(id, hydroWatts(water) / 1_000 * 8_760 * 0.6) }
@@ -401,7 +423,7 @@ public enum Statistics {
             // 120 l a day each, and electricity without electric heating:
             // about 1,300 kWh for a house and 900 more for each person in it.
             uses.add("household", people * 120 * 365 / 1_000)
-            power.add("household", 1_300 + 900 * people)
+            power.add("household", everydayPower(people: people, in: plot, region))
         }
         let demand = uses.total
         if objects.contains(where: { $0.typeId == "pump" }) { power.add("pump", demand * 0.6) }
@@ -429,6 +451,16 @@ public enum Statistics {
             tasks.add(style == .hedge ? "hedge" : "fence", fence.lengthM * style.hoursPerM)
         }
 
+        // Heat comes when it is cold, which is when the sun does not.
+        let heat = region.flatMap { Heating.figures(objects: objects, plot: plot, source: heating, region: $0, household: household, insulation: insulation ?? .usual) }
+        var seasonal = [Double](repeating: 0, count: 12)
+        if let heat {
+            for (key, months) in [("heating", heat.chosen.rooms), ("hot-water", heat.chosen.taps), ("cooling", heat.cooling)] where months.reduce(0, +) > 1 {
+                power.add(key, months.reduce(0, +))
+                seasonal = zip(seasonal, months).map(+)
+            }
+        }
+        let constant = power.total - power["pool"] - seasonal.reduce(0, +)
         let everyday = power.total / 365
         // The pool runs in the warm months, and everything else all year.
         let sunny = weather.sun.map { $0 / max(1, weather.sunYear) }
@@ -436,7 +468,7 @@ public enum Statistics {
         let steady = sources["micro-hydro"], bySun = sources.total - steady
         let months = (0..<12).map { month -> PlanStatistics.Energy.Month in
             let days = Year.monthDays[month], part = days / Year.length
-            let used = (power.total - power["pool"]) * part + power["pool"] * (swims > 0 ? swimming[month] / swims : part)
+            let used = constant * part + seasonal[month] + power["pool"] * (swims > 0 ? swimming[month] / swims : part)
             let sun = bySun * sunny[month], flow = steady * part
             let own = Sunshine.ownUse(sun: sun / days, steady: flow / days, used: used / days, battery: batteries * 0.9) * days
             return .init(made: sun + flow, used: used, own: own)
@@ -468,15 +500,16 @@ public enum Statistics {
                 peakDay: zip(drawn, Year.monthDays).map { $0 / $1 }.max() ?? 0, months: drawn
             ),
             energy: .init(
-                sources: sources.flows(label), uses: power.flows { $0 == "household" ? "Household" : label($0) },
+                sources: sources.flows(label), uses: power.flows { Self.powerUse[$0] ?? label($0) },
                 produced: sources.total, used: power.total, peakKilowatts: peak,
-                batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0, months: months
+                batteryDays: everyday > 0 ? batteries * 0.9 / everyday : 0, months: months, roofLoss: roofLoss
             ),
             labour: .init(
                 tasks: tasks.flows { ["grass": "Mowing", "hedge": "Cutting the hedge", "fence": "Fence upkeep"][$0] ?? label($0) }.sorted { $0.amount > $1.amount },
                 hoursPerWeek: tasks.total / 52
             ),
-            land: .init(total: plotArea, buildings: built, growing: growing, animals: grazing, paved: paved, water: wet, open: free)
+            land: .init(total: plotArea, buildings: built, growing: growing, animals: grazing, paved: paved, water: wet, open: free),
+            heat: heat
         )
     }
 
