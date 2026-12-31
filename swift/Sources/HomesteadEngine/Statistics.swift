@@ -344,13 +344,14 @@ public enum Statistics {
         var feed = 0.0, roofs = 0.0, peak = 0.0, batteries = 0.0, tank = 0.0, roofLoss = 0.0
         var watering = [Double](repeating: 0, count: 12)
 
+        let sun = Shade.Sun(plot)
         for object in objects {
-            let area = object.footprintAreaM2, id = object.typeId
+            let area = object.footprintAreaM2, id = object.typeId, shaded = Shade.share(on: object, among: objects, sun: sun)
             if let crop = crops[id] {
                 let bed = area * crop.bedShare
                 // Glass takes most of the edge off a bad climate, not all.
                 let bears = crop.covered ? 0.7 + 0.3 * growth : growth * ground * Weather.ripens(id, weather.warmth)
-                let kilograms = bed * crop.yield * bears
+                let kilograms = bed * crop.yield * bears * Shade.bears(shaded)
                 harvest.add(id, kilograms)
                 calories.add(id, kilograms * crop.kilocalories)
                 let months = (crop.covered ? underGlass : open).map { $0 / 1_000 * bed * crop.thirst }
@@ -397,6 +398,8 @@ public enum Statistics {
                     let face = Fronts.face(of: house, among: objects, paths: paths, gate: PathsAndFences.gate(objects: objects, plot: plot))
                     share = Sunshine.turned(Fronts.offNoon(house, side: face.side, northAngleDeg: plot.northAngleDeg))
                     roofLoss = 1 - share
+                } else {
+                    share = Shade.generates(shaded)
                 }
                 sources.add(id, kw * weather.sunYear * share)
             case "micro-hydro":

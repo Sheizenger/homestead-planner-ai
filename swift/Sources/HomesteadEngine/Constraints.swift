@@ -541,6 +541,108 @@ public enum Constraints {
             severity: .info,
             message: "The byre stands away from the pasture, and has to be next to it."
         ),
+        // Manure is what spoils a shallow well. The US EPA keeps one 50 ft
+        // from a livestock yard, and most countries say as much or more.
+        Constraint(
+            id: "well-animal-separation",
+            kind: .separation,
+            subjectTypes: ["well"],
+            relatedTypes: ["goat-shelter", "goat-paddock", "poultry-coop", "rabbit-hutches", "pigsty", "cow-byre", "cow-pasture"],
+            minDistance: 15,
+            maxDistance: nil,
+            hard: false,
+            severity: .caution,
+            message: "Well is closer than 15 m to the animals: what they leave gets into the water."
+        ),
+        Constraint(
+            id: "compost-beds-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["compost"],
+            relatedTypes: ["raised-beds", "vertical-beds", "vegetable-area", "potato-area", "greenhouse", "berry-rows"],
+            minDistance: nil,
+            maxDistance: 10,
+            hard: false,
+            severity: .info,
+            message: "Compost is a long way from the beds, and every barrow of it goes there."
+        ),
+        Constraint(
+            id: "woodshed-stove-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["woodshed"],
+            relatedTypes: ["house", "house-l", "banya"],
+            minDistance: nil,
+            maxDistance: 12,
+            hard: false,
+            severity: .info,
+            message: "The woodshed is a long way from any stove, and it is walked to every winter day."
+        ),
+        Constraint(
+            id: "cellar-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["cellar"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 15,
+            hard: false,
+            severity: .info,
+            message: "The cellar is a long way from the kitchen."
+        ),
+        Constraint(
+            id: "vegetables-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["vegetable-area"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 30,
+            hard: false,
+            severity: .info,
+            message: "The vegetables are a long way from the house, and in summer they are seen to every day."
+        ),
+        Constraint(
+            id: "septic-house-separation",
+            kind: .separation,
+            subjectTypes: ["septic"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: 3,
+            maxDistance: nil,
+            hard: false,
+            severity: .caution,
+            message: "The septic tank is dug in right by the foundations. Most codes want 3 m or more between them."
+        ),
+        // Two in a hundred is the fall a 110 mm drain wants.
+        Constraint(
+            id: "septic-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["septic"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 25,
+            hard: false,
+            severity: .info,
+            message: "The septic tank is a long way from the house: a drain falls 2 cm a metre, and at the far end of a long one the tank sits deep."
+        ),
+        Constraint(
+            id: "well-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["well"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 25,
+            hard: false,
+            severity: .info,
+            message: "The well is a long way from the house, and every metre of its pipe is dug in below the frost."
+        ),
+        Constraint(
+            id: "banya-house-adjacency",
+            kind: .adjacency,
+            subjectTypes: ["banya"],
+            relatedTypes: ["house", "house-l"],
+            minDistance: nil,
+            maxDistance: 35,
+            hard: false,
+            severity: .info,
+            message: "The bathhouse is a long way from the house, and people come back from it in a towel."
+        ),
         Constraint(
             id: "pool-cultivation-separation",
             kind: .separation,
@@ -555,7 +657,9 @@ public enum Constraints {
     ]
 
     public static func all(for region: RegulatoryRegion, policy: SeparationPolicy = .corrected) -> [Constraint] {
-        policy == .frozen ? all(for: region) : all(for: region).map(\.withNewShelters).map(\.nearTheHouseItself) + correctedAdditions
+        policy == .frozen ? all(for: region) : all(for: region).map(\.withNewShelters).map(\.nearTheHouseItself)
+            // Russia has its own figure for that one.
+            + correctedAdditions.filter { region != .ruSanPiN || $0.id != "septic-house-separation" }
     }
 
     /// What one more thing would be tied to, on a plan with `placed` on it.

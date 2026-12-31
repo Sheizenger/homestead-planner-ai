@@ -110,6 +110,10 @@ extension Warning {
         case "warning.ripening":
             guard whole("percent") >= 10 else { return L("%@ will not ripen here: the summer is too short or the winter too hard. A greenhouse is surer.", name("itemType")) }
             return L("%@ seldom ripens here. Choose hardy, early sorts and count on about %lld%% of a full crop.", name("itemType"), whole("percent"))
+        case "warning.shade":
+            return L("%1$@: about %2$lld%% of it is in shadow at noon in spring and autumn, and gives less for it.", name("itemType"), whole("percent"))
+        case "warning.aboveWell":
+            return L("%1$@ is %2$@ m uphill of the well and near it: what soaks in there runs towards the water you drink.", name("itemType"), text("drop"))
         case "warning.hydroInfeasible":
             return L("The water here is too slow and too level for a turbine to make useful power.")
         case "warning.septicUphill":

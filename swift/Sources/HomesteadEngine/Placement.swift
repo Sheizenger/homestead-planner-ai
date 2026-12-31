@@ -131,6 +131,9 @@ public enum Placement {
         ["hay-meadow", "woodlot"],
     ]
 
+    private static let dailyBeds: Set<String> = ["raised-beds", "vertical-beds", "vegetable-area"]
+    private static let beds: Set<String> = ["raised-beds", "vertical-beds", "vegetable-area", "potato-area", "berry-rows", "greenhouse"]
+
     private static func tier(of typeId: String) -> Int {
         placementTiers.firstIndex { $0.contains(typeId) } ?? placementTiers.count
     }
@@ -192,7 +195,15 @@ public enum Placement {
             }
             sorted = (0...3).flatMap { now in sorted.filter { turn($0) == now } }
         }
-        if policy == .corrected { sorted = anchored(sorted) }
+        if policy == .corrected {
+            // What is weeded and picked every day comes before the animals and
+            // the fields, which can be further off and take the near ground.
+            if packing != .tight, let first = sorted.firstIndex(where: { tier(of: $0.typeId) >= 4 }) {
+                let daily = sorted[first...].filter { dailyBeds.contains($0.typeId) }
+                sorted = sorted[..<first] + daily + sorted[first...].filter { !dailyBeds.contains($0.typeId) }
+            }
+            sorted = anchored(sorted)
+        }
         // The bank is what the gazebo and the bathhouse are for, and there is
         // none of it left once the beds are down.
         if policy == .corrected, plot.waterfront != nil, let after = sorted.lastIndex(where: { ObjectLibrary.houseTypeIDs.contains($0.typeId) || $0.typeId == "garage" }) {
@@ -813,6 +824,12 @@ public enum Placement {
                 // Behind the house as a rule, but not in its shadow where
                 // there is a side of it the sun gets to.
                 score -= Shade.share(of: transform, behind: house, height: 6, sun: sun) * 14
+            }
+            // One garden, not five patches in five corners: one hose, one
+            // fence, one path.
+            if policy == .corrected, beds.contains(entry.id) {
+                let nearest = placed.lazy.filter { beds.contains($0.typeId) && !$0.isRoofMounted }.map { Constraints.separation(transform, $0.transform, policy) }.min()
+                if let nearest { score -= min(30, max(0, nearest - 4)) * 1.2 }
             }
             // By the water if there is any within a stroll of the house.
             if policy == .corrected, entry.id == "gazebo" || entry.id == "banya", let shore = WaterfrontModel.shoreline(of: plot),

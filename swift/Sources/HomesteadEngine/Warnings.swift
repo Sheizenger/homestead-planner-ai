@@ -121,6 +121,41 @@ public enum Warnings {
         }
     }
 
+    /// What wants the sun and stands behind something tall.
+    static func shadeWarnings(plot: Plot, objects: [PlanObject]) -> [Warning] {
+        let sun = Shade.Sun(plot)
+        return objects.compactMap { object in
+            let share = Shade.share(on: object, among: objects, sun: sun)
+            guard share > 0.3 else { return nil }
+            let percent = (share * 20).rounded() * 5
+            return Warning(
+                id: "warn-shade-\(object.id)", severity: share > 0.6 ? .caution : .info,
+                message: "\(ObjectLibrary[object.typeId]?.label ?? object.typeId): about \(Int(percent))% of it is in shadow at noon in spring and autumn.",
+                messageKey: "warning.shade", messageParams: ["itemType": .string(object.typeId), "percent": .number(percent)],
+                ruleId: "shade", objectIds: [object.id]
+            )
+        }
+    }
+
+    /// What soaks into the ground goes downhill, and so does the way to a well.
+    static func wellWarnings(plot: Plot, objects: [PlanObject]) -> [Warning] {
+        guard let elevation = plot.elevation, elevation.dropM > 0, let well = objects.first(where: { $0.typeId == "well" }) else { return [] }
+        let low = ElevationModel.elevation(on: plot, at: well.transform.center)
+        return objects.compactMap { object in
+            guard Self.soaking.contains(object.typeId), Constraints.separation(object.transform, well.transform, .corrected) < 30 else { return nil }
+            let above = ElevationModel.elevation(on: plot, at: object.transform.center) - low
+            guard above > 0.3 else { return nil }
+            let drop = NumberFormatting.toFixed(above, 1)
+            return Warning(
+                id: "warn-above-well-\(object.id)", severity: object.typeId == "septic" ? .caution : .info,
+                message: "\(ObjectLibrary[object.typeId]?.label ?? object.typeId) is \(drop) m uphill of the well and near it: what soaks in there runs towards the water you drink.",
+                messageKey: "warning.aboveWell", messageParams: ["itemType": .string(object.typeId), "drop": .string(drop)],
+                ruleId: "above-well", objectIds: [object.id, well.id]
+            )
+        }
+    }
+    static let soaking: Set<String> = ["septic", "compost", "goat-paddock", "cow-pasture", "goat-shelter", "poultry-coop", "pigsty", "cow-byre", "rabbit-hutches"]
+
     /// Something the brief asked for that is not on the plan, and the real
     /// reason: a dock is not missing because the plot is small.
     public static func unplaced(_ typeId: String, on plot: Plot) -> Warning {
@@ -158,7 +193,9 @@ public enum Warnings {
             warnings.append(household)
         }
         warnings.append(contentsOf: climateCropWarnings(climateZone: climateZone, crops: crops).filter { policy == .frozen || $0.id != "warn-climate-vineyard" })
-        if policy == .corrected { warnings.append(contentsOf: ripeningWarnings(plot: plot, objects: objects)) }
+        if policy == .corrected {
+            warnings += ripeningWarnings(plot: plot, objects: objects) + shadeWarnings(plot: plot, objects: objects) + wellWarnings(plot: plot, objects: objects)
+        }
         warnings.append(contentsOf: hydroFeasibilityWarnings(plot: plot, objects: objects))
         warnings.append(contentsOf: drainageWarnings(plot: plot, objects: objects))
 

@@ -1,6 +1,26 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%1$@ is %2$@ m uphill of the well and near it: what soaks in there runs towards the water you drink.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ на %2$@ м выше колодца и рядом с ним: всё, что там уходит в землю, стекает к питьевой воде."
+          }
+        }
+      }
+    },
+    "%1$@: about %2$lld%% of it is in shadow at noon in spring and autumn, and gives less for it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: весной и осенью в полдень в тени около %2$lld%%, и отдача от этого меньше."
+          }
+        }
+      }
+    },
     "%@ acres": {
       "extractionState": "manual",
       "localizations": {
@@ -1862,6 +1882,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Компост"
+          }
+        }
+      }
+    },
+    "Compost is a long way from the beds, and every barrow of it goes there.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Компост далеко от грядок, а каждая тачка едет именно туда."
           }
         }
       }
@@ -7895,6 +7925,16 @@
         }
       }
     },
+    "The bathhouse is a long way from the house, and people come back from it in a towel.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баня далеко от дома, а возвращаются из неё в полотенце."
+          }
+        }
+      }
+    },
     "The best of each figure is marked.": {
       "localizations": {
         "ru": {
@@ -7911,6 +7951,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Коровник стоит отдельно от пастбища, а должен быть рядом."
+          }
+        }
+      }
+    },
+    "The cellar is a long way from the kitchen.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Погреб далеко от кухни."
           }
         }
       }
@@ -8153,6 +8203,26 @@
         }
       }
     },
+    "The septic tank is a long way from the house: a drain falls 2 cm a metre, and at the far end of a long one the tank sits deep.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Септик далеко от дома: труба идёт с уклоном 2 см на метр, и в конце длинной трассы он окажется глубоко."
+          }
+        }
+      }
+    },
+    "The septic tank is dug in right by the foundations. Most codes want 3 m or more between them.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Септик вкопан у самого фундамента. Большинство норм требует от 3 м между ними."
+          }
+        }
+      }
+    },
     "The shape is exact, but the paper gives a local grid, not a place on the map. Drag it by the handle in the middle to where it lies.": {
       "localizations": {
         "ru": {
@@ -8205,6 +8275,16 @@
         }
       }
     },
+    "The vegetables are a long way from the house, and in summer they are seen to every day.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Огород далеко от дома, а летом им занимаются каждый день."
+          }
+        }
+      }
+    },
     "The water here is too slow and too level for a turbine to make useful power.": {
       "extractionState": "manual",
       "localizations": {
@@ -8216,12 +8296,32 @@
         }
       }
     },
+    "The well is a long way from the house, and every metre of its pipe is dug in below the frost.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колодец далеко от дома, а каждый метр трубы закапывают ниже промерзания."
+          }
+        }
+      }
+    },
     "The woodlot gives about %@ m³ of stacked firewood a year once it is grown, already off the price here.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Роща, когда вырастет, даёт около %@ складометра дров в год; в цене это уже учтено."
+          }
+        }
+      }
+    },
+    "The woodshed is a long way from any stove, and it is walked to every winter day.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дровник далеко от печи, а зимой к нему ходят каждый день."
           }
         }
       }
@@ -9104,6 +9204,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Колодец близко к компосту: стоки могут испортить воду."
+          }
+        }
+      }
+    },
+    "Well is closer than 15 m to the animals: what they leave gets into the water.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Колодец ближе 15 м к животным: их стоки попадают в воду."
           }
         }
       }
