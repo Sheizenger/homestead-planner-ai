@@ -85,6 +85,15 @@ xcodebuild \
     build
 
 [ -d "$APP_PATH" ] || fail "build reported success but $APP_PATH is missing"
+# Xcode lets a debugger into what it builds. What people get must not allow it,
+# and Apple does not notarise an app that does. The rest has to be there still.
+if [ "$CONFIGURATION" = Release ]; then
+    rights="$(codesign -d --entitlements - --xml "$APP_PATH" 2>/dev/null)"
+    [[ $rights != *get-task-allow* ]] || fail "the app is signed to let a debugger in"
+    for right in app-sandbox network.client files.user-selected.read-write; do
+        [[ $rights == *"com.apple.security.$right"* ]] || fail "the app is signed without $right"
+    done
+fi
 printf '\nbuilt: %s\n' "$APP_PATH"
 
 if [ "$DO_INSTALL" = 1 ]; then
