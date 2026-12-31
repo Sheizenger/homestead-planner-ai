@@ -5347,6 +5347,16 @@
         }
       }
     },
+    "Off the grid a boiler in the stove warms it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без электросети её греет водяной бак в печи."
+          }
+        }
+      }
+    },
     "Off the half-metre grid": {
       "localizations": {
         "ru": {

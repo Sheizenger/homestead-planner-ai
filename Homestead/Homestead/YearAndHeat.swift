@@ -105,7 +105,7 @@ struct HeatingCard: View {
             .font(.callout)
             Text(L("%@ of house need about %@ kWh of heat a year, and %@ kW on the coldest days.", Format.area(heat.floorAreaM2), Format.rough(heat.kilowattHours), Format.number(heat.peakKilowatts, digits: 1)))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
-            Text(L("Hot water takes %@ kWh more.", Format.rough(heat.waterKilowattHours)) + (heat.chosen.source == .wood ? " " + L("With a stove it is warmed by electricity.") : ""))
+            Text(L("Hot water takes %@ kWh more.", Format.rough(heat.waterKilowattHours)) + (heat.chosen.source != .wood ? "" : " " + (heat.isWaterElectric ? L("With a stove it is warmed by electricity.") : L("Off the grid a boiler in the stove warms it."))))
                 .font(.callout).fixedSize(horizontal: false, vertical: true)
             if heat.ownWood > 0.05 {
                 Text(L("The woodlot gives about %@ m³ of stacked firewood a year once it is grown, already off the price here.", Format.number(heat.ownWood, digits: 1)))

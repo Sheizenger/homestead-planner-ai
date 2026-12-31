@@ -46,6 +46,9 @@ public struct HeatFigures: Equatable, Sendable {
     }
 
     /// Kilowatt-hours of heat a year for the rooms, and for hot water.
+    /// Whether electricity heats the tank while something else heats the house.
+    public var isWaterElectric: Bool { chosen.source == .wood && chosen.taps.contains { $0 > 0 } }
+
     public let kilowattHours: Double
     public let waterKilowattHours: Double
     /// Electricity to cool the rooms where the summer calls for it, by months.
@@ -128,10 +131,10 @@ public enum Heating {
                 return option(amount: fuel / 9.3, fuel: fuel * price.gas, rooms: none, taps: none)
             // 1,900 kWh in a stacked cubic metre of dry birch, three quarters
             // of it kept. Nobody lights a stove in July to wash: the tank is
-            // an electric one.
+            // an electric one, unless that means running a generator for it.
             case .wood:
-                let stacked = heat / 0.75 / 1_900
-                return option(amount: stacked, fuel: max(0, stacked - ownWood) * price.wood, rooms: none, taps: taps)
+                let stacked = (heat / 0.75 + (plot.gridPower ? 0 : tap / 0.6)) / 1_900
+                return option(amount: stacked, fuel: max(0, stacked - ownWood) * price.wood, rooms: none, taps: plot.gridPower ? taps : none)
             case .heatPump:
                 let rooms = zip(monthly, gains).map(/), water = zip(taps, gains).map { $0 / $1 * 1.2 }
                 return option(amount: rooms.reduce(0, +) + water.reduce(0, +), rooms: rooms, taps: water)
@@ -141,7 +144,8 @@ public enum Heating {
         // American homes average 2,000 kWh a year on it, a fifth of their
         // electricity (EIA), over some 167 m² and 550 degree-days above 20 °C.
         let cooling = zip(warmth, Year.monthDays).map { max(0, $0 - 20) * $1 * area * 0.022 * (insulation == .thick ? 0.6 : 1) }
-        let wanted = source ?? usual(in: region)
+        // Where the power line does not come, the gas main seldom does.
+        let wanted = source ?? (plot.gridPower ? usual(in: region) : .wood)
         return HeatFigures(
             kilowattHours: heat, waterKilowattHours: tap, cooling: cooling, insulation: insulation, peakKilowatts: peak, floorAreaM2: area,
             ownWood: ownWood, options: options, chosen: options.first { $0.source == wanted }!

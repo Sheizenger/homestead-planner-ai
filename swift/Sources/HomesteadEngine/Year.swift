@@ -23,13 +23,22 @@ public enum Year {
     }
 
     /// Degree-days of heating: how far short of 20 °C the air falls, summed
-    /// over the days the heating is on. It goes on and off about 10 °C.
+    /// over the days the heating is on, which are those colder than 8 °C, the
+    /// limit of SP 131.13330.
+    /// Days are spread about the mean of their month by some four degrees, so
+    /// a month of twelve has its cold evenings and one of eight its warm days.
     public static func degreeDays(_ warmth: [Double]) -> Double {
         degreeDaysByMonth(warmth).reduce(0, +)
     }
 
     static func degreeDaysByMonth(_ warmth: [Double]) -> [Double] {
-        zip(warmth, monthDays).map { max(0, 20 - $0) * $1 * min(1, max(0, (12 - $0) / 4)) }
+        let spread = 4.0, limit = 8.0
+        return zip(warmth, monthDays).map { mean, days in
+            let z = (limit - mean) / spread
+            guard z > -3 else { return 0 }
+            let share = 0.5 * erfc(-z / 2.0.squareRoot()), density = exp(-z * z / 2) / (2 * .pi).squareRoot()
+            return ((20 - mean) * share + spread * density) * days
+        }
     }
 
     /// The temperature on one day of the year, between the middles of months.

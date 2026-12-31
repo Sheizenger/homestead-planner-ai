@@ -21,6 +21,8 @@ struct YearTests {
         // SP 131.13330 gives Moscow about 4,600-4,900 for its heating season.
         #expect((4_500...5_100).contains(Year.degreeDays(moscow)))
         #expect(Year.degreeDays(seville) < 900)
+        // A winter of ten degrees is not a summer: stoves are lit in Melbourne.
+        #expect((500...1_100).contains(Year.degreeDays([20, 20, 18, 15, 12, 10, 9, 10, 12, 14, 16, 18])))
         #expect(Year.degreeDays([25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25]) == 0)
     }
 

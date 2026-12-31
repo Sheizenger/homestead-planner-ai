@@ -142,7 +142,7 @@ public enum Utilities {
         let heat = statistics.heat
         if let heat, Heating.load(heat) > 0 { loads.append(.init(key: "heating", label: "Heating", kilowatts: Heating.load(heat))) }
         // A tank with a heater of two kilowatts, unless gas or a heat pump does it.
-        if let heat, [.wood, .electric].contains(heat.chosen.source) { loads.append(.init(key: "hot-water", label: "Hot water", kilowatts: 2)) }
+        if let heat, heat.chosen.source == .electric || heat.chosen.source == .wood && plot.gridPower { loads.append(.init(key: "hot-water", label: "Hot water", kilowatts: 2)) }
         if let heat, heat.cooling.reduce(0, +) > 100 { loads.append(.init(key: "cooling", label: "Air conditioning", kilowatts: max(1, heat.floorAreaM2 * 0.02))) }
         loads.sort { $0.kilowatts > $1.kilowatts }
         // The largest in full, and half of the others with it.
