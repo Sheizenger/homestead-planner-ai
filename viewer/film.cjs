@@ -43,10 +43,10 @@ const SHOTS = [
     at: (t) => ({ theta: 1.55 + t * 0.95, phi: 1.41 - t * 0.08, zoom: 1.75 - 0.75 * t, hour: 0.42 + t * 0.2 }),
   },
   {
-    name: 'forest', plan: 'forest', seconds: 4.5,
-    en: ['Wherever it is', 'A family plan in a clearing near Moscow'],
-    ru: ['Где бы он ни был', 'Семейный план на поляне в Подмосковье'],
-    at: (t) => ({ theta: 0.3 + t * 0.6, phi: 1.12, zoom: 1.35 - t * 0.35, hour: 0.5 + t * 0.35 }),
+    name: 'forest', plan: 'forest', seconds: 9, months: [0, 4, 7, 9],
+    en: ['All the year round', 'Near Moscow: snow and lit windows, blossom, harvest, autumn leaves'],
+    ru: ['Круглый год', 'Подмосковье: снег и свет в окнах, цветение, урожай, осенняя листва'],
+    at: (t) => ({ theta: 0.25 + t * 0.7, phi: 1.1, zoom: 0.92 - t * 0.14, hour: t < 0.25 ? 0.93 : 0.42 + t * 0.2 }),
   },
   {
     name: 'shape', plan: 'drawn', seconds: 7, outline: 0.36,
@@ -58,7 +58,7 @@ const SHOTS = [
     name: 'figures', plan: 'riverside', seconds: 5.5,
     en: ['And what it adds up to', 'Food, power, water, work, bills and the cost of building'],
     ru: ['И во что это сложится', 'Еда, свет, вода, труд, счета и цена стройки'],
-    tiles: [['64%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$177', 'of bills a year']],
+    tiles: [['64%', 'of the food'], ['121%', 'of the power'], ['19 h', 'of work a week'], ['$890', 'of bills a year']],
     at: (t) => ({ theta: 0.8 + t * 0.4, phi: 1.1, zoom: 1.05 + 0.1 * t, hour: 0.74 + t * 0.15 }),
   },
 ];
@@ -100,6 +100,8 @@ async function open(browser, shot) {
       if (early !== isBare) { homestead.setPlan(early ? bare : plan); isBare = early; }
       const style = shot.fences?.[Math.min(shot.fences.length - 1, Math.floor(now.at / shot.seconds * shot.fences.length))];
       if (style && style !== fence) { fence = style; homestead.setPlan({ ...plan, fences: plan.fences.map((f) => (f.type === 'perimeter' ? { ...f, style } : f)) }); }
+      const month = shot.months?.[Math.min(shot.months.length - 1, Math.floor(now.at / shot.seconds * shot.months.length))];
+      if (month !== undefined) homestead.setOptions({ month });
       const { probe } = homestead, { camera, controls, land, pieces, renderer, THREE } = probe;
       const ease = (x) => { const c = Math.min(1, Math.max(0, x)); return 1 - (1 - c) ** 3; };
       if (pose.hour !== undefined) homestead.setOptions({ hour: pose.hour });
@@ -187,8 +189,9 @@ function publish(shots, folder) {
   const list = path.join(folder, 'list.txt');
   fs.writeFileSync(list, shots.map((s) => `file '${path.join(folder, s.name + '.mp4')}'`).join('\n'));
   ffmpeg('-f', 'concat', '-safe', '0', '-i', list, '-c:v', 'libx264', '-crf', '28', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, 'homestead-demo.mp4'));
-  // GitHub plays no video that lies in the repository, but it does show this.
-  ffmpeg('-i', path.join(out, 'homestead-demo.mp4'), '-vf', 'fps=10,scale=640:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '45', '-compression_level', '6', '-loop', '0', '-an', path.join(out, 'homestead-demo.webp'));
+  // GitHub plays no video that lies in the repository, but it does show this,
+  // as long as it is under 10 MB.
+  ffmpeg('-i', path.join(out, 'homestead-demo.mp4'), '-vf', 'fps=10,scale=640:-2:flags=lanczos', '-c:v', 'libwebp', '-quality', '36', '-compression_level', '6', '-loop', '0', '-an', path.join(out, 'homestead-demo.webp'));
   for (const s of shots) {
     ffmpeg('-i', path.join(folder, s.name + '.mp4'), '-c:v', 'libx264', '-crf', '28', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(out, `${s.name}.mp4`));
     ffmpeg('-ss', String(s.seconds * 0.62), '-i', path.join(folder, s.name + '.mp4'), '-frames:v', '1', '-q:v', '3', path.join(out, `${s.name}.jpg`));

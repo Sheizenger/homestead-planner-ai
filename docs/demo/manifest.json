@@ -12,13 +12,13 @@
     "type": "video/mp4",
     "width": 1280,
     "height": 720,
-    "seconds": 51,
-    "bytes": 14667309
+    "seconds": 55.5,
+    "bytes": 14876597
   },
   "animation": {
     "file": "homestead-demo.webp",
     "type": "image/webp",
-    "bytes": 9644668
+    "bytes": 9285520
   },
   "poster": "poster.jpg",
   "chapters": [
@@ -36,7 +36,7 @@
       },
       "video": "plan.mp4",
       "poster": "plan.jpg",
-      "bytes": 1646592
+      "bytes": 1501116
     },
     {
       "id": "close",
@@ -52,7 +52,7 @@
       },
       "video": "close.mp4",
       "poster": "close.jpg",
-      "bytes": 1426120
+      "bytes": 1335717
     },
     {
       "id": "gates",
@@ -68,7 +68,7 @@
       },
       "video": "gates.mp4",
       "poster": "gates.jpg",
-      "bytes": 1388128
+      "bytes": 1261515
     },
     {
       "id": "under",
@@ -84,7 +84,7 @@
       },
       "video": "under.mp4",
       "poster": "under.jpg",
-      "bytes": 1542521
+      "bytes": 1399369
     },
     {
       "id": "hills",
@@ -100,27 +100,27 @@
       },
       "video": "hills.mp4",
       "poster": "hills.jpg",
-      "bytes": 3970229
+      "bytes": 3932794
     },
     {
       "id": "forest",
       "start": 34,
-      "seconds": 4.5,
+      "seconds": 9,
       "title": {
-        "en": "Wherever it is",
-        "ru": "Где бы он ни был"
+        "en": "All the year round",
+        "ru": "Круглый год"
       },
       "caption": {
-        "en": "A family plan in a clearing near Moscow",
-        "ru": "Семейный план на поляне в Подмосковье"
+        "en": "Near Moscow: snow and lit windows, blossom, harvest, autumn leaves",
+        "ru": "Подмосковье: снег и свет в окнах, цветение, урожай, осенняя листва"
       },
       "video": "forest.mp4",
       "poster": "forest.jpg",
-      "bytes": 2404451
+      "bytes": 3428008
     },
     {
       "id": "shape",
-      "start": 38.5,
+      "start": 43,
       "seconds": 7,
       "title": {
         "en": "Any shape of plot",
@@ -132,11 +132,11 @@
       },
       "video": "shape.mp4",
       "poster": "shape.jpg",
-      "bytes": 1033591
+      "bytes": 936727
     },
     {
       "id": "figures",
-      "start": 45.5,
+      "start": 50,
       "seconds": 5.5,
       "title": {
         "en": "And what it adds up to",
@@ -148,7 +148,7 @@
       },
       "video": "figures.mp4",
       "poster": "figures.jpg",
-      "bytes": 1198464
+      "bytes": 1032205
     }
   ]
 }

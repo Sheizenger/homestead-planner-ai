@@ -12,7 +12,7 @@ Say it in your own words.
 - The description is read whole: how big the plot is and what shape, the town, the river, who will live there, how large the house, the sauna and the beds should be, what not to build. What was understood is shown beside it as you type.
 - A plot without a house: with its gate, its paths and everything else.
 - Pull a thing by its corner to make it larger, move it with the arrow keys, and measure any distance with a tape.
-- Seasons: snow and lit windows, blossom, harvest, autumn leaves. Choose the month above the plan.
+- Seasons: snow and lit windows, blossom, harvest, autumn leaves. Choose the month at the foot of the plan.
 - A hay meadow and a woodlot for large plots, with the hay taken off the feed bill and the wood off the heating.
 - Power month by month: what the panels give in December, and how much of what you use is really your own.
 - Earlier versions of every plan, and a month to put back a deleted one.
