@@ -124,6 +124,7 @@ struct LandSheet: View {
                     // A block of the register has hundreds of plots in it.
                     if outlines.count > 12 {
                         TextField(L("Number of the plot"), text: $wanted, prompt: Text(outlines.first { $0.name != nil }?.name ?? ""))
+                            .accessibilityIdentifier("plot-number")
                             .onSubmit {
                                 let whole = outlines.firstIndex { $0.name == wanted || $0.name?.hasSuffix(":" + wanted) == true }
                                 if !wanted.isEmpty, let i = whole ?? outlines.firstIndex(where: { $0.name?.contains(wanted) == true }) { editor.take(i) }
@@ -134,6 +135,16 @@ struct LandSheet: View {
                             Text([outlines[i].name, Format.acreage(outlines[i].area)].compactMap { $0 }.joined(separator: " · ")).tag(i)
                         }
                     }
+                }
+                if let address = editor.address {
+                    LabeledContent(L("Address")) { Text(address).multilineTextAlignment(.trailing).textSelection(.enabled) }
+                    HStack {
+                        Button(L("Take it to its address"), systemImage: "mappin.and.ellipse") { Task { await editor.goToAddress() } }
+                            .disabled(editor.isSearching)
+                            .help(L("Asks OpenStreetMap where that is and puts the plot there on the map"))
+                        if editor.isSearching { ProgressView().controlSize(.small) }
+                    }
+                    if editor.ground == .paper { outcome }
                 }
                 if editor.isAdrift {
                     Label(L("The shape is exact, but the paper gives a local grid, not a place on the map. Drag it by the handle in the middle to where it lies."), systemImage: "hand.draw")
@@ -170,6 +181,11 @@ struct LandSheet: View {
                 .disabled(editor.isSearching || text.allSatisfy(\.isWhitespace))
             if editor.isSearching { ProgressView().controlSize(.small) }
         }
+        outcome
+    }
+
+    /// Why a place wasn’t found.
+    @ViewBuilder private var outcome: some View {
         switch editor.trouble {
         case .noSuchPlace: trouble(L("Nothing was found by that. Try the coordinates, or the name of the nearest village, and move the plot from there."))
         case .silentPage: trouble(L("That page doesn’t say where the plot is. Copy the coordinates or the address from it instead."))

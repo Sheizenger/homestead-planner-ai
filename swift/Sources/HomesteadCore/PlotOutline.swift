@@ -9,6 +9,8 @@ public struct PlotOutline: Equatable, Sendable {
     /// nobody says where on Earth it lies.
     public var corners: [Point]
     public var origin: Coordinate?
+    /// Where the paper says it is, in words: the region first, the house last.
+    public var address: String?
 
     public var area: Double { Polygon.area(corners) }
 
@@ -138,6 +140,8 @@ public struct PlotOutline: Equatable, Sendable {
         var plots: [PlotOutline] = [], found: [PlotOutline] = [], isPlot = false, isPart = false, isAbout = false, isContour = false
         // Of the plot, and of one of several pieces with a number of its own.
         var name: String?, piece: String?
+        // Its address, a part at a time, and what kind of a part the next is.
+        var address: [String] = [], isAddress = false, isRegion = false, kind = "", first = 0
         // The ring being read, x east and y north, and those before it in the
         // same piece; or a walk in degrees.
         var ring: [Point] = [], rings: [[Point]] = [], walked: [Coordinate] = [], x: Double?
@@ -163,9 +167,22 @@ public struct PlotOutline: Equatable, Sendable {
         scan(data) { tag, attributes, text in
             func value(_ key: String) -> String? { attribute(key, in: attributes()) }
             switch tag {
-            case "land_record": (isPlot, name, piece) = (true, nil, nil)
+            case "land_record": (isPlot, name, piece, address, first) = (true, nil, nil, [], plots.count)
             case "parcel": (isPlot, name, piece) = (true, value("cadastralnumber"), nil)
-            case "/land_record", "/parcel": finish(); (isPlot, name, piece) = (false, nil, nil)
+            case "/land_record", "/parcel":
+                finish()
+                if !address.isEmpty { for i in first..<plots.count { plots[i].address = address.joined(separator: ", ") } }
+                (isPlot, name, piece, address, first) = (false, nil, nil, [], plots.count)
+            case "address_fias": isAddress = isPlot && address.isEmpty
+            case "/address_fias": isAddress = false
+            case "region": isRegion = true
+            case "/region": isRegion = false
+            case "value" where isAddress && isRegion: address.append(word(text()))
+            case "type_district", "type_city", "type_locality", "type_street", "type_level1": kind = word(text())
+            case "name_district", "name_city", "name_locality", "name_street", "name_level1":
+                let it = word(text())
+                if isAddress, !it.isEmpty { address.append(tag == "name_level1" ? it : ["р-н", "район"].contains(kind) ? it + " район" : [kind.count < 3 && !kind.isEmpty ? kind + "." : kind, it].filter { !$0.isEmpty }.joined(separator: " ")) }
+                kind = ""
             case "common_data": isAbout = true
             case "/common_data": isAbout = false
             case "contour": (isContour, piece) = (true, nil)
@@ -176,10 +193,10 @@ public struct PlotOutline: Equatable, Sendable {
             case "/object_parts", "/subparcels": close(); isPart = false
             case "cad_number":
                 // Others in there are what the plot was made of, or stands on it.
-                let number = text().trimmingCharacters(in: .whitespacesAndNewlines)
+                let number = word(text())
                 if isAbout { name = number } else if isContour, !number.isEmpty { piece = number }
             case "/entity_spatial", "/entityspatial": finish()
-            case "nationalcadastralreference": found.indices.last.map { found[$0].name = text().trimmingCharacters(in: .whitespacesAndNewlines) }
+            case "nationalcadastralreference": found.indices.last.map { found[$0].name = word(text()) }
             case "spatial_element", "/spatial_element": close()
             case "x": x = number(text())
             case "y", "_y": if let n = x, let e = number(text()) { add(n, e); x = nil }
@@ -205,7 +222,9 @@ public struct PlotOutline: Equatable, Sendable {
         return plots.isEmpty ? found : plots
     }
 
-    private static func number(_ text: String) -> Double? { Double(text.trimmingCharacters(in: .whitespacesAndNewlines).replacing(",", with: ".")) }
+    private static func word(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private static func number(_ text: String) -> Double? { Double(word(text).replacing(",", with: ".")) }
 
     private static func attribute(_ key: String, in text: String) -> String? {
         guard let start = text.range(of: "(^|\\s)\(key)\\s*=\\s*[\"']", options: [.regularExpression, .caseInsensitive]) else { return nil }

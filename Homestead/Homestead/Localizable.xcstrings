@@ -412,6 +412,16 @@
         }
       }
     },
+    "Address": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адрес"
+          }
+        }
+      }
+    },
     "Add…": {
       "extractionState": "manual",
       "localizations": {
@@ -698,6 +708,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Как сейчас"
+          }
+        }
+      }
+    },
+    "Asks OpenStreetMap where that is and puts the plot there on the map": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спросит у OpenStreetMap, где это, и поставит участок туда на карте"
           }
         }
       }
@@ -6682,6 +6702,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Обратите внимание"
+          }
+        }
+      }
+    },
+    "Take it to its address": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перенести к адресу"
           }
         }
       }

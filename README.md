@@ -84,9 +84,10 @@ New Jersey, Maine, Ohio, Wisconsin, North Dakota and Florida.
 
 Everywhere else the outline can come from a file: an extract from the Russian
 land register or its plan of a block, in XML or the ZIP it came in, GeoJSON,
-KML, KMZ, GPX, GML, or rows of coordinates. A paper
-that gives a local grid has the shape right and says nothing of the place;
-drag the outline to where it lies.
+KML, KMZ, GPX, GML, or rows of coordinates. A paper that gives a local grid has
+the shape right and says nothing of the place. Where it names an address, one
+button takes the outline to it, to the house or to the village; drag it the
+rest of the way.
 
 ## Licence
 

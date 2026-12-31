@@ -81,6 +81,7 @@ public final class LandEditor {
 
     public func clear() {
         remember()
+        isAdrift = false
         drawing = PlotDrawing()
         isClosed = false
     }
@@ -164,6 +165,7 @@ public final class LandEditor {
     /// An oblong to pull into shape.
     public func start() {
         remember()
+        isAdrift = false
         drawing = .rectangle(area: usualArea, about: Point(x: 0, y: 0))
         isClosed = true
         sights += 1
@@ -245,6 +247,28 @@ public final class LandEditor {
         }
         isClosed = true
         sights += 1
+    }
+
+    /// Where the paper says the plot is, while nobody has put it there yet.
+    public var address: String? {
+        guard isClosed, ground == .paper || isAdrift, outlines.indices.contains(outline), outlines[outline].origin == nil else { return nil }
+        return outlines[outline].address
+    }
+
+    /// Takes the plot to its address: to the village, mostly, and from there it
+    /// is moved by hand.
+    public func goToAddress() async {
+        guard !isSearching, let address else { return }
+        isSearching = true
+        trouble = nil
+        defer { isSearching = false }
+        guard let hit = await service.search(address) else {
+            let isOffline = await service.isOffline()
+            return trouble = isOffline ? .offline : .noSuchPlace
+        }
+        guard isClosed else { return }
+        put(at: hit.place)
+        isAdrift = true
     }
 
     private var middle: Coordinate? { Rect(bounding: drawing.corners).flatMap { coordinate(of: Point(x: $0.midX, y: $0.midY)) } }

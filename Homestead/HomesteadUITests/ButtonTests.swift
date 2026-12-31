@@ -126,6 +126,31 @@ final class ButtonTests: XCTestCase {
         waitForPlan()
     }
 
+    /// A block of the land register, and one plot found in it by its number.
+    func testAPlotOutOfAFile() {
+        open("family", "-sheet", "paper")
+        let sheet = app.sheets.firstMatch
+        XCTAssert(sheet.waitForExistence(timeout: 30))
+        sheet.buttons["Open a file with the corners…"].firstMatch.click()
+        Thread.sleep(forTimeInterval: 3)
+        app.typeKey("g", modifierFlags: [.command, .shift])
+        Thread.sleep(forTimeInterval: 2)
+        app.typeText(URL(filePath: #filePath).deletingLastPathComponent().appending(path: "Block.xml").path + "\n")
+        Thread.sleep(forTimeInterval: 2)
+        app.typeKey(.return, modifierFlags: [])
+        let number = app.textFields["plot-number"].firstMatch
+        XCTAssert(number.waitForExistence(timeout: 20), "the file was not read")
+        number.click()
+        number.typeText("46\n")
+        // 26 by 40 metres, and no other is.
+        let area = app.textFields.matching(NSPredicate(format: "value == '11194'")).firstMatch
+        XCTAssert(area.waitForExistence(timeout: 10), "another plot was taken")
+        XCTAssert(app.staticTexts["Московская область, Одинцовский район, д. Липки, ул. Лесная, 7"].firstMatch.exists)
+        app.buttons["Use this plot"].firstMatch.click()
+        XCTAssert(sheet.waitForNonExistence(timeout: 20))
+        waitForPlan()
+    }
+
     func testThePanelsAndTheWindows() {
         open("family")
         waitForPlan()

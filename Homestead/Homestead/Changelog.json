@@ -1,6 +1,17 @@
 {
   "releases": [
     {
+      "version": "1.4.0",
+      "date": "2026-12-31",
+      "title": { "en": "From the paper to its place on the map", "ru": "Из выписки прямо на своё место" },
+      "added": [
+        { "en": "An extract from the Russian land register shows the plot’s address, and one button takes the plot there on the map: to the house where the map knows it, or to the village or the district.", "ru": "Из выписки ЕГРН показан адрес участка, и одна кнопка переносит его туда на карте: к самому дому, если карта его знает, или к селу или району." }
+      ],
+      "fixed": [
+        { "en": "Starting the outline over took away the drawing and left the note about the paper’s grid.", "ru": "Кнопка «Начать заново» убирала контур, но оставляла подсказку о местной сетке координат." }
+      ]
+    },
+    {
       "version": "1.3.1",
       "date": "2026-12-30",
       "title": { "en": "Files from the Russian land register, checked against real ones", "ru": "Файлы ЕГРН, сверенные с настоящими" },

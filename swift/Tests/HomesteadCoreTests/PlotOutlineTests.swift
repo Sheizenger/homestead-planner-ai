@@ -66,6 +66,45 @@ import Foundation
         for (o, area) in zip(found, [1_200.0, 750, 600]) { #expect(abs(o.area - area) < 0.5, "\(o.name ?? "") \(o.area)") }
     }
 
+    /// The same block the buttons are tried on.
+    private static let block = try! Data(contentsOf: URL(filePath: #filePath).appending(path: "../../../../Homestead/HomesteadUITests/Block.xml").standardizedFileURL)
+
+    @Test @MainActor func aPlotKnowsItsAddressUntilItIsThere() throws {
+        let e = LandEditor(ground: .paper, service: LandService { _ in nil })
+        e.read(Self.block)
+        #expect(e.outlines.count == 14)
+        let i = try #require(e.outlines.firstIndex { $0.name == "50:20:0010203:46" })
+        e.take(i)
+        #expect(abs(e.drawing.area - 1_040) < 0.5)
+        #expect(e.address == "Московская область, Одинцовский район, д. Липки, ул. Лесная, 7")
+        #expect(Listing.addresses(in: e.address!).last == "Московская область, Липки")
+        // Put somewhere by hand, there is nothing left to look for.
+        e.put(at: Coordinate(latitude: 55.7, longitude: 37))
+        #expect(e.address == nil)
+        #expect(!e.isAdrift)
+        // On the map already, it lies about where it was looked for.
+        e.take(i)
+        #expect(e.isAdrift && e.address != nil)
+        e.clear()
+        #expect(!e.isAdrift && e.address == nil)
+        #expect(PlotOutline.read(Self.sent).allSatisfy { $0.address == nil })
+    }
+
+    /// Asks the real map, only when told a file: `EXTRACT=file swift test
+    /// --filter goesToItsAddress`.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["EXTRACT"] != nil))
+    @MainActor func goesToItsAddress() async throws {
+        let e = LandEditor(ground: .paper, service: LandService { _ in nil })
+        e.read(try Data(contentsOf: URL(filePath: ProcessInfo.processInfo.environment["EXTRACT"]!)))
+        var seen = Set<String>()
+        for i in e.outlines.indices where seen.count < 3 && seen.insert(e.outlines[i].address ?? "").inserted {
+            e.change(to: .paper)
+            e.take(i)
+            await e.goToAddress()
+            print(e.outlines[i].name ?? "-", e.outlines[i].address ?? "-", "→", e.origin as Any, e.isAdrift, e.trouble as Any, e.drawing.area)
+        }
+    }
+
     @Test func aBrokenArchiveIsNoWorseThanAnEmptyOne() {
         let whole = [UInt8](Self.sent)
         for n in stride(from: 0, to: whole.count, by: 7) { _ = PlotOutline.read(Data(whole[..<n])) }

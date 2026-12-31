@@ -3,6 +3,18 @@
 Made from `Homestead/Homestead/Changelog.json` by `scripts/release.py`; the app
 shows the same under Help. Versions follow [semver](https://semver.org).
 
+## 1.4.0 — 2026-12-31
+
+From the paper to its place on the map.
+
+### Added
+
+- An extract from the Russian land register shows the plot’s address, and one button takes the plot there on the map: to the house where the map knows it, or to the village or the district.
+
+### Fixed
+
+- Starting the outline over took away the drawing and left the note about the paper’s grid.
+
 ## 1.3.1 — 2026-12-30
 
 Files from the Russian land register, checked against real ones.

@@ -52,7 +52,8 @@ country gets the general set.
 - The boundary comes from a land register where one answers without a key:
   `LandRegister`. The Russian one does not, and Poland's could not be tried.
   An extract gives a local grid, whose place on the Earth is not worked out:
-  the shape is exact, and the user drags it to where it lies.
+  the shape is exact, its address takes it as far as the house or the village,
+  and the user drags it the rest of the way.
 
 ## Deferred
 
