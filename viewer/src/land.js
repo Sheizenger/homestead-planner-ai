@@ -6,6 +6,7 @@
 // wrong.
 
 import * as THREE from 'three';
+import { field, ice, riverIce, snow, turf } from './seasons.js';
 import { between, dice, layered, normalTexture, texture, tileOf } from './kit.js';
 import { plants, rocks, tufts, dots } from './plants.js';
 import { openGround } from './underground.js';
@@ -376,13 +377,15 @@ export class Land {
 
   ground(climate) {
     const widest = this.region ? Math.max(3, this.region.span / 340) : Infinity;
+    // The far bank is looked at as closely as the near one.
+    const most = (out) => (this.water && !this.region ? (out < 45 ? 1.4 : out < 160 ? 2.8 : Infinity) : widest);
     const lines = (a, b, from, to, fine) => {
       const list = [];
       for (let x = a; x <= b + 1e-6; x += fine) list.push(x);
       let step = fine;
-      for (let x = b; x < to;) { step = Math.min(widest, step * 1.22); x = Math.min(x + step, to); list.push(x); }
+      for (let x = b; x < to;) { step = Math.min(most(x - b), step * 1.22); x = Math.min(x + step, to); list.push(x); }
       step = fine;
-      for (let x = a; x > from;) { step = Math.min(widest, step * 1.22); x = Math.max(x - step, from); list.unshift(x); }
+      for (let x = a; x > from;) { step = Math.min(most(a - x), step * 1.22); x = Math.max(x - step, from); list.unshift(x); }
       return list;
     };
     const reach = this.size * 2.4 + 170, all = this.region, fine = clamp(this.size / 170, 0.35, 0.9), pad = 14;
@@ -443,7 +446,7 @@ export class Land {
       const own = (p) => inside(this.plan.boundary, p.x, p.z) === yard;
       const part = new THREE.Group();
       part.name = yard ? 'yard' : 'meadow';
-      part.add(tufts(grass.filter(own), { cast: false }), dots(flowers.filter(own)));
+      part.add(tufts(grass.filter(own), { cast: false }), dots(flowers.filter(own), 'flower'));
       group.add(part);
     }
     if (this.water && !this.region) {
@@ -527,6 +530,7 @@ function groundMaterial(cover, pools, climate, region) {
     uniforms[name + 'N'] = { value: normalTexture(name) };
   }
   uniforms.asphalt = { value: texture('asphalt') };
+  Object.assign(uniforms, { snow, turf, field });
   material.userData.uniforms = uniforms;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
@@ -538,7 +542,7 @@ function groundMaterial(cover, pools, climate, region) {
         varying float vShore; varying vec3 vPlace;
         uniform mediump sampler2DArray cover, region;
         uniform sampler2D grass, grassN, gravel, gravelN, soil, soilN, cobble, cobbleN, asphalt;
-        uniform vec3 coverFrame, lawn; uniform vec4 pools[4]; uniform float poolTurn[4]; uniform int openCount; uniform vec2 openShape[24]; uniform float regionOn; uniform vec3 regionFrame;
+        uniform vec3 coverFrame, lawn, turf, field; uniform float snow; uniform vec4 pools[4]; uniform float poolTurn[4]; uniform int openCount; uniform vec2 openShape[24]; uniform float regionOn; uniform vec3 regionFrame;
         vec3 bumped; ${NOISE}`)
       .replace('#include <map_fragment>', `
         vec2 g = vPlace.xz;
@@ -574,7 +578,15 @@ function groundMaterial(cover, pools, climate, region) {
         // Beyond the fence: rough pasture, in patches of different growth.
         float patches = smoothstep(.35, .7, fbm(g * .022 + 5.));
         vec3 meadow = lawn * mix(vec3(.74, .80, .62), vec3(1.12, .98, .72), patches);
-        vec3 col = mix(meadow, lawn, B.b) * mix(.62, 1.12, clamp(lum, 0., 1.4));
+        // Clover, sorrel and dry grass come up in drifts of their own.
+        float drifts = fbm(g * .05 + 40.), seed = fbm(g * .11 + 90.);
+        meadow = mix(meadow, lawn * vec3(1.32, 1.12, .72), smoothstep(.52, .72, drifts) * .75);
+        meadow = mix(meadow, lawn * vec3(.60, .86, .58), smoothstep(.56, .74, seed) * .7);
+        // Inside the fence it is mown, up and down, and clover gets in anyway.
+        float swath = sin((g.x * .94 + g.y * .34) * 3.6 + noise2(g * .3) * 1.2);
+        vec3 mown = lawn * (1. + .045 * smoothstep(-.35, .35, swath) * smoothstep(120., 40., length(vViewPosition)));
+        mown = mix(mown, lawn * vec3(.76, .95, .74), smoothstep(.56, .70, fbm(g * .23 + 17.)) * .6);
+        vec3 col = mix(meadow, mown, B.b) * turf * mix(.62, 1.12, clamp(lum, 0., 1.4));
         col *= mix(vec3(.86, .92, .84), vec3(1.1, 1.06, .96), broad) * mix(.93, 1.06, mid);
         vec3 n = mix(texture2D(grassN, gu).xyz, vec3(.5,.5,1.), .35);
 
@@ -598,7 +610,7 @@ function groundMaterial(cover, pools, climate, region) {
         n = mix(n, texture2D(soilN, su).xyz, max(s, worn));
 
         float straw = smoothstep(.3, .7, texture(cover, vec3(at, 2.)).g * painted);
-        col = mix(col, vec3(.60, .43, .17) * mix(.75, 1.1, mid), straw);
+        col = mix(col, vec3(.60, .43, .17) * field * mix(.75, 1.1, mid), straw);
 
         vec2 pu = g / ${tileOf('gravel').toFixed(2)};
         float p = smoothstep(.3, .62, A.r + (noise2(g * 6.) - .5) * .25);
@@ -609,7 +621,15 @@ function groundMaterial(cover, pools, climate, region) {
         col = mix(col, texture2D(cobble, ku).rgb * vec3(1.42, 1.36, 1.26), k);
         n = mix(n, texture2D(cobbleN, ku).xyz, k);
         float lane = smoothstep(.35, .6, B.r + (noise2(g * 3.) - .5) * .2) * smoothstep(-1.2, -3., vShore);
-        col = mix(col, texture2D(asphalt, g / ${tileOf('asphalt').toFixed(2)}).rgb * vec3(.40, .39, .38), lane);
+        // The verge is gravel thrown off the road, and thins out into the grass.
+        float verge = smoothstep(.02, .22, B.r * (.5 + noise2(g * 1.7))) * smoothstep(-1.2, -3., vShore) * (1. - lane) * (1. - k);
+        col = mix(col, texture2D(gravel, pu).rgb * vec3(.62, .55, .44), verge * .8);
+        // Old asphalt: patched, darker where the wheels run dry, dusty at the edges.
+        float mend = step(.66, noise2(floor(g * .33 + noise2(g * .2) * .6) + 3.)) * .10;
+        vec3 road = texture2D(asphalt, g / ${tileOf('asphalt').toFixed(2)}).rgb * vec3(.40, .39, .38) * (mix(.82, 1.14, fbm(g * .16 + 60.)) - mend);
+        float crack = smoothstep(.045, .0, abs(fbm(g * .9 + 11.) - .5)) * smoothstep(.5, .62, fbm(g * .12 + 5.));
+        road = mix(road * (1. - crack * .35), vec3(.42, .37, .29), .35 * (1. - smoothstep(.55, .95, B.r)));
+        col = mix(col, road, lane);
 
         if (regionOn > .5) {
           col = mix(col, texture2D(gravel, pu).rgb * vec3(.74, .64, .48), smoothstep(.3, .6, F.g));
@@ -618,10 +638,21 @@ function groundMaterial(cover, pools, climate, region) {
         }
 
         // Sand at the waterline, mud under it.
-        float beach = smoothstep(-1.9, -.5, vShore + (mid - .5) * 1.4);
+        float beach = smoothstep(-1.5, -1.05, vShore + (noise2(g * .3) - .5) * .8 + (noise2(g * 2.3) - .5) * .25);
         col = mix(col, vec3(.55, .47, .34) * mix(.85, 1.1, mid), beach);
         col = mix(col, vec3(.20, .22, .17), smoothstep(-.1, 2.2, vShore));
-        col *= 1. - .55 * texture(cover, vec3((g - coverFrame.xy) * coverFrame.z, 2.)).r * painted;
+        if (snow > 0.) {
+          // Deep on the grass, trodden on the paths, ploughed off the road, and
+          // blown clear of the walls.
+          float used = max(max(p, k) * .85, max(lane, smoothstep(.3, .6, F.r)) * 1.05);
+          float ragged = noise2(g * 1.9) * .6 + noise2(g * 6.3) * .4;
+          float lies = smoothstep(0., .28, snow * 1.28 - broad * .3 - ragged * .55 - used * (.55 + .5 * ragged) + .08 * (1. - B.b) - .25 * worn);
+          lies *= 1. - smoothstep(-.35, .15, vShore + (mid - .5) * .5);
+          vec3 fallen = vec3(.86, .89, .93) * mix(.97, 1.03, mid) * mix(1., .93, used);
+          col = mix(col, fallen, lies);
+          n = mix(n, vec3(.5 + (noise2(g * .8) - .5) * .05, .5 + (noise2(g.yx * .8 + 9.) - .5) * .05, 1.), lies * .85);
+        }
+        col *= 1. - .55 * texture(cover, vec3((g - coverFrame.xy) * coverFrame.z, 2.)).r * painted * (1. - snow * .45);
         bumped = n * 2. - 1.;
         diffuseColor.rgb = col;`)
       .replace('#include <normal_fragment_maps>', `
@@ -663,7 +694,7 @@ export function waterMaterial(uniforms, [shallow, deep], flow, { still = false }
   });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
-      ripple: { value: rippleTexture() }, clock: uniforms.clock, flow: { value: new THREE.Vector2(...flow) },
+      ripple: { value: rippleTexture() }, clock: uniforms.clock, ice: still || !Math.hypot(...flow) ? ice : riverIce, snow, flow: { value: new THREE.Vector2(...flow) },
       shallow: { value: new THREE.Color(shallow) }, deep: { value: new THREE.Color(deep) },
     });
     shader.vertexShader = shader.vertexShader
@@ -671,7 +702,7 @@ export function waterMaterial(uniforms, [shallow, deep], flow, { still = false }
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n vShore = ${still ? '2.0' : 'shore'}; vPlace = (modelMatrix * vec4(position, 1.)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-        varying float vShore; varying vec3 vPlace; uniform sampler2D ripple; uniform float clock; uniform vec2 flow; uniform vec3 shallow, deep; ${NOISE}`)
+        varying float vShore; varying vec3 vPlace; uniform sampler2D ripple; uniform float clock, ice, snow; uniform vec2 flow; float frozen = 0.; uniform vec3 shallow, deep; ${NOISE}`)
       .replace('#include <map_fragment>', `
         float d = smoothstep(0., ${still ? '1.' : '5.'}, vShore);
         diffuseColor.rgb = mix(shallow, deep, d);
@@ -680,10 +711,18 @@ export function waterMaterial(uniforms, [shallow, deep], flow, { still = false }
         float lap = vShore + (noise2(vPlace.xz * 1.3 + clock * .25) - .5) * .7 + sin(clock * .8) * .06;
         float foam = smoothstep(.02, .16, lap) * smoothstep(.55, .2, lap);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93, .97, .96), foam * .55);
-        diffuseColor.a = max(diffuseColor.a, foam * .6);`}`)
+        diffuseColor.a = max(diffuseColor.a, foam * .6);`}
+        // It freezes from the bank out, and the snow drifts over it.
+        frozen = smoothstep(0., .25, ice * 1.3 - ${still ? '.0' : 'smoothstep(1., 9., vShore) * .55'} - fbm(vPlace.xz * .35) * .4);
+        float swept = smoothstep(.42, .62, fbm(vPlace.xz * vec2(.22, .5) + 8.)) * snow;
+        float veins = smoothstep(.03, 0., abs(noise2(vPlace.xz * .55) - .5)) * .5;
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.50, .66, .72) + veins * .2, vec3(.78, .84, .90), swept), frozen);
+        diffuseColor.a = mix(diffuseColor.a, .97, frozen);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .45, frozen);')
       .replace('#include <normal_fragment_maps>', `
         vec2 w = vPlace.xz;
         vec2 slope = (texture2D(ripple, w * ${still ? '.21' : '.085'} - flow * clock * .085).xy + texture2D(ripple, w.yx * ${still ? '.33' : '.17'} + vec2(clock * .012, clock * -.009) - flow.yx * clock * .1).xy - 1.) * ${still ? '.16' : '.24'};
+        slope *= 1. - frozen * .96;
         normal = normalize((viewMatrix * vec4(slope.x, 1., slope.y, 0.)).xyz);`);
   };
   material.customProgramCacheKey = () => (still ? 'pool' : 'water');

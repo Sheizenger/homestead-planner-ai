@@ -3,7 +3,8 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Build, attachWaiting, dice, between, surface, whenTexturesReady } from './kit.js';
+import { Build, attachWaiting, dice, between, lightUp, surface, whenTexturesReady } from './kit.js';
+import { harvestMonth, setSeason, snow } from './seasons.js';
 import { Land, edgeDistance, footprint, inside } from './land.js';
 import { bales, buildObject, car, solarOnRoof, tractor } from './objects.js';
 import { KINDS, Underground, glassy } from './underground.js';
@@ -24,7 +25,7 @@ const state = {
   plan: null, selected: null, hovered: null, warned: new Set(), names: false, editable: true, top: false,
   // The ground taken off: how far, which services show, and which is picked.
   under: false, share: 1, service: null, hiddenKinds: new Set(),
-  incoming: { w: 3, d: 3 }, perMetre: 1, controls: true, hour: 0.62, month: 5, strings: {
+  incoming: { w: 3, d: 3 }, perMetre: 1, controls: true, hour: 0.62, month: null, strings: {
     north: 'North up', fit: 'Fit the plot', top: 'From above', names: 'Names', months: null, locked: 'Locked', drag: 'Drag to move',
     under: 'Under the ground', cut: 'Section', stretch: 'Depth is drawn ×3', frost: 'Freezes to here', noFrost: 'The ground hardly freezes here',
     frozen: 'So cold that the ground may never thaw: pipes need their own calculation', deep: 'deep', pumped: 'needs a pump: too far to run downhill', m: 'm', m2: 'm²', mm: 'mm',
@@ -309,10 +310,16 @@ function placeMarks() {
 function relight() {
   const plan = state.plan;
   const latitude = plan?.latitude ?? LATITUDE[plan?.climate] ?? 48;
-  const [rise, set] = daylight(state.month, latitude);
-  const hour = rise + 0.35 + (set - rise - 0.7) * state.hour;
-  const position = sunPosition(hour, state.month, latitude);
-  const to = sunDirection(position, plan?.northDeg ?? 0), look = light(position.altitude);
+  // Until somebody picks a month it is harvest, whenever that is there.
+  const month = state.month ?? harvestMonth(plan?.warmth);
+  $('month').value = month;
+  setSeason(plan?.warmth, month);
+  const [rise, set] = daylight(month, latitude);
+  const hour = rise + 0.35 + (set - rise + 0.25) * state.hour;
+  const position = sunPosition(hour, month, latitude), look = light(position.altitude, snow.value);
+  // Shadows of a sun that has gone are nobody's: at dusk they stay long and fade.
+  const to = sunDirection({ ...position, altitude: Math.max(position.altitude, 0.05) }, plan?.northDeg ?? 0);
+  lightUp(look.dusk);
   sun.color.copy(look.sun); sun.intensity = look.power;
   const size = land ? Math.hypot(land.w, land.d) / 2 + 10 : 50;
   sun.position.copy(to).multiplyScalar(size * 2.2); sun.target.position.set(0, 0, 0);
@@ -327,14 +334,14 @@ function relight() {
   }
   // The sky's own light changes slowly, and is dear to work out: by the degree
   // is enough while the hour is being dragged.
-  const lit = [Math.round(position.altitude * 57.3), Math.round(Math.atan2(to.x, to.z) * 57.3 / 4)].join();
+  const lit = [Math.round(position.altitude * 57.3), Math.round(snow.value * 8), Math.round(Math.atan2(to.x, to.z) * 57.3 / 4)].join();
   if (lit !== litBy) {
     litBy = lit;
     environment?.dispose();
     environment = pmrem.fromScene(envScene, 0.02, 0.1, 100);
   }
   scene.environment = environment.texture;
-  scene.environmentIntensity = 0.52;
+  scene.environmentIntensity = 0.52 * (1 + look.dusk * 0.8);
   renderer.shadowMap.needsUpdate = true;
   const minutes = Math.round(hour * 60);
   $('clock').textContent = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
@@ -746,7 +753,7 @@ const homestead = window.homestead = {
     if (options.incoming) state.incoming = options.incoming;
     if (options.strings) { Object.assign(state.strings, options.strings); localise(); }
     if (options.hour !== undefined) { state.hour = options.hour; $('hour').value = state.hour; }
-    if (options.month !== undefined) { state.month = options.month; $('month').value = state.month; }
+    if (options.month !== undefined) state.month = options.month;
     if (options.controls !== undefined) { state.controls = options.controls; $('tools').hidden = !options.controls; $('sun').hidden = !options.controls || state.under; $('pipes').hidden = !options.controls || !state.under; }
     if (options.share !== undefined) { state.share = options.share; $('share').value = state.share; if (underground) { dig(); depthMarks(); } }
     if (options.message !== undefined) $('empty').textContent = options.message;
@@ -779,7 +786,7 @@ function localise() {
   for (const button of document.querySelectorAll('[data-tip]')) { button.title = state.strings[button.dataset.tip]; button.setAttribute('aria-label', button.title); }
   const names = state.strings.months ?? Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(undefined, { month: 'long' }).format(new Date(2024, i, 15)));
   $('month').replaceChildren(...names.map((n, i) => Object.assign(document.createElement('option'), { value: i, textContent: n })));
-  $('month').value = state.month;
+  $('month').value = state.month ?? harvestMonth(state.plan?.warmth);
 }
 $('hour').value = state.hour;
 $('hour').addEventListener('input', () => { state.hour = Number($('hour').value); relight(); });

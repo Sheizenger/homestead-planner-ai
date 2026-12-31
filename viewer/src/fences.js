@@ -245,7 +245,7 @@ function raise(land, list) {
       const a = roll() * 6.3, up = roll() * 1.7 - 0.7, r = c.height * 0.46, flat = Math.cos(up) * r;
       roses.push({ x: c.x + Math.cos(a) * flat, y: c.y + c.height * 0.5 + Math.sin(up) * r, z: c.z + Math.sin(a) * flat, s: 0.035 + roll() * 0.025, color: roll() < 0.6 ? 0xd9607a : 0xf0b6c0 });
     }
-    group.add(plants('climber', climbers), dots(roses));
+    group.add(plants('climber', climbers), dots(roses, 'flower'));
   }
   return group;
 }

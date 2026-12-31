@@ -7,6 +7,7 @@
 
 import * as THREE from 'three';
 import images from './textures.js';
+import { forFairWeather, snowy } from './seasons.js';
 
 const loader = new THREE.TextureLoader();
 const base = new Map();
@@ -45,10 +46,20 @@ export const tileOf = (name) => TILE[name];
 
 const surfaces = new Map();
 
+let sheltered = false, fair = false;
+/// Whatever `draw` uses stays dry: under a roof, or alive and warm.
+export function indoors(draw) { const was = sheltered; sheltered = true; try { return draw(); } finally { sheltered = was; } }
+/// And this is put away when it turns cold.
+export function summerOnly(draw) { const was = fair; fair = true; try { return draw(); } finally { fair = was; } }
+function weathered(material) {
+  if (!sheltered && !material.transparent) snowy(material);
+  return fair ? forFairWeather(material) : material;
+}
+
 /// A textured surface in a colour. Same arguments, same material — which is
 /// what lets a building's hundred boxes end up as half a dozen draw calls.
 export function surface(name, color = 0xffffff, options = {}) {
-  const key = JSON.stringify([name, color, options]);
+  const key = JSON.stringify([name, color, options, sheltered, fair]);
   if (surfaces.has(key)) return surfaces.get(key);
   const { rough = 0.85, metal = 0, bump = 1, env = 1, turn = false } = options;
   const make = (source) => {
@@ -58,10 +69,10 @@ export function surface(name, color = 0xffffff, options = {}) {
     copy.needsUpdate = true;
     return copy;
   };
-  const material = new THREE.MeshStandardMaterial({
+  const material = weathered(new THREE.MeshStandardMaterial({
     color, roughness: rough, metalness: metal, envMapIntensity: env,
     normalScale: new THREE.Vector2(bump, bump),
-  });
+  }));
   // A clone of an image that has not arrived yet would be an empty texture.
   const attach = () => {
     material.map = make(texture(name));
@@ -92,15 +103,28 @@ export function layered(paintings, size) {
 const plains = new Map();
 /// An untextured surface: paint, metal, glass.
 export function plain(color, options = {}) {
-  const key = JSON.stringify([color, options]);
+  const key = JSON.stringify([color, options, sheltered, fair]);
   if (!plains.has(key)) {
     const { rough = 0.6, metal = 0, ...rest } = options;
-    plains.set(key, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...rest }));
+    plains.set(key, weathered(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...rest })));
   }
   return plains.get(key);
 }
 
-export const glass = () => plain(0x35505f, { rough: 0.06, metal: 0.35, envMapIntensity: 1.7 });
+export const glass = () => indoors(() => plain(0x35505f, { rough: 0.06, metal: 0.35, envMapIntensity: 1.7 }));
+let panes = null;
+let isHome = false;
+/// Everything `draw` puts up is lived in.
+export function livedIn(draw) { isHome = true; try { return draw(); } finally { isHome = false; } }
+/// A pane of a window: with somebody at home behind it, it lights up as the
+/// sun goes.
+export function pane() {
+  if (!isHome) return glass();
+  if (!panes) panes = new THREE.MeshStandardMaterial({ color: 0x35505f, roughness: 0.06, metalness: 0.35, envMapIntensity: 1.7, emissive: 0xffa94e, emissiveIntensity: dark * 1.5 });
+  return panes;
+}
+let dark = 0;
+export function lightUp(value) { dark = value; if (panes) panes.emissiveIntensity = dark * 1.5; }
 export const clearGlass = () => plain(0xd9f0ee, {
   rough: 0.05, metal: 0, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 2,
 });
@@ -282,6 +306,8 @@ export function copies(geometry, material, places, { cast = true, receive = true
   });
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
+  // Leaves that have fallen throw no shadow.
+  if (material.userData.shadow) mesh.customDepthMaterial = material.userData.shadow;
   mesh.computeBoundingSphere();
   return mesh;
 }

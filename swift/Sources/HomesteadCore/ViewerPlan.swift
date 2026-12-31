@@ -118,6 +118,9 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
     public var soil: String
     /// How deep the ground freezes.
     public var frost: Double
+    /// Mean temperature of each month, January first: what the seasons are
+    /// drawn by.
+    public var warmth: [Double]
     /// Too cold a place for the sum behind `frost`.
     public var isFrozenGround: Bool
     public var services: [Service]
@@ -138,6 +141,7 @@ public struct ViewerPlan: Codable, Equatable, Sendable {
         latitude = plot.site?.latitude
         soil = plot.soilType.rawValue
         frost = Services.frostDepth(of: plot)
+        warmth = Year.warmth(of: plot)
         isFrozenGround = Services.isBeyondFormula(plot)
         let labels = Dictionary(variant.objects.map { ($0.id, $0.label) }, uniquingKeysWith: { first, _ in first })
         services = Services.lines(objects: variant.objects, plot: plot).map { line in

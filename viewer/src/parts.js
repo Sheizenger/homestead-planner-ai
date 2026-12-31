@@ -2,7 +2,7 @@
 // that stands around them.
 
 import * as THREE from 'three';
-import { clearGlass, glass, plain, surface, white } from './kit.js';
+import { clearGlass, glass, indoors, pane, plain, summerOnly, surface, white } from './kit.js';
 
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -61,7 +61,7 @@ export function gabled(b, { w, d, wall, rise, along = 'x', base = 0, walls: wall
     for (const s of [-1, 1]) {
       const z = s * length / 2;
       const points = [v(-h, wall, z), v(h, wall, z), v(0, wall + rise, z)];
-      b.face(gable ?? wallMaterial, s > 0 ? points : points.reverse());
+      b.face(gable ?? wallMaterial, s > 0 ? points : [points[1], points[0], points[2]]);   // From the level edge: boards run true.
     }
     if (corners) for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(trim, 0.13, wall, 0.13, sx * (h - 0.04), 0, sz * (length / 2 - 0.04));
     pitched(b, { half: h, z0: -length / 2, z1: length / 2, eaves: wall, rise, roof, edge: trim, over, gable: gableOver });
@@ -87,9 +87,9 @@ export function leanTo(b, { w, d, front, back, base = 0, walls: wallMaterial, ro
 }
 
 /// A window on the wall z = 0, its sill at `y`.
-export function windowAt(b, x, y, w = 1.1, h = 1.25, { trim = mat.trim(), bars = true, sill = true, shutters = null, lit = false } = {}) {
+export function windowAt(b, x, y, w = 1.1, h = 1.25, { trim = mat.trim(), bars = true, sill = true, shutters = null } = {}) {
   const f = 0.09;
-  b.box(lit ? plain(0xffe2a8, { rough: 0.3, emissive: 0xffc76a, emissiveIntensity: 0.6 }) : glass(), w, h, 0.03, x, y, 0.02);
+  b.box(pane(), w, h, 0.03, x, y, 0.02);
   b.box(trim, w + f * 2, f, 0.09, x, y + h, 0.03);
   b.box(trim, w + f * 2, f, 0.09, x, y - f, 0.03);
   for (const s of [-1, 1]) b.box(trim, f, h, 0.09, x + s * (w + f) / 2, y, 0.03);
@@ -105,7 +105,7 @@ export function doorAt(b, x, w = 0.95, h = 2.1, { door = mat.boards(0x6e4a30), t
   b.box(door, w, h, 0.07, x, y, 0.02);
   b.box(trim, w + 0.24, 0.12, 0.12, x, y + h, 0.03);
   for (const s of [-1, 1]) b.box(trim, 0.12, h, 0.12, x + s * (w + 0.12) / 2, y, 0.03);
-  if (glazed) b.box(glass(), w * 0.62, h * 0.42, 0.03, x, y + h * 0.48, 0.05);
+  if (glazed) b.box(pane(), w * 0.62, h * 0.42, 0.03, x, y + h * 0.48, 0.05);
   b.ball(mat.steel(), 0.04, x + w * 0.36, y + h * 0.47, 0.08, [1, 1, 1], 6);
 }
 
@@ -167,7 +167,7 @@ export function chair(b) {
 
 export function lounger(b, x, z, turn, cloth = 0xf2ede1) {
   b.at(x, 0, z, turn, () => {
-    const wood = mat.deck(0xb58d62), pad = plain(cloth, { rough: 0.95 });
+    const wood = mat.deck(0xb58d62), pad = summerOnly(() => plain(cloth, { rough: 0.95 }));
     b.box(wood, 0.68, 0.06, 1.9, 0, 0.26, 0);
     for (const sx of [-1, 1]) for (const sz of [-0.8, 0.7]) b.box(wood, 0.07, 0.27, 0.07, sx * 0.28, 0, sz);
     b.box(pad, 0.6, 0.08, 1.2, 0, 0.32, 0.32);
@@ -178,7 +178,7 @@ export function lounger(b, x, z, turn, cloth = 0xf2ede1) {
 export function parasol(b, x, z, r = 1.5, colour = 0xe9dfc8, h = 2.35) {
   b.tube(mat.post(0xb58d62), 0.035, 0.04, h + 0.2, x, 0, z, 8);
   b.tube(mat.concrete(), 0.26, 0.3, 0.1, x, 0, z, 14);
-  b.add(plain(colour, { rough: 0.95, side: THREE.DoubleSide }), new THREE.ConeGeometry(r, 0.55, 8, 1, true), x, h, z);
+  b.add(summerOnly(() => plain(colour, { rough: 0.95, side: THREE.DoubleSide })), new THREE.ConeGeometry(r, 0.55, 8, 1, true), x, h, z);
 }
 
 export function pot(b, x, z, r = 0.24, colour = 0xb8674a) {
@@ -286,7 +286,7 @@ export function rowboat(b, colour = 0x4f7f94) {
 
 // MARK: - Livestock
 
-export function goat(b, x, y, z, turn, colour) {
+function drawGoat(b, x, y, z, turn, colour) {
   const coat = plain(colour, { rough: 1 }), horn = plain(0x5a5046, { rough: 0.8 });
   b.at(x, y, z, turn, () => {
     b.ball(coat, 0.26, 0, 0.62, 0, [0.85, 0.95, 1.75], 10);
@@ -302,7 +302,7 @@ export function goat(b, x, y, z, turn, colour) {
 }
 
 /// A dairy cow, 1.4 m at the shoulder, grazing or looking up.
-export function cow(b, x, y, z, turn, colour, patch, grazing = false) {
+function drawCow(b, x, y, z, turn, colour, patch, grazing = false) {
   const coat = plain(colour, { rough: 1 }), spot = plain(patch, { rough: 1 }), pink = plain(0xdba894, { rough: 0.9 }), horn = plain(0xe6dcc6, { rough: 0.7 }), hoof = plain(0x3a332d, { rough: 0.9 });
   b.at(x, y, z, turn, () => {
     b.ball(coat, 0.44, 0, 1.0, 0, [0.82, 0.92, 2.05], 14);
@@ -324,7 +324,7 @@ export function cow(b, x, y, z, turn, colour, patch, grazing = false) {
   });
 }
 
-export function pig(b, x, y, z, turn, colour) {
+function drawPig(b, x, y, z, turn, colour) {
   const coat = plain(colour, { rough: 0.95 }), snout = plain(0xd98f86, { rough: 0.85 });
   b.at(x, y, z, turn, () => {
     b.ball(coat, 0.27, 0, 0.45, 0, [0.9, 0.95, 1.9], 12);
@@ -338,7 +338,7 @@ export function pig(b, x, y, z, turn, colour) {
   });
 }
 
-export function rabbit(b, x, y, z, turn, colour) {
+function drawRabbit(b, x, y, z, turn, colour) {
   const coat = plain(colour, { rough: 1 });
   b.at(x, y, z, turn, () => {
     b.ball(coat, 0.1, 0, 0.1, -0.03, [0.85, 0.95, 1.35], 8); b.ball(coat, 0.065, 0, 0.19, 0.11, [0.9, 0.95, 1.2], 8); b.ball(plain(0xf6f3ec, { rough: 1 }), 0.035, 0, 0.1, -0.17, [1, 1, 1], 6);
@@ -346,7 +346,7 @@ export function rabbit(b, x, y, z, turn, colour) {
   });
 }
 
-export function hen(b, x, y, z, turn, colour) {
+function drawHen(b, x, y, z, turn, colour) {
   const coat = plain(colour, { rough: 1 });
   b.at(x, y, z, turn, () => {
     b.ball(coat, 0.13, 0, 0.2, 0, [0.85, 0.95, 1.25], 8);
@@ -359,3 +359,7 @@ export function hen(b, x, y, z, turn, colour) {
 }
 
 export { clearGlass, glass, plain, surface };
+
+// Snow does not lie on anything warm.
+const warm = (draw) => (...given) => indoors(() => draw(...given));
+export const goat = warm(drawGoat), cow = warm(drawCow), pig = warm(drawPig), rabbit = warm(drawRabbit), hen = warm(drawHen);

@@ -172,4 +172,15 @@ struct DerivedAndViewerTests {
         m.updatePlotBoundary(PlotShape.rectangle(width: 90, height: 55))
         #expect(ViewerPlan(plot: m.document.plot, variant: m.variant(id)!).frameKey != before)
     }
+
+    /// The seasons are drawn by the temperatures of the place where they are
+    /// known, and by its climate where they are not.
+    @Test func theViewerKnowsHowWarmEachMonthIs() throws {
+        let (m, id) = model(water: nil), variant = try #require(m.variant(id))
+        var plot = m.document.plot
+        plot.site = nil; plot.climateZone = .cold
+        #expect(ViewerPlan(plot: plot, variant: variant).warmth[0] < -10)
+        plot.site = Site(name: "", freezing: 0, warmth: [19, 17, 12, 5, -2, -7, -9, -8, -2, 7, 13, 17])
+        #expect(ViewerPlan(plot: plot, variant: variant).warmth.first == 19)
+    }
 }

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { between, copies, dice, layered, pick, plain } from './kit.js';
 import { ducking, merge, plants } from './plants.js';
+import { snowy, turning } from './seasons.js';
 
 const clamp = (t, a = 0, b = 1) => Math.min(b, Math.max(a, t));
 
@@ -202,7 +203,7 @@ function houses(buildings, height) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
   g.computeVertexNormals();
-  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  const m = new THREE.Mesh(g, snowy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })));
   m.castShadow = m.receiveShadow = true;
   m.userData.own = [];
   return m;
@@ -273,7 +274,7 @@ export function surroundings(land, climate) {
   });
   for (const [kind, places] of Object.entries(near)) group.add(plants(kind, places));
   for (const [kind, places] of Object.entries(far)) if (places.length) {
-    const m = copies(FAR[kind](), farLeaf(), places, { cast: false });
+    const m = copies(FAR[kind](), farLeaf(kind), places, { cast: false });
     m.userData.own = [];
     group.add(m);
   }
@@ -309,4 +310,11 @@ export function surroundings(land, climate) {
 }
 
 let leaf = null;
-const farLeaf = () => (leaf ??= ducking(new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true })));
+/// Far off, a wood in autumn is a colour and a wood in winter a grey-brown haze.
+const farLeaf = (shape) => {
+  if (!leaf) {
+    const plainLeaf = () => new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+    leaf = { conifer: ducking(snowy(plainLeaf())), broadleaf: ducking(snowy(turning(plainLeaf()))) };
+  }
+  return leaf[shape];
+};

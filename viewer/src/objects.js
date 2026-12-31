@@ -5,7 +5,7 @@
 // to be was decided in HomesteadCore, from where its path arrives.
 
 import * as THREE from 'three';
-import { Build, between, clearGlass, dice, pick, plain, surface } from './kit.js';
+import { Build, between, clearGlass, dice, indoors, livedIn, pick, plain, summerOnly, surface } from './kit.js';
 import { dots, plants, tufts, wheatClumps } from './plants.js';
 import { waterMaterial } from './land.js';
 import {
@@ -91,7 +91,7 @@ function house(b, c) {
   c.solarRoof = { width: w * 0.9, half: d / 2, rise, eaves: 0.42 + wall, x: 0, z: -porch / 2 };
   const beds = [];
   for (const s of [-1, 1]) for (let i = 0; i < 5; i += 1) beds.push({ x: s * (c.w / 2 - 0.6 - i * 0.45), z: c.d / 2 - porch - 0.05, y: 0, height: between(c.roll, 0.5, 0.85) });
-  c.add(plants('bush', beds.filter((p) => Math.abs(p.x) > Math.min(w * 0.31, 3.2) + 0.3)));
+  c.add(plants('bush', beds.filter((p) => Math.abs(p.x) > Math.min(w * 0.31, 3.2) + 0.3), { as: 'ever' }));
 }
 
 /// Two wings meeting at a corner, courtyard to the south-east — the outline
@@ -141,7 +141,7 @@ function houseL(b, c) {
   c.solarRoof = c.panels === 1
     ? { width: court - rise * 0.9, half: (wing - o) / 2, rise, eaves: base + wall, x: (wing + rise * 0.6) / 2, z: nz }
     : { width: c.w * 0.86, half: (wing - o) / 2, rise, eaves: base + wall, x: 0, z: nz };
-  c.add(plants('bush', [0, 1, 2].map((i) => ({ x: c.w / 2 - 0.6, z: -c.d / 2 + wing + 0.6 + i * 0.9, height: 0.75 }))));
+  c.add(plants('bush', [0, 1, 2].map((i) => ({ x: c.w / 2 - 0.6, z: -c.d / 2 + wing + 0.6 + i * 0.9, height: 0.75 })), { as: 'ever' }));
 }
 
 function banya(b, c) {
@@ -159,10 +159,10 @@ function banya(b, c) {
     b.box(log, w - 0.3, wall, d - 0.3, 0, 0, -porch / 2);
     for (const s of [1, -1]) {
       const z = -porch / 2 + s * (d / 2 - 0.1), p = [v(-w / 2, wall, z), v(w / 2, wall, z), v(0, wall + rise, z)];
-      b.face(mat.boards(0xb58a58), s > 0 ? p : p.reverse());
+      b.face(mat.boards(0xb58a58), s > 0 ? p : [p[1], p[0], p[2]]);
     }
     pitched(b, { half: w / 2, z0: -porch / 2 - d / 2, z1: d / 2 + porch / 2, eaves: wall, rise, roof, edge: mat.timber(0x8a6847), over: 0.35, gable: 0.2 });
-    b.at(0, 0, d / 2 - porch / 2, 0, () => { doorAt(b, -w * 0.18, 0.85, 1.9, { trim: mat.timber(0x8a6847), door: mat.boards(0x7a5432) }); windowAt(b, w * 0.24, 1, 0.6, 0.6, { trim: mat.timber(0x8a6847), lit: true, bars: false, sill: false }); });
+    b.at(0, 0, d / 2 - porch / 2, 0, () => { doorAt(b, -w * 0.18, 0.85, 1.9, { trim: mat.timber(0x8a6847), door: mat.boards(0x7a5432) }); windowAt(b, w * 0.24, 1, 0.6, 0.6, { trim: mat.timber(0x8a6847), bars: false, sill: false }); });
     for (const s of [-1, 1]) b.box(mat.post(0xa57b4c), 0.15, wall, 0.15, s * (w / 2 - 0.12), 0, d / 2 + porch / 2 - 0.1);
     b.box(mat.deck(), w * 0.42, 0.06, 0.34, w * 0.22, 0.4, d / 2 - porch * 0.2);
     flue(b, w * 0.22, -d * 0.3, wall, wall + rise + 0.75);
@@ -208,7 +208,8 @@ function barn(b, c) {
     b.extrude(boards, [[-h, 0], [h, 0], [h, wall], [-h, wall]], -d / 2, d / 2);
     for (const s of [-1, 1]) {
       const z = s * d / 2, p = [v(-h, wall, z), v(h, wall, z), v(kx, ky, z), v(0, top, z), v(-kx, ky, z)];
-      b.face(boards, s > 0 ? p : p.reverse());
+      // From the level edge, whichever way round: the boards stand upright.
+      b.face(boards, s > 0 ? p : [p[1], p[0], p[4], p[3], p[2]]);
     }
     const o = 0.42, t = 0.12, z0 = -d / 2 - o, z1 = d / 2 + o;
     const slope = (ax, ay, bx, by) => {
@@ -239,10 +240,28 @@ function barn(b, c) {
       b.box(trim, 1, 1.05, 1, 0, 0, 0);
       walls(b, 1, 1, [0, 1, 2, 3], () => { for (let i = 0; i < 4; i += 1) b.box(mat.dark(), 0.66, 0.06, 0.04, 0, 0.42 + i * 0.14, 0.01); });
       b.add(mat.sheet(0x7d868a), new THREE.ConeGeometry(0.95, 0.65, 4).rotateY(Math.PI / 4), 0, 1.36, 0);
-      b.box(mat.dark(), 0.03, 0.7, 0.03, 0, 1.6, 0); b.box(mat.dark(), 0.6, 0.05, 0.02, 0, 2.05, 0);
+      weathercock(b, 1.62);
     });
   });
   b.box(mat.concrete(), Math.min(w * 0.5, 4.6), 0.3, 0.9, 0, -0.18, d / 2 + 0.3);
+}
+
+/// A cockerel on an arrow, turned to the wind.
+function weathercock(b, y) {
+  const iron = mat.dark(), flat = (points) => b.extrude(iron, points, -0.014, 0.014);
+  b.tube(iron, 0.018, 0.022, 0.62, 0, y, 0, 8);
+  b.ball(iron, 0.05, 0, y + 0.2, 0, [1, 1, 1], 8);
+  b.at(0, y + 0.42, 0, 0.7, () => {
+    b.box(iron, 1.1, 0.032, 0.026, 0, 0, 0);
+    flat([[0.52, -0.07], [0.74, 0.016], [0.52, 0.1]]);
+    flat([[-0.68, -0.1], [-0.5, 0], [-0.5, 0.032], [-0.68, 0.13]]);
+    b.box(iron, 0.03, 0.14, 0.02, 0, 0.03, 0);
+    flat([[-0.12, 0.2], [0.06, 0.16], [0.19, 0.26], [0.16, 0.36], [-0.06, 0.34], [-0.17, 0.3]]);          // body
+    flat([[0.08, 0.32], [0.18, 0.28], [0.22, 0.47], [0.15, 0.52]]);                                          // neck
+    flat([[0.14, 0.46], [0.24, 0.45], [0.32, 0.485], [0.24, 0.53], [0.15, 0.54]]);                            // head
+    flat([[0.13, 0.54], [0.24, 0.53], [0.25, 0.6]]);                                                         // comb
+    flat([[-0.1, 0.24], [-0.05, 0.34], [-0.2, 0.52], [-0.36, 0.5], [-0.4, 0.36], [-0.3, 0.24]]);              // tail
+  });
 }
 
 function shed(b, c) {
@@ -250,7 +269,7 @@ function shed(b, c) {
   const tint = pick(c.roll, [0x7f957f, 0x8a9aa6, 0xb7a487]);
   gabled(b, { w, d, wall: 2.15, rise: d * 0.36, along: 'x', base, walls: mat.boards(tint), roof: mat.shingle(0x54504b), over: 0.25, gableOver: 0.25 });
   b.at(0, base, d / 2, 0, () => { doorAt(b, -w * 0.2, 1.05, 1.9, { door: mat.boards(0xefe9dc) }); windowAt(b, w * 0.26, 0.95, 0.7, 0.7); b.box(mat.deck(), 0.9, 0.18, 0.2, w * 0.26, 0.68, 0.14); });
-  c.add(dots(Array.from({ length: 14 }, () => ({ x: w * 0.26 + between(c.roll, -0.4, 0.4), y: base + between(c.roll, 0.88, 0.98), z: d / 2 + between(c.roll, 0.1, 0.22), s: 0.045, color: pick(c.roll, [0xd9493f, 0xf0c94c, 0xefe6f2]) }))));
+  c.add(dots(Array.from({ length: 14 }, () => ({ x: w * 0.26 + between(c.roll, -0.4, 0.4), y: base + between(c.roll, 0.88, 0.98), z: d / 2 + between(c.roll, 0.1, 0.22), s: 0.045, color: pick(c.roll, [0xd9493f, 0xf0c94c, 0xefe6f2]) })), 'flower'));
 }
 
 function workshop(b, c) {
@@ -357,7 +376,7 @@ function greenhouse(b, c) {
       vines.push({ ...p, y: 0.38, height: tall, color: s > 0 ? 0x5f9a42 : 0x8fbe54 });
       if (s > 0) for (let k = 0; k < 4; k += 1) { const q = turnTo(x + between(c.roll, -0.4, 0.4), z + between(c.roll, -0.25, 0.25)); fruit.push({ ...q, y: 0.5 + between(c.roll, 0.1, tall * 0.7), s: 0.055, color: 0xd8432f }); }
     }
-    c.add(plants('leafy', vines, { cast: false }), dots(fruit));
+    c.add(plants('leafy', vines, { cast: false, as: 'indoor' }), dots(fruit, 'indoor'));
   });
 }
 
@@ -374,7 +393,7 @@ function hydroponics(b, c) {
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(mat.steel(), 0.06, 2.4, 0.06, sx * (w / 2 - 0.05), 0.1, sz * (d / 2 - 0.05));
   for (const s of [-1, 1]) { b.box(mat.steel(), w, 0.06, 0.06, 0, 2.45, s * (d / 2 - 0.05)); b.box(mat.steel(), 0.06, 0.06, d, s * (w / 2 - 0.05), 2.45, 0); }
   b.box(clearGlass(), w, 0.03, d, 0, 2.52, 0);
-  c.add(plants('leafy', greens, { cast: false }));
+  c.add(plants('leafy', greens, { cast: false, as: 'indoor' }));
 }
 
 // MARK: - Out of doors
@@ -431,7 +450,7 @@ function pool(b, c) {
   c.add(water);
   for (const z of [-0.24, 0.24]) { b.bar(mat.steel(), [iw / 2 + 0.25, 0.1, z], [iw / 2 + 0.2, 0.85, z], 0.045); b.bar(mat.steel(), [iw / 2 + 0.2, 0.85, z], [iw / 2 - 0.14, 0.8, z], 0.045); b.bar(mat.steel(), [iw / 2 - 0.14, 0.8, z], [iw / 2 - 0.14, -0.9, z], 0.045); }
   for (const y of [-0.3, -0.6]) b.box(mat.steel(), 0.08, 0.03, 0.48, iw / 2 - 0.14, y, 0);
-  b.add(plain(0xf3d14e, { rough: 0.6 }), new THREE.TorusGeometry(0.38, 0.12, 8, 20).rotateX(Math.PI / 2), -iw * 0.1, -0.05, id * 0.18);
+  b.add(summerOnly(() => plain(0xf3d14e, { rough: 0.6 })), new THREE.TorusGeometry(0.38, 0.12, 8, 20).rotateX(Math.PI / 2), -iw * 0.1, -0.05, id * 0.18);
 }
 
 function dock(b, c) {
@@ -796,7 +815,7 @@ function apiary(b, c) {
   }
   const spots = Array.from({ length: 90 }, () => { const x = between(c.roll, -c.w / 2, c.w / 2), z = between(c.roll, -c.d / 2, c.d / 2); return { x, z, y: c.ground(x, z) }; });
   c.add(tufts(spots.map((p) => ({ ...p, ry: c.roll() * 6, s: between(c.roll, 0.6, 1.1), color: 0x8bab50 })), { cast: false }));
-  c.add(dots(spots.flatMap((p) => [0, 1].map(() => ({ x: p.x + between(c.roll, -0.3, 0.3), z: p.z + between(c.roll, -0.3, 0.3), y: p.y + between(c.roll, 0.15, 0.34), s: between(c.roll, 0.035, 0.06), color: pick(c.roll, [0x9d86cf, 0xf3ead2, 0xf0c13f, 0xd4738c]) })))));
+  c.add(dots(spots.flatMap((p) => [0, 1].map(() => ({ x: p.x + between(c.roll, -0.3, 0.3), z: p.z + between(c.roll, -0.3, 0.3), y: p.y + between(c.roll, 0.15, 0.34), s: between(c.roll, 0.035, 0.06), color: pick(c.roll, [0x9d86cf, 0xf3ead2, 0xf0c13f, 0xd4738c]) }))), 'flower'));
 }
 
 // MARK: - Growing
@@ -846,7 +865,7 @@ function vegetables(b, c) {
       }
     }
   }
-  c.add(plants('leafy', leafy), plants('bush', bush.map((p) => ({ ...p, height: p.height })), {}), dots(spots));
+  c.add(plants('leafy', leafy), plants('bush', bush, { as: 'produce' }), dots(spots, 'produce'));
 }
 
 function potatoes(b, c) {
@@ -857,7 +876,7 @@ function potatoes(b, c) {
     all.push({ ...p, y, height: h, color: pick(c.roll, [0x5d8a3e, 0x6b9a46, 0x54803a]) });
     if (c.roll() < 0.35) for (let k = 0; k < 2; k += 1) flowers.push({ x: p.x + between(c.roll, -0.12, 0.12), y: y + h * 0.92, z: p.z + between(c.roll, -0.12, 0.12), s: 0.03, color: pick(c.roll, [0xf6f2f6, 0xcdb4dc]) });
   }
-  c.add(plants('leafy', all), dots(flowers));
+  c.add(plants('leafy', all, { as: 'potato' }), dots(flowers, 'potatoFlower'));
 }
 
 function grain(b, c) {
@@ -880,7 +899,7 @@ function orchard(b, c) {
     for (let n = 0; n < 34; n += 1) { const a = c.roll() * 6.28, t = between(c.roll, -0.75, 0.6), ring = Math.sqrt(1 - t * t) * 0.34 * h; fruit.push({ x: x + Math.cos(a) * ring, y: y + h * (0.6 + t * 0.3), z: z + Math.sin(a) * ring, s: 0.075, color: colour }); if (n < 3) fruit.push({ x: x + Math.cos(a) * between(c.roll, 0.3, 1.5), y: y + 0.05, z: z + Math.sin(a) * between(c.roll, 0.3, 1.5), s: 0.07, color: colour }); }
     b.tube(surface('soil', 0xb9a08a), 0.62, 0.68, 0.06, x, y - 0.02, z, 18);
   }
-  c.add(plants('fruit', trees), dots(fruit));
+  c.add(plants('fruit', trees), dots(fruit, 'apple'));
   c.add(tufts(Array.from({ length: Math.min(700, c.w * c.d * 1.6 | 0) }, () => { const x = between(c.roll, -c.w / 2, c.w / 2), z = between(c.roll, -c.d / 2, c.d / 2); return { x, z, y: c.ground(x, z), ry: c.roll() * 6, s: between(c.roll, 0.5, 1.05), color: pick(c.roll, [0x7f9f48, 0x8cae52]) }; }), { cast: false }));
 }
 
@@ -894,7 +913,7 @@ function berries(b, c) {
       for (let n = 0; n < 16; n += 1) { const a = c.roll() * 6.28, t = between(c.roll, -0.3, 0.85), ring = Math.sqrt(1 - t * t) * h * 0.52; fruit.push({ x: p.x + Math.cos(a) * ring, y: y + h * (0.5 + t * 0.5), z: p.z + Math.sin(a) * ring, s: 0.05, color: kind }); }
     }
   }
-  c.add(plants('bush', bushes), dots(fruit));
+  c.add(plants('bush', bushes), dots(fruit, 'berry'));
 }
 
 function vineyard(b, c) {
@@ -915,7 +934,7 @@ function vineyard(b, c) {
       if (Math.round(u / 0.62) % 2 === 0) b.bar(mat.post(0x6b4f38), [p.x, y, p.z], [p.x + 0.04, y + 0.85, p.z], 0.06);
     }
   }
-  c.add(plants('leafy', vines), dots(grapes));
+  c.add(plants('leafy', vines, { as: 'vine' }), dots(grapes, 'grape'));
 }
 
 function raisedBeds(b, c) {
@@ -936,7 +955,7 @@ function raisedBeds(b, c) {
       if (crop === 3 && c.roll() < 0.6) spots.push({ x: px, y: py + 0.26, z: pz, s: 0.045, color: pick(c.roll, [0xf0913a, 0xf3c33f]) });
     }
   }
-  c.add(plants('leafy', leafy), plants('bush', bush), dots(spots));
+  c.add(plants('leafy', leafy), plants('bush', bush, { as: 'produce' }), dots(spots, 'produce'));
 }
 
 /// Troughs one above another on leaning frames, with a drip line in every one
@@ -981,7 +1000,7 @@ function verticalBeds(b, c) {
     b.box(plain(0x58b7d8, { rough: 0.3 }), 0.012, 0.07, 0.11, -L / 2 - 0.255, 0.98, z + 0.3);
     b.tilt(-L / 2 - 0.16, 1.26, z + 0.3, 0.5, 0, 0, () => b.box(plain(0x22324a, { rough: 0.25, metal: 0.3 }), 0.24, 0.015, 0.2, 0, 0, 0));
     b.bar(hose, [-L / 2 - 0.18, 0.86, z + 0.3], [-L / 2 - 0.06, 0.12, z], 0.024);
-    c.add(plants('leafy', greens, { cast: false }), dots(fruit));
+    c.add(plants('leafy', greens, { cast: false }), dots(fruit, 'produce'));
   });
 }
 
@@ -1001,6 +1020,7 @@ export const BUILDERS = {
   vineyard: [vineyard, ANY_WAY], 'raised-beds': [raisedBeds, ANY_WAY], 'vertical-beds': [verticalBeds, ANY_WAY],
 };
 
+const LIVED_IN = new Set(['house', 'house-l', 'banya', 'workshop']), UNDER_GLASS = new Set(['greenhouse', 'hydroponic-tower']);
 const SIDES = { s: 0, e: 1, n: 2, w: 3 };
 
 /// Builds one object, standing where the plan has it.
@@ -1037,7 +1057,8 @@ export function buildObject(o, land, uniforms, panels = 0) {
     panels,
     add: (...things) => { if (things.length) group.add(...things); },
   };
-  draw(b, context);
+  const mood = LIVED_IN.has(o.type) ? livedIn : UNDER_GLASS.has(o.type) ? indoors : (work) => work();
+  mood(() => draw(b, context));
   if (o.type === 'dock') boatBeside(context, b);
   context.add(...b.finish().children);
   group.userData = { id: o.id, object: o, smoke: context.smoke, solarRoof: context.solarRoof, facing: total };

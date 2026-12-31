@@ -207,6 +207,33 @@ async function run(browser, file) {
     check(`${tag}: and they are back with it`, (await standing()).all === plan.fences.filter((f) => f.type !== 'perimeter').length);
     check(`${tag}: and the ground closes`, await page.isHidden('#pipes'));
   }
+  // The year turns without anything being built again, and by the weather of
+  // the place, not by the calendar.
+  const white = (month, hour) => tell(async ([month, hour]) => {
+    homestead.setOptions({ month, hour }); homestead.freeze(true);
+    const image = new Image(); image.src = homestead.picture(360); await image.decode(); homestead.freeze(true);
+    const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), ctx = c.getContext('2d');
+    ctx.drawImage(image, 0, 0);
+    const p = ctx.getImageData(0, 0, c.width, c.height).data, n = p.length / 4;
+    let pale = 0, green = 0, glow = 0;
+    for (let i = 0; i < p.length; i += 4) { const [r, g, b] = [p[i], p[i + 1], p[i + 2]]; if (Math.min(r, g, b) > 125 && Math.max(r, g, b) - Math.min(r, g, b) < 45) pale += 1; if (g > b * 1.25 && g > r * 0.95) green += 1; if (r > 215 && g > 165 && b < 175) glow += 1; }
+    return { pale: pale / n, green: green / n, glow, made: homestead.probe.renderer.info.memory.geometries };
+  }, [month, hour]);
+  const year = (warmth) => tell(([plan, warmth]) => { homestead.setOptions({ month: null }); homestead.setPlan({ ...plan, warmth }); homestead.view(0.62, 0.9); homestead.freeze(true); return document.getElementById('month').value; }, [plan, warmth]);
+  const north = [-10, -8, -2, 7, 13, 17, 19, 17, 12, 5, -2, -7], isRunning = plan.water?.type === 'river';
+  check(`${tag}: a plan opens at harvest`, (await year(north)) === '7');
+  const july = await white(6, 0.5), january = await white(0, 0.5);
+  check(`${tag}: a hard winter is white`, january.pale > july.pale + 0.3 && january.green < 0.12, JSON.stringify([july, january]));
+  check(`${tag}: and summer is green`, july.green > 0.3 && july.pale < 0.25, JSON.stringify(july));
+  const dusk = await white(6, 1), day = await white(6, 0.5);
+  if (plan.objects.some((o) => o.type.startsWith('house'))) check(`${tag}: windows light up in the evening`, dusk.glow > 8 && dusk.glow > day.glow, `${day.glow} → ${dusk.glow}`);
+  check(`${tag}: and none of it builds anything`, january.made === (await white(6, 0.5)).made);
+  await year(north.map((t) => 18 + t / 6));
+  const mild = await white(0, 0.5);
+  check(`${tag}: no snow where it never freezes`, mild.pale < 0.25 && mild.green > 0.3, JSON.stringify(mild));
+  check(`${tag}: south of the equator harvest is in February`, (await year([...north.slice(6), ...north.slice(0, 6)])) === '1');
+  await tell((plan) => { homestead.setPlan(plan); homestead.setOptions({ month: 6, hour: 0.62 }); homestead.view(0.5, 0.8); homestead.freeze(true); }, plan);
+
   if (plan.around) check(`${tag}: a real place says whose map it is`, (await page.isVisible('#credit')));
 
   // Something is on the screen, and it is not one flat colour.

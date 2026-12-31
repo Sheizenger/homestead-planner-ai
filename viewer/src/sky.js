@@ -31,12 +31,17 @@ export function sunDirection({ altitude, azimuth }, northDeg) {
 
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t)));
 
-export function light(altitude) {
-  const t = altitude / RAD, day = (t - 4) / 24;
+/// By altitude, and by how much snow there is to throw the light back up.
+/// Below the horizon it is dusk: what light there is comes off the sky.
+export function light(altitude, snow = 0) {
+  const t = altitude / RAD, day = (t - 4) / 24, dusk = Math.min(1, Math.max(0, (1.5 - t) / 7));
+  const late = (a, b) => a.lerp(new THREE.Color(b), dusk);
   return {
-    sun: mix(0xff9a52, 0xfff1dc, day), power: 4.4 * Math.min(1, Math.max(0.2, (t + 5) / 16)),
-    zenith: mix(0x5b78b0, 0x3f86d0, day), horizon: mix(0xffc08a, 0xbfdcf0, day), ground: mix(0x8a7663, 0x8d9a6c, day),
-    ambient: 0.46 + 0.06 * Math.min(1, Math.max(0, (t + 2) / 16)),
+    dusk,
+    sun: late(mix(0xff9a52, 0xfff1dc, day).lerp(new THREE.Color(0xffe8d0), snow * 0.55), 0x8fa3d8), power: 4.4 * Math.min(1, Math.max(0.2, (t + 5) / 16)) * (1 - dusk * 0.5),
+    zenith: late(mix(0x5b78b0, 0x3f86d0, day), 0x3c5596), horizon: late(mix(0xffc08a, 0xbfdcf0, day), 0xb7a3bd),
+    ground: late(mix(0x8a7663, 0x8d9a6c, day).lerp(new THREE.Color(0xc4cdd8), snow * 0.8), 0x6d7088),
+    ambient: (0.46 + 0.1 * snow + 0.06 * Math.min(1, Math.max(0, (t + 2) / 16))) * (1 + dusk * 0.5),
   };
 }
 
