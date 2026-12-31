@@ -237,6 +237,26 @@
         }
       }
     },
+    "%@ seldom ripens here. Choose hardy, early sorts and count on about %lld%% of a full crop.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: здесь вызревает не каждый год. Берите зимостойкие ранние сорта и рассчитывайте примерно на %lld%% полного урожая."
+          }
+        }
+      }
+    },
+    "%@ will not ripen here: the summer is too short or the winter too hard. A greenhouse is surer.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: здесь не вызреет — лето слишком короткое или зима слишком суровая. Надёжнее теплица."
+          }
+        }
+      }
+    },
     "%@: %@ of %@ kWh are its own": {
       "localizations": {
         "ru": {
@@ -509,6 +529,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Добавить…"
+          }
+        }
+      }
+    },
+    "Against what %lld people usually eat of it in a year": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если сравнить с тем, что обычно съедают за год (человек: %lld)"
           }
         }
       }
@@ -2913,6 +2943,16 @@
         }
       }
     },
+    "Fruit and berries": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фрукты и ягоды"
+          }
+        }
+      }
+    },
     "Fuel-fired generators need at least 3 m clearance from combustible structures — exhaust heat and fuel are a fire/electrical hazard at this distance.": {
       "extractionState": "manual",
       "localizations": {
@@ -3169,17 +3209,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Виноград"
-          }
-        }
-      }
-    },
-    "Grapevines need a longer, warmer season than this climate gives. Try hardy varieties, or a greenhouse.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Винограду нужно более долгое и тёплое лето. Возьмите морозостойкие сорта или теплицу."
           }
         }
       }
@@ -4340,6 +4369,16 @@
         }
       }
     },
+    "Meat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мясо"
+          }
+        }
+      }
+    },
     "Mediterranean": {
       "extractionState": "manual",
       "localizations": {
@@ -4406,6 +4445,16 @@
         }
       }
     },
+    "Milk": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Молоко"
+          }
+        }
+      }
+    },
     "Minneapolis": {
       "extractionState": "manual",
       "localizations": {
@@ -4466,6 +4515,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Монреаль"
+          }
+        }
+      }
+    },
+    "More than you can eat, to sell or to give away: %@. It is not in the year’s calories.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше, чем вы съедите, — на продажу или в подарок: %@. В калории за год это не входит."
           }
         }
       }
@@ -5114,6 +5173,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Одесса"
+          }
+        }
+      }
+    },
+    "Of it the tank gives the beds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Из него бак отдаёт грядкам"
           }
         }
       }
@@ -6116,6 +6185,16 @@
         }
       }
     },
+    "Rain off the roofs": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дождя с крыш"
+          }
+        }
+      }
+    },
     "Rain off the roofs, not stored": {
       "extractionState": "manual",
       "localizations": {
@@ -6123,17 +6202,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Дождь с крыш, не собирается"
-          }
-        }
-      }
-    },
-    "Rain off the roofs, stored": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Дождь с крыш, собирается"
           }
         }
       }

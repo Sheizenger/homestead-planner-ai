@@ -107,6 +107,9 @@ extension Warning {
         case "warning.climateCropFit":
             guard let message = WarningTexts.crops[text("crop")] else { return message }
             return L(message)
+        case "warning.ripening":
+            guard whole("percent") >= 10 else { return L("%@ will not ripen here: the summer is too short or the winter too hard. A greenhouse is surer.", name("itemType")) }
+            return L("%@ seldom ripens here. Choose hardy, early sorts and count on about %lld%% of a full crop.", name("itemType"), whole("percent"))
         case "warning.hydroInfeasible":
             return L("The water here is too slow and too level for a turbine to make useful power.")
         case "warning.septicUphill":
@@ -134,7 +137,6 @@ private enum WarningTexts {
         RegulatoryRegion.allCases.flatMap { Constraints.boundarySetbacks(for: $0) }.map { ($0.id, $0.message) }, uniquingKeysWith: { first, _ in first }
     )
     static let crops: [String: String] = [
-        "vineyard": "Grapevines need a longer, warmer season than this climate gives. Try hardy varieties, or a greenhouse.",
         "grain": "Grain will need watering here to give a reasonable harvest.",
         "orchard": "Most fruit trees need more water than this climate gives them.",
         "berries": "Most berries prefer it cooler and wetter than it is here.",

@@ -103,6 +103,24 @@ public enum Warnings {
         return warnings
     }
 
+    /// What is planted here and will hardly bear, by the warmth of the place
+    /// itself: Murmansk and Novosibirsk have one climate and not one orchard.
+    static func ripeningWarnings(plot: Plot, objects: [PlanObject]) -> [Warning] {
+        let warmth = Year.warmth(of: plot)
+        return ["vineyard", "orchard-trees", "grain-field"].compactMap { type in
+            let planted = objects.filter { $0.typeId == type }, share = Weather.ripens(type, warmth)
+            guard !planted.isEmpty, share < 0.55 else { return nil }
+            let name = ObjectLibrary[type]?.label ?? type
+            return Warning(
+                id: "warn-ripening-\(type)", severity: .caution,
+                message: share < 0.1 ? "\(name): it will not ripen here." : "\(name): it seldom ripens here, count on about \(Int((share * 100).rounded()))% of a crop.",
+                messageKey: "warning.ripening",
+                messageParams: ["itemType": .string(type), "percent": .number((share * 20).rounded() * 5)],
+                ruleId: "climate-crop-fit", objectIds: planted.map(\.id)
+            )
+        }
+    }
+
     /// Something the brief asked for that is not on the plan, and the real
     /// reason: a dock is not missing because the plot is small.
     public static func unplaced(_ typeId: String, on plot: Plot) -> Warning {
@@ -139,7 +157,8 @@ public enum Warnings {
         if let household = householdAreaWarning(totalAreaM2: analytics.totalAreaM2, householdSize: householdSize, policy: policy) {
             warnings.append(household)
         }
-        warnings.append(contentsOf: climateCropWarnings(climateZone: climateZone, crops: crops))
+        warnings.append(contentsOf: climateCropWarnings(climateZone: climateZone, crops: crops).filter { policy == .frozen || $0.id != "warn-climate-vineyard" })
+        if policy == .corrected { warnings.append(contentsOf: ripeningWarnings(plot: plot, objects: objects)) }
         warnings.append(contentsOf: hydroFeasibilityWarnings(plot: plot, objects: objects))
         warnings.append(contentsOf: drainageWarnings(plot: plot, objects: objects))
 

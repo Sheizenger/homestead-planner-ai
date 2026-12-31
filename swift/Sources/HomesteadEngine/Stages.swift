@@ -183,6 +183,6 @@ public enum Growth {
     public static func coverage(_ food: PlanStatistics.Food) -> [Double] {
         guard food.neededKilocalories > 0 else { return [] }
         let last = (food.crops.map { shares(of: $0.typeId).count }.max() ?? 0) + 1
-        return (1...last).map { summer in food.crops.reduce(0) { $0 + $1.kilocalories * share(of: $1.typeId, inSummer: summer) } / food.neededKilocalories }
+        return (1...last).map { summer in Statistics.eaten(food.crops, people: food.people) { share(of: $0, inSummer: summer) } / food.neededKilocalories }
     }
 }

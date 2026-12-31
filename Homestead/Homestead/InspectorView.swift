@@ -194,6 +194,14 @@ struct OverviewPanel: View {
                     .init(id: $0.typeId, name: L($0.label), amount: $0.kilocalories, figure: Format.weight($0.kilograms))
                 })
                 Text(L("Bars compare calories.")).font(.caption).foregroundStyle(.secondary)
+                let supplies = food.supplies
+                Text(L("Against what %lld people usually eat of it in a year", people)).font(.callout.weight(.medium)).padding(.top, 4)
+                facts(supplies.map { (L($0.dish.label), Format.percent($0.share)) })
+                let spare = supplies.filter { $0.spare > max(20, $0.kilograms * 0.1) }
+                if !spare.isEmpty {
+                    Text(L("More than you can eat, to sell or to give away: %@. It is not in the year’s calories.", spare.map { "\(L($0.dish.label).localizedLowercase) \(Format.weight($0.spare))" }.joined(separator: ", ")))
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
                 let summers = Growth.coverage(food)
                 if summers.count > 3, let first = summers.first, let last = summers.last, first < last - 0.005 {
                     Text(L("From new ground it takes time: %@ of the year’s food the first summer, %@ the third, and all of it by summer number %lld.", Format.percent(first), Format.percent(summers[2]), summers.count))
@@ -228,7 +236,8 @@ struct OverviewPanel: View {
             })
             facts([
                 (L("Busiest summer day"), Format.volume(water.peakDay, digits: 1)),
-                (water.isRoofCatchStored ? L("Rain off the roofs, stored") : L("Rain off the roofs, not stored"), Format.volume(water.roofCatch)),
+                (water.isRoofCatchStored ? L("Rain off the roofs") : L("Rain off the roofs, not stored"), Format.volume(water.roofCatch)),
+                (L("Of it the tank gives the beds"), water.isRoofCatchStored ? Format.volume(water.rainUsed) : nil),
             ])
         }
     }

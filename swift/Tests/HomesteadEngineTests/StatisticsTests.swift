@@ -26,7 +26,8 @@ struct StatisticsTests {
     @Test func soilAndClimateMoveTheHarvestOnlyOutdoors() {
         let field = [object("potato-area", 10, 10)], glass = [object("greenhouse", 6, 10)]
         let good = compute(field).food.kilocalories
-        #expect(abs(compute(field, climate: .cold, soil: .rocky).food.kilocalories / good - 0.36) < 1e-9)
+        #expect(abs(compute(field, soil: .rocky).food.kilocalories / good - 0.6) < 1e-9)
+        #expect((0.3...0.5).contains(compute(field, climate: .cold, soil: .rocky).food.kilocalories / good))
         #expect(compute(glass, soil: .rocky).food == compute(glass).food)
         #expect(compute(glass, climate: .cold).food.kilocalories > compute(glass).food.kilocalories * 0.8)
     }
@@ -45,7 +46,7 @@ struct StatisticsTests {
     @Test func aRoofFullOfPanels() {
         let roof = compute([object("solar-array", 5, 4, ["roofMounted": .bool(true)])]).energy
         #expect(abs(roof.peakKilowatts - 20 * 0.21 * 0.95) < 1e-9)
-        #expect(abs(roof.produced - roof.peakKilowatts * 1_050) < 1e-6)
+        #expect(abs(roof.produced - roof.peakKilowatts * Weather.usual(for: .temperate).sunYear) < 1e-6)
         // On the ground half of it is the gap between the rows.
         #expect(compute([object("solar-array", 5, 4)]).energy.produced < roof.produced * 0.6)
         #expect(compute([object("house", 12, 9)], people: 4).energy.used == 1_300 + 900 * 4)

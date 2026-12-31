@@ -150,9 +150,10 @@ struct LandWordsTests {
         func series(_ value: Double) -> String { "{" + names.map { "\"\($0)\":\(value)" }.joined(separator: ",") + "}" }
         func reply(sun: Double) -> Data { Data("{\"properties\":{\"parameter\":{\"T2M\":\(series(5)),\"PRECTOTCORR\":\(series(2)),\"SI_TILTED_AVG_LATITUDE\":\(series(sun))}}}".utf8) }
         // 12 MJ a day is 3.33 kWh; a year of it, less a fifth.
-        #expect(abs(try #require(LandService.weather(reply(sun: 12))).sun - 12 / 3.6 * 365.25 * 0.8) < 0.5)
+        let sun = try #require(LandService.weather(reply(sun: 12), latitude: 55)?.sun).reduce(0, +)
+        #expect(abs(sun - 12 / 3.6 * 365.25 * 0.8) < 0.5)
         // Where it is not known, a middling figure and not minus a thousand.
-        #expect((900...1_100).contains(try #require(LandService.weather(reply(sun: -999))).sun))
+        #expect(try #require(LandService.weather(reply(sun: -999), latitude: 55)).sun == nil)
     }
 
     /// What the README promises.

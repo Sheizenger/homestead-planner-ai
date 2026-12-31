@@ -235,15 +235,22 @@ public struct Site: Equatable, Codable, Sendable {
     public var sunHours: Double?
     /// Mean temperature of each month, January first.
     public var warmth: [Double]?
+    /// The same for rain, for a kilowatt of panels, and for the water that
+    /// leaves the ground: see `Weather`.
+    public var rain: [Double]?
+    public var sun: [Double]?
+    public var thirst: [Double]?
     /// Nobody chose it: it was guessed from the clock of the computer.
     public var isGuess: Bool?
 
     public init(
         name: String, latitude: Double? = nil, longitude: Double? = nil, freezing: Double,
-        country: String? = nil, rainMm: Double? = nil, sunHours: Double? = nil, warmth: [Double]? = nil
+        country: String? = nil, rainMm: Double? = nil, sunHours: Double? = nil, warmth: [Double]? = nil,
+        rain: [Double]? = nil, sun: [Double]? = nil, thirst: [Double]? = nil
     ) {
         self.name = name; self.latitude = latitude; self.longitude = longitude; self.freezing = freezing
-        self.country = country; self.rainMm = rainMm; self.sunHours = sunHours; self.warmth = warmth
+        self.country = country; self.rainMm = rainMm ?? rain?.reduce(0, +); self.sunHours = sunHours ?? sun?.reduce(0, +); self.warmth = warmth
+        self.rain = rain; self.sun = sun; self.thirst = thirst
     }
 }
 

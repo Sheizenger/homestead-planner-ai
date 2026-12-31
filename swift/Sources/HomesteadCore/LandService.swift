@@ -57,15 +57,22 @@ public struct LandService: Sendable {
         if survey.heights == nil { survey.missing.append(.heights) }
         if let weather = await weather {
             survey.site.freezing = Services.freezing(months: weather.temperatures)
-            survey.site.rainMm = weather.rain.rounded()
-            survey.site.sunHours = weather.sun.rounded()
+            func whole(_ months: [Double]?) -> [Double]? { months.map { $0.map { $0.rounded() } } }
+            survey.site.rain = whole(weather.rain)
+            survey.site.sun = whole(weather.sun)
+            survey.site.thirst = whole(weather.thirst)
+            survey.site.rainMm = survey.site.rain?.reduce(0, +)
+            survey.site.sunHours = survey.site.sun?.reduce(0, +)
             survey.site.warmth = weather.temperatures
             survey.climate = weather.climate
         } else {
             survey.missing.append(.climate)
             survey.site.freezing = near?.freezing ?? 0
-            survey.site.rainMm = near?.rainMm
-            survey.site.sunHours = near?.sunHours
+            survey.site.rain = near?.rain
+            survey.site.sun = near?.sun
+            survey.site.thirst = near?.thirst
+            survey.site.rainMm = near?.site.rainMm
+            survey.site.sunHours = near?.site.sunHours
             survey.site.warmth = near?.warmth
             survey.climate = near?.climate
         }
@@ -185,19 +192,21 @@ public struct LandService: Sendable {
 
     struct Weather: Sendable {
         var temperatures: [Double]
-        var rain: Double
-        /// Kilowatt-hours a year from a kilowatt of panels.
-        var sun: Double
+        var rain: [Double]
+        /// Kilowatt-hours a month from a kilowatt of panels, and millimetres
+        /// that leave the ground, where that is known.
+        var sun: [Double]?
+        var thirst: [Double]?
         var climate: ClimateZone
     }
 
     private func weather(at c: Coordinate) async -> Weather? {
-        guard let url = URL(string: "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,PRECTOTCORR,SI_TILTED_AVG_LATITUDE&community=AG&format=JSON&latitude=\(c.latitude)&longitude=\(c.longitude)"),
+        guard let url = URL(string: "https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M,T2MDEW,WS2M,PRECTOTCORR,ALLSKY_SFC_SW_DWN,SI_TILTED_AVG_LATITUDE&community=AG&format=JSON&latitude=\(c.latitude)&longitude=\(c.longitude)"),
               let data = await get(url) else { return nil }
-        return Self.weather(data)
+        return Self.weather(data, latitude: c.latitude)
     }
 
-    static func weather(_ data: Data) -> Weather? {
+    static func weather(_ data: Data, latitude: Double) -> Weather? {
         struct Reply: Decodable {
             struct Properties: Decodable { var parameter: [String: [String: Double]] }
             var properties: Properties
@@ -211,10 +220,14 @@ public struct LandService: Sendable {
         }
         guard let warmth = months("T2M"), let wet = months("PRECTOTCORR") else { return nil }
         let rain = zip(wet, days).map { $0 * $1 }
-        // MJ/m² a day on a slope as steep as the latitude → kWh/m² a year. A
+        // MJ/m² a day on a slope as steep as the latitude → kWh/m² a month. A
         // fifth of it is lost on the way to the socket.
-        let light = months("SI_TILTED_AVG_LATITUDE").map { (light: [Double]) -> Double in zip(light, days).reduce(0.0) { $0 + $1.0 * $1.1 } / 3.6 } ?? 1_250
-        return Weather(temperatures: warmth, rain: rain.reduce(0, +), sun: light * 0.8, climate: climate(temperatures: warmth, rain: rain))
+        let sun = months("SI_TILTED_AVG_LATITUDE").map { zip($0, days).map { max(0, $0) * $1 / 3.6 * 0.8 } }
+        var thirst: [Double]?
+        if let dew = months("T2MDEW"), let wind = months("WS2M"), let light = months("ALLSKY_SFC_SW_DWN") {
+            thirst = (0..<12).map { HomesteadEngine.Weather.thirst(warmth: warmth[$0], dew: dew[$0], wind: wind[$0], light: light[$0], latitude: latitude, month: $0) * days[$0] }
+        }
+        return Weather(temperatures: warmth, rain: rain, sun: sun, thirst: thirst, climate: climate(temperatures: warmth, rain: rain))
     }
 
     /// Köppen's lines, near enough, onto the six climates the planner has.

@@ -41,6 +41,7 @@ struct LocalisationTests {
         all.formUnion(Statistics.produce.values)
         all.formUnion(Livestock.all.flatMap { [$0.label, $0.keep?.produce].compactMap { $0 } } + BuildStage.Kind.allCases.map(\.title) + ["Drive"])
         all.formUnion(Statistics.waterUse.values)
+        all.formUnion(Statistics.Dish.allCases.map(\.label))
         all.formUnion(CategoryStyles.label.values)
         all.formUnion(["Household", "Mowing", "Cutting the hedge", "Fence upkeep", "Paths", "Fencing", "Future Expansion"])
         all.formUnion(CostData.costRegions.flatMap { [$0.country, $0.region].compactMap { $0 } })

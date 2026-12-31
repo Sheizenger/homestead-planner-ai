@@ -212,7 +212,9 @@ public enum Sizing {
     /// will use and the sun it gets, a meadow by who eats the hay, and trees by
     /// how much land there is.
     static func tuned(_ program: [ProgramItem], for inputs: StructuredInputs, on plot: Plot) -> [ProgramItem] {
-        let land = Polygon.area(plot.boundary), weather = Statistics.climate(inputs.climateZone)
+        var plot = plot
+        plot.climateZone = inputs.climateZone
+        let land = Polygon.area(plot.boundary)
         func scaled(_ item: ProgramItem, to area: Double) -> ProgramItem {
             guard let least = ObjectLibrary[item.typeId]?.minimumSize else { return item }
             var item = item
@@ -232,11 +234,11 @@ public enum Sizing {
                     return sum + (["pool": 1_100, "workshop": 350, "barn": 150, "greenhouse": area * 6, "hydroponic-tower": area * 180][other.typeId] ?? 0)
                 }
                 // A little over, for the years to come and the panels' age.
-                let peak = use * 1.1 / (plot.site?.sunHours ?? weather.sun)
+                let peak = use * 1.1 / Weather.of(plot).sunYear
                 return scaled(item, to: min(90, max(12, peak / (0.21 * 0.95))))
             case "hay-meadow":
                 let eaten = program.reduce(0.0) { $0 + (Statistics.hayEaten[$1.typeId] ?? 0) * ($1.metadata["animalCount"]?.doubleValue ?? 0) }
-                let wanted = eaten > 0 ? eaten / (Statistics.hayPerM2 * weather.growth * Statistics.soil(inputs.soilType)) : 1_200
+                let wanted = eaten > 0 ? eaten / (Statistics.hayPerM2 * Statistics.growth(on: plot, soil: inputs.soilType)) : 1_200
                 return scaled(item, to: min(wanted, land * 0.3))
             case "woodlot": return scaled(item, to: min(5_000, land * 0.1))
             default: return item

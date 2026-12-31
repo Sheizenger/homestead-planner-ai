@@ -131,10 +131,7 @@ public enum Utilities {
         let own = energy.own
         let bought = max(0, energy.used - own)
 
-        let watering = water.uses.first { $0.key == "irrigation" }?.amount ?? 0
-        // Rain comes when the beds do not need it: a cistern catches half.
-        let rain = water.isRoofCatchStored ? min(watering, water.roofCatch * 0.5) : 0
-        let waterBought = has("well") ? 0 : max(0, water.demand - rain)
+        let waterBought = has("well") ? 0 : max(0, water.demand - water.rainUsed)
 
         let tariff = tariff(region)
         // With its own septic tank it pays for the water in, not for the way out.
